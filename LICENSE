@@ -1,0 +1,137 @@
+Cubic Battle 4 - ПРОПРИЕТАРНАЯ ЛИЦЕНЗИЯ / PROPRIETARY LICENSE
+
+Copyright (C) 2026 Дима Густенёв (Dimasi4ek229). Все права защищены.
+All rights reserved.
+
+RU:
+
+Настоящий исходный код, а также все связанные с ним материалы (код, графика,
+музыка, тексты, названия, персонажи и иные объекты) являются собственностью
+правообладателя.
+
+БЕЗ ПРЕДВАРИТЕЛЬНОГО ПИСЬМЕННОГО РАЗРЕШЕНИЯ ПРАВООБЛАДАТЕЛЯ ЗАПРЕЩАЕТСЯ:
+
+- копировать код или любые материалы проекта, полностью или частично;
+- использовать код или материалы в своих проектах, коммерческих или нет;
+- распространять, публиковать, продавать, сдавать в аренду или передавать
+  третьим лицам код, материалы или производные работы;
+- изменять, декомпилировать (кроме случаев, прямо разрешённых законом),
+  создавать производные работы на основе кода или материалов;
+- выдавать код или материалы за свои, удалять указания об авторстве.
+
+Доступ к репозиторию предоставляется исключительно для ознакомления
+правообладателем приглашённым лицам и не даёт никаких прав на использование
+кода. Любое использование, не разрешённое настоящей лицензией в явной форме,
+запрещено.
+
+Игра может распространяться правообладателем для игроков бесплатно; это не
+даёт прав на её исходный код.
+
+МУЗЫКА И ЗВУКИ. Вся музыка и все звуковые эффекты игры (файлы
+`assets/audio/tracks/*.wav` и `assets/audio/sfx/*.wav`) созданы для проекта,
+кроме `assets/audio/sfx/azum_meme_dash.wav`, предоставленного пользователем.
+Этот файл включён по запросу владельца репозитория, но его правообладатель и
+разрешение на распространение не проверялись независимо; он не заявляется как
+оригинальная запись проекта. Остальные звуки синтезированы генераторами проекта.
+Использование любого из этих звуков отдельно от игры - в видео, играх, сборках
+или иных проектах - требует письменного разрешения соответствующего
+правообладателя.
+
+EN:
+
+This source code and all related materials (code, graphics, music, texts,
+names, characters and other assets) are the property of the copyright holder.
+
+WITHOUT THE PRIOR WRITTEN PERMISSION OF THE COPYRIGHT HOLDER, YOU MAY NOT:
+
+- copy the code or any project materials, in whole or in part;
+- use the code or materials in your own projects, commercial or otherwise;
+- distribute, publish, sell, rent or transfer the code, materials or
+  derivative works to third parties;
+- modify, decompile (except where expressly permitted by law), or create
+  derivative works based on the code or materials;
+- claim the code or materials as your own, or remove copyright notices.
+
+Access to this repository is provided for review only to persons invited by
+the copyright holder and grants no rights to use the code. Any use not
+expressly permitted by this license is prohibited.
+
+The game may be distributed by the copyright holder to players free of
+charge; that does not grant any rights to its source code.
+
+MUSIC AND SOUNDS. All music and sound effects of the game (the files
+`assets/audio/tracks/*.wav` and `assets/audio/sfx/*.wav`) were made for the
+project, except for `assets/audio/sfx/azum_meme_dash.wav`, which was supplied
+by the user. It is included at the repository owner's request, but ownership
+and distribution permission have not been independently verified; it is not
+represented as an original project recording. The remaining sounds are
+synthesised by the project's generators. Use of any sound apart from the game
+requires written permission from the corresponding rights holder.
+
+RU (продолжение):
+
+ЗАПРЕЩАЕТСЯ ТАКЖЕ:
+- обходить, отключать или изменять защиту игры, систему аккаунтов, проверку
+  пароля, правила базы данных и защиту от читов;
+- подделывать сетевые запросы игры, писать в базу данных игры от имени других
+  лиц или иными способами вмешиваться в работу серверов;
+- использовать название «Cubic Battle 4», имена персонажей и знаки проекта в
+  своих продуктах без письменного разрешения правообладателя;
+- распространять текстурпаки и иные сборки, содержащие материалы проекта
+  (графику, музыку, шрифты игры) вне официальной раздачи.
+
+ОТКАЗ ОТ ГАРАНТИЙ. Игра и материалы предоставляются «как есть», без каких-либо
+гарантий, явных или подразумеваемых, включая гарантии пригодности для конкретной
+цели и отсутствия нарушений прав третьих лиц.
+
+ОГРАНИЧЕНИЕ ОТВЕТСТВЕННОСТИ. Правообладатель не отвечает за косвенные, особые
+или штрафные убытки, упущенную выгоду и потерю данных, возникшие из-за
+использования или невозможности использования игры, в пределах, допускаемых
+законом. Ответственность ограничена суммой, фактически уплаченной за игру
+(игра бесплатна).
+
+ПРЕКРАЩЕНИЕ. Нарушение любого условия прекращает право использования игры
+автоматически, без предупреждения.
+
+ТРЕБОВАНИЯ О НАРУШЕНИИ. Сообщения о нарушении авторских прав и запросы об
+удалении материалов принимаются по адресу: github.com/andreibioazum-cell/C-Larp.
+
+ПРИМЕНИМОЕ ПРАВО. Применяется право Российской Федерации.
+
+EN (continued):
+
+ALSO PROHIBITED:
+- bypassing, disabling or altering the game's protection, account system,
+  password checks, database rules and anti-cheat measures;
+- forging the game's network requests, writing to the game database on behalf
+  of other people, or otherwise interfering with the servers;
+- using the name "Cubic Battle 4", its characters and marks in your own
+  products without the written permission of the rights holder;
+- distributing texture packs or other builds that contain project materials
+  (the game's graphics, music, fonts) outside the official distribution.
+
+NO WARRANTY. The game and materials are provided "as is", without warranty of
+any kind, express or implied, including fitness for a particular purpose and
+non-infringement.
+
+LIMITATION OF LIABILITY. The rights holder is not liable for indirect, special
+or punitive damages, lost profits or lost data arising from the use of or
+inability to use the game, to the extent permitted by law. Liability is limited
+to the amount actually paid for the game (the game is free of charge).
+
+TERMINATION. Any breach terminates the right to use the game automatically and
+without notice.
+
+INFRINGEMENT REPORTS. Copyright reports and takedown requests:
+github.com/andreibioazum-cell/C-Larp.
+
+GOVERNING LAW. The law of the Russian Federation applies.
+
+THIRD-PARTY COMPONENTS. Bundled third-party parts keep their own licenses and
+are listed in THIRD_PARTY_NOTICES.md. In particular, "Disco Medusae" by Kevin
+MacLeod (incompetech.com), including the bundled WAV conversion, is licensed
+under Creative Commons Attribution 4.0 International:
+https://creativecommons.org/licenses/by/4.0/ . The project's proprietary
+restrictions do not replace or revoke the permissions granted by that license
+for the recording. Retain the attribution, license link and modification notes
+in assets/audio/Disco-Medusae-NOTICE.txt when sharing or adapting it.

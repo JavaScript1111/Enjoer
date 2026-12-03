@@ -1,0 +1,12 @@
+static double bp_xp_req(double t);
+static double bp_cost(double t);
+static const char *bp_reward_text(double t);
+static void bp_grant(double t);
+static void bp_claim(double t);
+static void bp_scroll_by(double dx);
+static void bpass_open(void);
+static void bpass_scroll_reset(void);
+static void bpass_scroll_tick(void);
+static void draw_bpass(void);
+static void touch_bpass(double x, double y, double action, double id);
+static double bpass_control_at(double x, double y);
