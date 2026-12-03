@@ -1,0 +1,319 @@
+name: Build Cubic Battle 4 (APK + EXE)
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  build-pc:
+    name: Build Windows .exe (PC version)
+    runs-on: ubuntu-24.04
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
+
+      - name: Verify resource encryption
+        run: |
+          python3 tools/test_asset_encryption.py
+          python3 tools/test_resources.py
+
+      - name: Install Zig
+        run: pip install ziglang
+
+      - name: Build CubicBattle4.exe
+        run: python3 tools/build_pc.py --windows
+
+      - name: Stage Windows package
+        run: |
+          set -euo pipefail
+          mkdir -p build/pc/dist
+          cp build/pc/CubicBattle4.exe build/pc/dist/
+          cp -r build/pc/assets build/pc/dist/assets
+          test -f build/pc/dist/assets/grass.png
+          test -f build/pc/dist/assets/fonts/ComicRelief-Regular.ttf
+          test -f build/pc/dist/assets/sounds/tracks/lobby.wav
+          test -f build/pc/dist/assets/sounds/tracks/winter_lobby.wav
+          test -f build/pc/dist/assets/sounds/tracks/ambient_lobby.wav
+          test -f build/pc/dist/assets/sounds/tracks/ambient_winter.wav
+          test -f "build/pc/dist/assets/sounds/tracks/Eclipse Of Two.wav"
+          test -f build/pc/dist/assets/sounds/tracks/disco_01_roller_rink_sunset.wav
+          test -f build/pc/dist/assets/sounds/sfx/punch.wav
+          test -f build/pc/dist/assets/licenses/MONOCYPHER_LICENSE.md
+          # A bare .exe has to work on its own: the asset tree is appended to it.
+          python3 tools/embed_assets.py build/pc/assets build/pc/CubicBattle4.exe
+          python3 tools/check_embedded_assets.py build/pc/CubicBattle4.exe
+          cp build/pc/CubicBattle4.exe build/pc/dist/
+          (cd build/pc/dist && zip -qr "$GITHUB_WORKSPACE/CubicBattle4-Windows.zip" CubicBattle4.exe assets)
+
+      - name: Publish Windows .exe to Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          TAG="latest-build"
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" \
+              --target "${{ github.sha }}" \
+              --title "Latest Build (APK + EXE)" \
+              --notes "Automated Android APK and Windows EXE build (${{ github.sha }})." \
+              --prerelease || true
+          fi
+          # The latest-build tag is reused; point its release at the source that
+          # produced the assets so the GitHub page never looks like an old build.
+          gh release edit "$TAG" --target "${{ github.sha }}" >/dev/null
+          sha256sum CubicBattle4-Windows.zip build/pc/CubicBattle4.exe > windows.sha256
+          cat windows.sha256
+          REPO="${{ github.repository }}"
+          ZIP_SIZE="$(stat -c%s CubicBattle4-Windows.zip)"
+          EXE_SIZE="$(stat -c%s build/pc/CubicBattle4.exe)"
+          for attempt in 1 2 3 4 5; do
+            if gh release upload "$TAG" CubicBattle4-Windows.zip build/pc/CubicBattle4.exe windows.sha256 --clobber; then
+              ZIP_REMOTE="$(gh api "repos/$REPO/releases/tags/$TAG" --jq '.assets[] | select(.name=="CubicBattle4-Windows.zip") | .size' 2>/dev/null || echo 0)"
+              EXE_REMOTE="$(gh api "repos/$REPO/releases/tags/$TAG" --jq '.assets[] | select(.name=="CubicBattle4.exe") | .size' 2>/dev/null || echo 0)"
+              if [ "$ZIP_REMOTE" = "$ZIP_SIZE" ] && [ "$EXE_REMOTE" = "$EXE_SIZE" ]; then
+                echo "windows assets match: $ZIP_REMOTE and $EXE_REMOTE bytes"
+                break
+              fi
+              echo "windows assets mismatch ($ZIP_REMOTE/$EXE_REMOTE), re-uploading"
+              for NAME in CubicBattle4-Windows.zip CubicBattle4.exe; do
+                ASSET_ID="$(gh api "repos/$REPO/releases/tags/$TAG" --jq ".assets[] | select(.name==\"$NAME\") | .id" 2>/dev/null || true)"
+                if [ -n "$ASSET_ID" ]; then
+                  gh api -X DELETE "repos/$REPO/releases/assets/$ASSET_ID" || true
+                fi
+              done
+            fi
+            sleep 2
+          done
+          echo "### Windows Build Ready" >> "$GITHUB_STEP_SUMMARY"
+          echo "- [CubicBattle4-Windows.zip (EXE + assets)](https://github.com/${{ github.repository }}/releases/download/$TAG/CubicBattle4-Windows.zip)" >> "$GITHUB_STEP_SUMMARY"
+          echo "- [CubicBattle4.exe](https://github.com/${{ github.repository }}/releases/download/$TAG/CubicBattle4.exe)" >> "$GITHUB_STEP_SUMMARY"
+
+  build-android:
+    name: Build Android APK (Android 8-15)
+    runs-on: ubuntu-24.04
+    env:
+      CC: clang
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup Java for Android build tools
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Gradle for Android App Bundle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Prepare Android SDK and NDK
+        id: android-tools
+        run: |
+          set -euo pipefail
+          SDKM="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -f "$ANDROID_HOME/platforms/android-35/android.jar" ] || [ ! -x "$ANDROID_HOME/build-tools/34.0.0/aapt" ]; then
+            if [ ! -x "$SDKM" ]; then
+              TMP="$(mktemp -d)"
+              curl -fsSL -o "$TMP/tools.zip" \
+                https://dl.google.com/android/repository/commandlinetools-linux-12266719_latest.zip
+              unzip -q "$TMP/tools.zip" -d "$TMP"
+              mkdir -p "$ANDROID_HOME/cmdline-tools"
+              rm -rf "$ANDROID_HOME/cmdline-tools/latest"
+              mv "$TMP/cmdline-tools" "$ANDROID_HOME/cmdline-tools/latest"
+              rm -rf "$TMP"
+            fi
+            yes | "$SDKM" --licenses > /dev/null || true
+            "$SDKM" "platforms;android-35" "build-tools;34.0.0"
+          fi
+          NDK_PATH=""
+          if [ -d "$ANDROID_HOME/ndk" ]; then
+            for cand in $(ls -1d "$ANDROID_HOME"/ndk/* 2>/dev/null | sort -V -r); do
+              if [ -x "$cand/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android26-clang" ] && \
+                 [ -f "$cand/sources/android/native_app_glue/android_native_app_glue.c" ]; then
+                NDK_PATH="$cand"
+                break
+              fi
+            done
+          fi
+          if [ -z "$NDK_PATH" ]; then
+            yes | "$SDKM" --licenses > /dev/null || true
+            "$SDKM" "ndk;25.2.9519653"
+            NDK_PATH="$ANDROID_HOME/ndk/25.2.9519653"
+          fi
+          echo "Using NDK: $NDK_PATH"
+          echo "ndk-path=$NDK_PATH" >> "$GITHUB_OUTPUT"
+
+      - name: Stage assets
+        run: python3 stage_assets.py assets staging/assets
+
+      - name: Build native libraries
+        env:
+          NDK_ROOT: ${{ steps.android-tools.outputs.ndk-path }}
+        run: |
+          set -euo pipefail
+          TOOLCHAIN="$NDK_ROOT/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          GLUE="$NDK_ROOT/sources/android/native_app_glue"
+          C_SOURCES=(src/game/game.c src/engine/runtime.c src/platform/android/android_main.c "$GLUE/android_native_app_glue.c")
+          CPP_SOURCE=src/game/cpp/ui_fx.cpp
+          C_OPTS=(-std=c99 -O3 -s -fPIC -shared -Isrc -I. -I"$GLUE" -landroid -llog -ldl -lm -lvulkan
+                  -Wl,-z,max-page-size=16384 -Wl,-z,common-page-size=16384)
+          CPP_OPTS=(-std=c++17 -fno-exceptions -fno-rtti -O3 -s -fPIC -Isrc)
+          mkdir -p staging/lib/arm64-v8a staging/lib/armeabi-v7a staging/lib/x86_64
+          pids=()
+          for ABI in arm64-v8a armeabi-v7a x86_64; do
+            case "$ABI" in
+              arm64-v8a) TRIPLE=aarch64-linux-android26;;
+              armeabi-v7a) TRIPLE=armv7a-linux-androideabi26;;
+              x86_64) TRIPLE=x86_64-linux-android26;;
+            esac
+            (
+              "$TOOLCHAIN/$TRIPLE-clang++" "${CPP_OPTS[@]}" -c "$CPP_SOURCE" -o "staging/ui_fx_$ABI.o"
+              "$TOOLCHAIN/$TRIPLE-clang" "${C_OPTS[@]}" "${C_SOURCES[@]}" "staging/ui_fx_$ABI.o" \
+                -o "staging/lib/$ABI/libcb_game.so"
+            ) &
+            pids+=("$!")
+          done
+          for pid in "${pids[@]}"; do
+            wait "$pid"
+          done
+
+      - name: Package and sign APK
+        run: |
+          set -euo pipefail
+          BT="$ANDROID_HOME/build-tools/34.0.0"
+          test -s staging/classes.dex
+          test -s staging/lib/arm64-v8a/libcb_game.so
+          test -s staging/lib/armeabi-v7a/libcb_game.so
+          test -s staging/lib/x86_64/libcb_game.so
+          "$BT/aapt" package -f \
+            -M platform/android/AndroidManifest.xml \
+            -S platform/android/res \
+            -I "$ANDROID_HOME/platforms/android-35/android.jar" \
+            -A staging/assets \
+            -F unsigned.apk
+          (
+            cd staging
+            zip -q -r ../unsigned.apk classes.dex lib
+          )
+          unzip -t unsigned.apk >/dev/null
+          APK_FILES="$(unzip -Z1 unsigned.apk)"
+          for required in \
+            assets/grass.png \
+            assets/ordinary_gold.png \
+            assets/astra_xastra_card.png \
+            assets/sounds/tracks/lobby.wav \
+            assets/sounds/tracks/Eclipse\ Of\ Two.wav \
+            assets/fonts/ComicRelief-Regular.ttf \
+            assets/licenses/MONOCYPHER_LICENSE.md \
+            classes.dex \
+            lib/arm64-v8a/libcb_game.so \
+            lib/armeabi-v7a/libcb_game.so \
+            lib/x86_64/libcb_game.so; do
+            grep -Fxq "$required" <<< "$APK_FILES"
+          done
+          "$BT/aapt" dump badging unsigned.apk > unsigned.badging
+          grep -Fq "package: name='com.cb4'" unsigned.badging
+          "$BT/zipalign" -v 4 unsigned.apk aligned.apk
+          "$BT/apksigner" sign \
+            --ks platform/android/debug.keystore --ks-type PKCS12 \
+            --ks-pass pass:android --ks-key-alias androiddebugkey --key-pass pass:android \
+            --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true \
+            --out Game.apk aligned.apk
+          "$BT/zipalign" -c -v 4 Game.apk
+          "$BT/apksigner" verify --verbose --print-certs --min-sdk-version 26 Game.apk
+          unzip -Z1 Game.apk | grep -Eq "META-INF/.*\.(RSA|DSA|EC)$"
+          "$BT/aapt" dump badging Game.apk > Game.badging
+          grep -Fq "package: name='com.cb4'" Game.badging
+          unzip -t Game.apk >/dev/null
+          cp Game.apk CubicBattle4.apk
+          python3 tools/check_apk.py CubicBattle4.apk
+          sha256sum CubicBattle4.apk > CubicBattle4.apk.sha256
+
+      - name: Build and verify signed Android App Bundle
+        run: |
+          set -euo pipefail
+          gradle --no-daemon -p android-bundle :app:bundleRelease
+          cp android-bundle/app/build/outputs/bundle/release/app-release.aab CubicBattle4.aab
+          unzip -t CubicBattle4.aab >/dev/null
+          jarsigner -verify -certs CubicBattle4.aab >/dev/null
+          AAB_FILES="$(unzip -Z1 CubicBattle4.aab)"
+          for required in \
+            BundleConfig.pb \
+            base/manifest/AndroidManifest.xml \
+            base/dex/classes.dex \
+            base/lib/arm64-v8a/libcb_game.so \
+            base/lib/armeabi-v7a/libcb_game.so \
+            base/lib/x86_64/libcb_game.so \
+            base/assets/grass.png; do
+            grep -Fxq "$required" <<< "$AAB_FILES"
+          done
+          sha256sum CubicBattle4.aab > CubicBattle4.aab.sha256
+
+      - name: Publish Android APK and AAB to Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          TAG="latest-build"
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" \
+              --target "${{ github.sha }}" \
+              --title "Latest Build (APK + AAB + EXE)" \
+              --notes "Automated Android APK, AAB and Windows EXE build (${{ github.sha }})." \
+              --prerelease || true
+          fi
+          gh release edit "$TAG" --target "${{ github.sha }}" >/dev/null
+          APK_NAME="CubicBattle4-${GITHUB_SHA}.apk"
+          APK_CHECKSUM="${APK_NAME}.sha256"
+          AAB_NAME="CubicBattle4-${GITHUB_SHA}.aab"
+          AAB_CHECKSUM="${AAB_NAME}.sha256"
+          cp CubicBattle4.apk "$APK_NAME"
+          cp CubicBattle4.aab "$AAB_NAME"
+          APK_SIZE="$(stat -c%s "$APK_NAME")"
+          APK_SHA="$(sha256sum "$APK_NAME" | cut -d' ' -f1)"
+          AAB_SIZE="$(stat -c%s "$AAB_NAME")"
+          AAB_SHA="$(sha256sum "$AAB_NAME" | cut -d' ' -f1)"
+          printf '%s  %s\n' "$APK_SHA" "$APK_NAME" > "$APK_CHECKSUM"
+          printf '%s  %s\n' "$AAB_SHA" "$AAB_NAME" > "$AAB_CHECKSUM"
+          echo "local APK: $APK_NAME, $APK_SIZE bytes, sha256 $APK_SHA"
+          echo "local AAB: $AAB_NAME, $AAB_SIZE bytes, sha256 $AAB_SHA"
+          REPO="${{ github.repository }}"
+          gh release upload "$TAG" "$APK_NAME" "$APK_CHECKSUM" "$AAB_NAME" "$AAB_CHECKSUM" --clobber
+          sleep 3
+          for spec in "$APK_NAME:$APK_SIZE:sha256:$APK_SHA" "$AAB_NAME:$AAB_SIZE:sha256:$AAB_SHA"; do
+            NAME="${spec%%:*}"
+            REST="${spec#*:}"
+            SIZE="${REST%%:*}"
+            DIGEST="${REST#*:}"
+            REMOTE_META="$(gh api "repos/$REPO/releases/tags/$TAG" \
+              --jq ".assets[] | select(.name == \"$NAME\") | [.size, .digest] | @tsv")"
+            REMOTE_SIZE="${REMOTE_META%%$'\t'*}"
+            REMOTE_DIGEST="${REMOTE_META#*$'\t'}"
+            if [ "$REMOTE_SIZE" != "$SIZE" ] || [ "$REMOTE_DIGEST" != "$DIGEST" ]; then
+              echo "::error::release asset metadata mismatch for $NAME"
+              exit 1
+            fi
+            echo "published $NAME: $REMOTE_SIZE bytes, $REMOTE_DIGEST"
+          done
+          gh release edit "$TAG" \
+            --notes "$(printf 'Automated Android APK, AAB and Windows EXE build (%s).\n\nAPK: %s (%s bytes)\nsha256: %s\nAAB: %s (%s bytes)\nsha256: %s\nChecksums are published beside each Android package.' "${{ github.sha }}" "$APK_NAME" "$APK_SIZE" "$APK_SHA" "$AAB_NAME" "$AAB_SIZE" "$AAB_SHA")" >/dev/null 2>&1 || true
+          echo "### Android Builds Ready" >> "$GITHUB_STEP_SUMMARY"
+          echo "- [APK: $APK_NAME](https://github.com/${{ github.repository }}/releases/download/$TAG/$APK_NAME) ($APK_SIZE bytes, sha256 $APK_SHA)" >> "$GITHUB_STEP_SUMMARY"
+          echo "- [AAB: $AAB_NAME](https://github.com/${{ github.repository }}/releases/download/$TAG/$AAB_NAME) ($AAB_SIZE bytes, sha256 $AAB_SHA)" >> "$GITHUB_STEP_SUMMARY"

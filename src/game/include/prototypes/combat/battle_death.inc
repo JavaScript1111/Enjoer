@@ -1,0 +1,20 @@
+static void death_reset(void);
+static double death_active(void);
+static void death_begin(double actor, double role, double killer, double victim_index, double killer_index,
+                        double result);
+static void death_begin_player(void);
+static void death_begin_enemy(void);
+static void death_begin_remote(double slot);
+static void death_update(void);
+static double death_victim_slot(void);
+static double death_killer_slot(void);
+static double death_collapse_of(double slot);
+static double death_fade_of(double slot);
+static double death_killer_fade_of(double slot);
+static void death_collapse_pose(double slot, double *x, double *y, double *ang);
+static double death_strike_pose(double slot, double base);
+static double death_tint_alpha(double tint, double alpha);
+static void death_killer_pose(double *x, double *y, double *ang);
+static double death_pick_living_remote(void);
+static double death_pick_dead_remote(void);
+static double death_remote_dying(double slot);

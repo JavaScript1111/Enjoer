@@ -1,0 +1,16 @@
+death_phase = DEATH_PHASE_NONE;
+death_t = 0;
+death_actor = DEATH_ACTOR_NONE;
+death_role = DEATH_ROLE_NONE;
+death_killer = DEATH_KILLER_NONE;
+death_victim_index = -1;
+death_killer_index = -1;
+death_result = 0;
+death_kx = 0;
+death_ky = 0;
+death_kangle = 0;
+death_vx = 0;
+death_vy = 0;
+death_vangle = 0;
+death_struck = 0;
+death_zombie_finisher = 0;

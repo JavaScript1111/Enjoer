@@ -1,0 +1,10 @@
+static double battle_intro_active(void);
+static void battle_intro_reset(void);
+static void battle_intro_start(void);
+static double battle_intro_is_eclipse(void);
+static const char *battle_intro_title(void);
+static double battle_intro_tick(void);
+static void battle_intro_hold(void);
+static void draw_battle_intro(void);
+static double eclipse_should_play(void);
+static void update_eclipse_music(void);

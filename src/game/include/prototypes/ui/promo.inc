@@ -1,0 +1,14 @@
+static double promo_field_y(void);
+static double promo_btn_y(void);
+static double promo_msg_y(void);
+static double promo_content_x(double x);
+static void promo_ctext(const char *s, double y, uint32_t color);
+static void promo_draw_msg(const char *s, double y, double t);
+static void promo_set_msg(const char *text);
+static void promo_leave(void);
+static double promo_reward_of(const char *code);
+static void promo_submit(void);
+static void update_promo(void);
+static void draw_promo(void);
+static double promo_control_at(double x, double y);
+static void touch_promo(double x, double y, double action, double id);
