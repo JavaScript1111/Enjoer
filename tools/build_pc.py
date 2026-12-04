@@ -213,7 +213,7 @@ def smoke(binary: Path) -> None:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Сборка ПК-версии Cubic Battle 4")
+    parser = argparse.ArgumentParser(description="Сборка ПК-версии Enjoer")
     parser.add_argument("--windows", action="store_true", help="собрать x86_64 .exe (zig)")
     parser.add_argument("--linux", action="store_true", help="собрать Linux-харнесс (gcc)")
     parser.add_argument("--check", action="store_true", help="после сборки прогнать дымовой тест")

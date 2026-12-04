@@ -17,7 +17,7 @@
         android:required="false" />
 
     <application
-        android:label="Cubic Battle 4"
+        android:label="Enjoer"
         android:icon="@mipmap/ic_launcher"
         android:hasCode="true"
         android:extractNativeLibs="true"

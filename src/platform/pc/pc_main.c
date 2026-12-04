@@ -1,4 +1,4 @@
-/* Desktop and headless entry point for Cubic Battle 4. */
+/* Desktop and headless entry point for Enjoer. */
 #ifndef _POSIX_C_SOURCE
 #define _POSIX_C_SOURCE 200809L
 #endif
@@ -27,10 +27,10 @@ static int pc_dialog_open(char *dst, int cap) {
     memset(&ofn, 0, sizeof(ofn));
     ofn.lStructSize = sizeof(ofn);
     ofn.hwndOwner = GetActiveWindow();
-    ofn.lpstrFilter = "Cubic Battle 4 mod (*.zip)\0*.zip\0All files (*.*)\0*.*\0";
+    ofn.lpstrFilter = "Enjoer mod (*.zip)\0*.zip\0All files (*.*)\0*.*\0";
     ofn.lpstrFile = file;
     ofn.nMaxFile = MAX_PATH;
-    ofn.lpstrTitle = "Cubic Battle 4: open mod";
+    ofn.lpstrTitle = "Enjoer: open mod";
     ofn.Flags = OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST | OFN_NOCHANGEDIR | OFN_EXPLORER;
     if (!GetOpenFileNameA(&ofn))
         return 0;
@@ -45,11 +45,11 @@ static int pc_dialog_save(const char *name, char *dst, int cap) {
     memset(&ofn, 0, sizeof(ofn));
     ofn.lStructSize = sizeof(ofn);
     ofn.hwndOwner = GetActiveWindow();
-    ofn.lpstrFilter = "Cubic Battle 4 mod (*.zip)\0*.zip\0";
+    ofn.lpstrFilter = "Enjoer mod (*.zip)\0*.zip\0";
     ofn.lpstrFile = file;
     ofn.nMaxFile = MAX_PATH;
     ofn.lpstrDefExt = "zip";
-    ofn.lpstrTitle = "Cubic Battle 4: save mod";
+    ofn.lpstrTitle = "Enjoer: save mod";
     ofn.Flags = OFN_OVERWRITEPROMPT | OFN_PATHMUSTEXIST | OFN_NOCHANGEDIR | OFN_EXPLORER;
     if (!GetSaveFileNameA(&ofn))
         return 0;

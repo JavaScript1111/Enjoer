@@ -49,7 +49,7 @@ static void draw_lobby(void) {
         draw_lobby_npc_sprite();
     }
     double title_y = lobby_title_y();
-    text("Cubic Battle 4", ui_button_draw_x(lobby_label_x(text_ink_width("Cubic Battle 4")), title_y), title_y,
+    text("Enjoer", ui_button_draw_x(lobby_label_x(text_ink_width("Enjoer")), title_y), title_y,
          text_color);
     if (christmas_active() == 1) {
         const char *banner = tr_christmas_banner();

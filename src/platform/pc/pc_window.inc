@@ -274,7 +274,7 @@ static int pc_run_window(PcArgs *args) {
     rc.right = args->width;
     rc.bottom = args->height;
     AdjustWindowRect(&rc, WS_OVERLAPPEDWINDOW, FALSE);
-    pc_hwnd = CreateWindowExW(0, PC_WIN_CLASS, L"Cubic Battle 4", WS_OVERLAPPEDWINDOW, CW_USEDEFAULT, CW_USEDEFAULT,
+    pc_hwnd = CreateWindowExW(0, PC_WIN_CLASS, L"Enjoer", WS_OVERLAPPEDWINDOW, CW_USEDEFAULT, CW_USEDEFAULT,
                               rc.right - rc.left, rc.bottom - rc.top, NULL, NULL, inst, NULL);
     if (!pc_hwnd)
         return 2;
@@ -282,7 +282,7 @@ static int pc_run_window(PcArgs *args) {
     UpdateWindow(pc_hwnd);
     pc_boot(args);
     if (!init_done) {
-        MessageBoxA(pc_hwnd, ds_graphics_failure(), "Cubic Battle 4: renderer", MB_ICONERROR | MB_OK);
+        MessageBoxA(pc_hwnd, ds_graphics_failure(), "Enjoer: renderer", MB_ICONERROR | MB_OK);
         return 2;
     }
     if (GetClientRect(pc_hwnd, &rc))

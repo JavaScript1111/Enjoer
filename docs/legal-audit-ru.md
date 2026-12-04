@@ -1,4 +1,4 @@
-# Legal audit for Cubic Battle 4 (RU), 2026
+# Legal audit for Enjoer (RU), 2026
 
 Not a lawyer's opinion. This file tracks how the code and documents match Russian
 law and where the simplest fixes are.

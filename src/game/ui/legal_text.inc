@@ -17,7 +17,7 @@ static double acct_open;
 static void require_account_login(void);
 
 static const char *const legal_ru[LEGAL_PAGES][LEGAL_LINES + 1] = {
-    {"Правовая информация", "Игра «Cubic Battle 4». Возраст: 12+", "Правообладатель и оператор данных:",
+    {"Правовая информация", "Игра «Enjoer». Возраст: 12+", "Правообладатель и оператор данных:",
      LEGAL_OPERATOR_RU, "Обращения: " LEGAL_CONTACT, "", "Игра бесплатна, покупок за деньги нет;",
      "предоставляется «как есть», без гарантий.", "Пользуясь игрой, вы принимаете",
      "Пользовательское соглашение (стр. 2-3).", ""},
@@ -59,7 +59,7 @@ static const char *const legal_ru[LEGAL_PAGES][LEGAL_LINES + 1] = {
 };
 
 static const char *const legal_en[LEGAL_PAGES][LEGAL_LINES + 1] = {
-    {"Legal information", "\"Cubic Battle 4\". Age rating: 12+", "Rights holder and data operator:",
+    {"Legal information", "\"Enjoer\". Age rating: 12+", "Rights holder and data operator:",
      LEGAL_OPERATOR_EN, "Requests: " LEGAL_CONTACT, "", "The game is free, nothing is sold for money;",
      "it is provided \"as is\", without warranty.", "By playing you accept the",
      "Terms of Use (pages 2-3).", ""},

@@ -118,7 +118,7 @@ by `tools/audio_rights.py`:
 ```
 IART  Dima Gustenev (Dimasi4ek229)
 ICOP  (C) 2026 Dima Gustenev (Dimasi4ek229). All rights reserved.
-ICMT  Original work synthesised by the Cubic Battle 4 tools. No samples, no
+ICMT  Original work synthesised by the Enjoer tools. No samples, no
       third-party recordings or melodies.
 ISFT  tools/generate_disco_loops.py
 ```

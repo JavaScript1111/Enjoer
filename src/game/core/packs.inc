@@ -373,7 +373,7 @@ static char pack_export_sources[PACK_EXPORT_FILES][PACK_EXPORT_NAME_MAX];
 /* This file travels inside every exported archive. The filename, not a sprite's
  * appearance, is what connects it to a fighter and a pose. */
 static const unsigned char pack_export_guide[] =
-    "CUBIC BATTLE 4 TEXTURE PACK - FILE NAMES\n"
+    "ENJOER TEXTURE PACK - FILE NAMES\n"
     "==========================================\n\n"
     "Keep every filename exactly as written. The filename selects the character\n"
     "and pose; the PNG pixels only change its appearance.\n"

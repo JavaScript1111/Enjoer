@@ -1,10 +1,18 @@
 ## RU
 
-Полная версия Cubic Battle 4 для Android. Игра написана на C, и немного на Java.
+Полная версия Enjoer для Android. Игра написана на C, и немного на Java.
 
 - Минимум: Android 8
 - Цель: Android 15
 - Требуется: Vulkan 1.0
+
+## Хоррор-коридор
+
+Вместо травяной арены бои идут в тёмном псевдо-3D хоррор-коридоре: перспектива со
+сходящейся точкой, мерцающие лампы, туман, пыль и реалистичные тени -
+ближайшая лампа отбрасывает от бойца длинную мягкую тень, а у ног всегда
+остаётся контактная тень. Тот же коридор стоит за лобби и всеми меню.
+Подробности: [docs/horror-corridor.md](docs/horror-corridor.md).
 
 ## ПК-версия (Windows .exe)
 
@@ -139,11 +147,19 @@ SPDX-License-Identifier: LicenseRef-Proprietary
 
 ## EN
 
-Full version of Cubic Battle 4 for Android. The game is written in C, with a bit of Java.
+Full version of Enjoer for Android. The game is written in C, with a bit of Java.
 
 - Minimum: Android 8
 - Target: Android 15
 - Requires: Vulkan 1.0
+
+## Horror corridor
+
+Fights take place in a dark pseudo-3D horror corridor instead of a grass arena:
+perspective with a vanishing point, flickering lamps, fog, dust and stylized lamp-cast
+shadows - the nearest lamp throws a long soft shadow from each fighter, with
+a contact shadow at their feet. The same corridor stands behind the lobby
+and every menu. Details: [docs/horror-corridor.md](docs/horror-corridor.md).
 
 ## PC version (Windows .exe)
 

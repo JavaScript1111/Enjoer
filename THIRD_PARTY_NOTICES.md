@@ -1,6 +1,6 @@
 # Сторонние компоненты / Third-party notices
 
-Игра «Cubic Battle 4» содержит перечисленные ниже сторонние компоненты. Они
+Игра «Enjoer» содержит перечисленные ниже сторонние компоненты. Они
 распространяются на условиях собственных лицензий, которые имеют приоритет над
 лицензией проекта в части этих компонентов. / The game bundles the components
 below. Each one keeps its own license, which prevails over the project license
