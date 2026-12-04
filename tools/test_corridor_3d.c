@@ -37,6 +37,16 @@ int main(void) {
     }
     assert(en_level_mesh(level, 512, 2) == 0);
     {
+        EnVertex3D cabinet[108];
+        assert(en_cabinet_mesh(cabinet, 108, 2.35f) == 108);
+        assert(fabsf(cabinet[0].position.x - 1.55f) < 1e-5f);
+        for (int i = 0; i < 108; i += 3) {
+            EnVec3 n = cross(sub(cabinet[i+1].position, cabinet[i].position), sub(cabinet[i+2].position, cabinet[i].position));
+            assert(n.x*cabinet[i].normal.x + n.y*cabinet[i].normal.y + n.z*cabinet[i].normal.z > 0);
+        }
+        assert(en_level_mesh(NULL, 0, 1) + 108 <= 512);
+    }
+    {
         const EnVertex3D *cached, *again;
         size_t n = en_level_cached(0, &cached);
         assert(n == en_level_mesh(NULL, 0, 0));

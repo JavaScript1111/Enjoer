@@ -54,7 +54,7 @@ static void scene_box(EnVertex3D *v, float x0, float y0, float z0, float x1, flo
 
 size_t en_level_mesh(EnVertex3D *out, size_t capacity, int level) {
     if (level != 0 && level != 1) return 0;
-    size_t required = level == 0 ? 16 * 24 + 6 + 36 + 12 + 36 : 2 * 24 + 6 + 6 + 5 * 36;
+    size_t required = level == 0 ? 16 * 24 + 6 + 36 + 12 + 36 : 2 * 24 + 6 + 6 + 5 * 36 + 7 * 6;
     if (!out || capacity < required) return required;
     size_t n = en_corridor_mesh(out, capacity, level == 0 ? 16 : 2,
                                 level == 0 ? 4.0f : 8.0f, 3.0f, level == 0 ? 3.0f : 4.0f);
@@ -68,6 +68,15 @@ size_t en_level_mesh(EnVertex3D *out, size_t capacity, int level) {
              (EnVec3){0.8f,2.4f,47.98f}, (EnVec3){0.8f,0,47.98f}, (EnVec3){0,0,-1}); n += 6;
         scene_box(out+n, 0.48f,0.94f,47.86f, 0.58f,1.04f,47.96f); n += 36;
     } else {
+        /* Replace the end wall with a doorway into a narrow passage. */
+        quad(out+48, (EnVec3){-4,0,8}, (EnVec3){-4,3,8}, (EnVec3){-0.8f,3,8}, (EnVec3){-0.8f,0,8}, (EnVec3){0,0,-1});
+        quad(out+n, (EnVec3){0.8f,0,8}, (EnVec3){0.8f,3,8}, (EnVec3){4,3,8}, (EnVec3){4,0,8}, (EnVec3){0,0,-1}); n += 6;
+        quad(out+n, (EnVec3){-0.8f,2.4f,8}, (EnVec3){-0.8f,3,8}, (EnVec3){0.8f,3,8}, (EnVec3){0.8f,2.4f,8}, (EnVec3){0,0,-1}); n += 6;
+        quad(out+n, (EnVec3){-0.8f,0,8}, (EnVec3){-0.8f,0,14}, (EnVec3){0.8f,0,14}, (EnVec3){0.8f,0,8}, (EnVec3){0,1,0}); n += 6;
+        quad(out+n, (EnVec3){-0.8f,2.4f,8}, (EnVec3){0.8f,2.4f,8}, (EnVec3){0.8f,2.4f,14}, (EnVec3){-0.8f,2.4f,14}, (EnVec3){0,-1,0}); n += 6;
+        quad(out+n, (EnVec3){-0.8f,0,8}, (EnVec3){-0.8f,2.4f,8}, (EnVec3){-0.8f,2.4f,14}, (EnVec3){-0.8f,0,14}, (EnVec3){1,0,0}); n += 6;
+        quad(out+n, (EnVec3){0.8f,0,8}, (EnVec3){0.8f,0,14}, (EnVec3){0.8f,2.4f,14}, (EnVec3){0.8f,2.4f,8}, (EnVec3){-1,0,0}); n += 6;
+        quad(out+n, (EnVec3){-0.8f,0,14}, (EnVec3){-0.8f,2.4f,14}, (EnVec3){0.8f,2.4f,14}, (EnVec3){0.8f,0,14}, (EnVec3){0,0,-1}); n += 6;
         scene_box(out+n, 2.5f,0,5.8f, 3.6f,2.2f,7.0f); n += 36;
         scene_box(out+n, -2.7f,0.75f,3.4f, -0.7f,0.9f,4.8f); n += 36;
         scene_box(out+n, -2.6f,0,3.5f, -2.4f,0.75f,3.7f); n += 36;
@@ -75,6 +84,15 @@ size_t en_level_mesh(EnVertex3D *out, size_t capacity, int level) {
         scene_box(out+n, -2.6f,0,4.5f, -0.8f,0.75f,4.7f); n += 36;
     }
     return n;
+}
+
+size_t en_cabinet_mesh(EnVertex3D *out, size_t capacity, float offset) {
+    const size_t count = 3 * 36;
+    if (!out || capacity < count) return count;
+    scene_box(out, offset-0.8f,0,7.05f, offset+0.8f,2.35f,7.8f);
+    scene_box(out+36, offset-0.84f,2.27f,7.0f, offset+0.84f,2.38f,7.82f);
+    scene_box(out+72, offset-0.08f,1.04f,6.99f, offset+0.08f,1.22f,7.04f);
+    return count;
 }
 
 size_t en_level_cached(int level, const EnVertex3D **mesh) {

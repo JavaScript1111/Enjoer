@@ -12,6 +12,12 @@ static void pc_corridor(const DSCmd *scene) {
     const EnVertex3D *mesh;
     PcSceneTri triangles[512 / 3 + 1];
     size_t n = en_level_cached(scene->v.corridor.level, &mesh), nt = 0;
+    EnVertex3D combined[512];
+    if (scene->v.corridor.level == 1 && n + 108 <= 512) {
+        memcpy(combined, mesh, n * sizeof(*mesh));
+        n += en_cabinet_mesh(combined + n, 512 - n, scene->v.corridor.cabinet);
+        mesh = combined;
+    }
     EnFrustum frustum;
     en_frustum_init(&frustum, scene->v.corridor.x, scene->v.corridor.z,
                     scene->v.corridor.yaw, scene->v.corridor.pitch, (float)pc_fb_w / pc_fb_h);
@@ -49,6 +55,10 @@ static void pc_corridor(const DSCmd *scene) {
         }
         if (scene->v.corridor.level == 1 && wy < 2.3f && (wx > 2.4f || (wx < -0.6f && wz > 3.3f && wz < 4.9f))) {
             r = (unsigned)(85*light); g = (unsigned)(65*light); b = (unsigned)(47*light);
+        }
+        if (scene->v.corridor.level == 1 && wz >= 6.98f && wz <= 7.83f &&
+            wx >= scene->v.corridor.cabinet - 0.85f && wx <= scene->v.corridor.cabinet + 0.85f) {
+            r = (unsigned)(105*light); g = (unsigned)(70*light); b = (unsigned)(40*light);
         }
         float camera_dx = wx - scene->v.corridor.x, camera_dy = wy - 1.65f, camera_dz = wz - scene->v.corridor.z;
         float distance = sqrtf(camera_dx*camera_dx + camera_dy*camera_dy + camera_dz*camera_dz);

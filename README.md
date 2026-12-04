@@ -1,12 +1,14 @@
 # Enjoer 0.1
 
 An offline first-person horror prototype in C. Walk down the corridor and
-enter the door to reach an abandoned room.
+enter the door to reach an abandoned room. Push the cabinet to reveal a
+hidden passage.
 
 ## Controls
 
 - Android: move with the left joystick; drag on the right to look around.
 - PC: use WASD or arrow keys; drag with the left mouse button to look around.
+- Walk toward the cabinet to push it aside.
 
 Android uses Vulkan 3D rendering, smooth pillar shadows and distant fog.
 Off-screen triangles are culled; distant shadow work fades with the fog.

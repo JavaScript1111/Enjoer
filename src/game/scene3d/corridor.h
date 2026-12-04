@@ -13,6 +13,8 @@ size_t en_corridor_mesh(EnVertex3D *out, size_t capacity, unsigned sections,
 size_t en_corridor_box(EnVertex3D *out, size_t capacity);
 /* Create either the corridor (0) or the abandoned room (1). */
 size_t en_level_mesh(EnVertex3D *out, size_t capacity, int level);
+/* Movable cabinet and its trim. */
+size_t en_cabinet_mesh(EnVertex3D *out, size_t capacity, float offset);
 /* Static level meshes are initialized on the render thread. */
 size_t en_level_cached(int level, const EnVertex3D **mesh);
 

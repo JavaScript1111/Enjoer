@@ -17,8 +17,9 @@ float box_shadow(vec3 point, vec3 lamp, vec3 low, vec3 high) {
 float visible(vec3 point, vec3 lamp) {
     if (pc.extra.y < 0.5)
         return box_shadow(point,lamp,vec3(0.65,0,10),vec3(1.25,2.2,10.7));
-    return min(box_shadow(point,lamp,vec3(2.5,0,5.8),vec3(3.6,2.2,7.0)),
-               box_shadow(point,lamp,vec3(-2.7,0.75,3.4),vec3(-0.7,0.9,4.8)));
+    return min(box_shadow(point,lamp,vec3(pc.extra.z-0.8,0,7.05),vec3(pc.extra.z+0.8,2.35,7.8)),
+        min(box_shadow(point,lamp,vec3(2.5,0,5.8),vec3(3.6,2.2,7.0)),
+            box_shadow(point,lamp,vec3(-2.7,0.75,3.4),vec3(-0.7,0.9,4.8))));
 }
 float light_from(vec3 p, vec3 n, float z, float shadow_weight) {
     vec3 lamp = vec3(0.0, 2.85, z), delta = lamp - p;
@@ -61,6 +62,14 @@ void main() {
     if (pc.extra.y > 0.5 && ((p.x > 2.49 && p.x < 3.61 && p.z > 5.79 && p.z < 7.01 && p.y < 2.21) ||
         (p.x > -2.71 && p.x < -0.69 && p.z > 3.39 && p.z < 4.81 && p.y < 0.91)))
         material = vec3(0.25,0.18,0.12) * (0.6 + 0.4*noise2(uv*4));
+    if (pc.extra.y > 0.5 && p.z >= 6.98 && p.z <= 7.83 &&
+        abs(p.x-pc.extra.z) <= 0.85 && p.y < 2.39) {
+        float panel = 1.0 - smoothstep(0.015, 0.035, abs(abs(p.x-pc.extra.z)-0.63));
+        float grain = noise2(vec2((p.x-pc.extra.z)*5.0, p.y*1.3));
+        material = vec3(0.36,0.23,0.13) * (0.65 + 0.35*grain + 0.18*panel);
+        if (abs(p.x-pc.extra.z) < 0.08 && p.y > 1.04 && p.y < 1.22 && p.z < 7.05)
+            material = vec3(0.65,0.52,0.29);
+    }
     float fixture = step(2.99,p.y) * (1.0-step(0.22,abs(p.x))) * (1.0-step(0.25,abs(p.z-section)));
     color = vec4(mix(fog_color, material*illumination + fixture*vec3(0.9,0.78,0.58), visibility), 1.0);
 }

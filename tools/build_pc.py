@@ -177,11 +177,20 @@ def smoke(binary: Path) -> None:
     if not still.is_file() or still.read_bytes() != before.read_bytes():
         fail("свет меняется без движения")
     level = subprocess.run([str(binary), "--headless", "--size", "320x200", "--assets", str(BUILD / "assets"),
-                            "--data", str(data), "--frames", "1070", "--stick", "1:0:-1", "--report", "1060"],
+                            "--data", str(data), "--frames", "1120", "--stick", "1:0:-1", "--report", "1110"],
                            cwd=ROOT, capture_output=True, text=True)
-    level_line = next((line for line in level.stdout.splitlines() if line.startswith("frame 1060:")), "")
+    level_line = next((line for line in level.stdout.splitlines() if line.startswith("frame 1110:")), "")
     if level.returncode or "state=1" not in level_line or "error=0" not in level_line:
         fail(f"переход через дверь не выполнен: {level_line!r}")
+    secret = subprocess.run([str(binary), "--headless", "--size", "320x200", "--assets", str(BUILD / "assets"),
+                             "--data", str(data), "--frames", "1460", "--stick", "1:0:-1",
+                             "--stick", "1129:0:0", "--stick", "1130:0:-1", "--report", "1450"],
+                            cwd=ROOT, capture_output=True, text=True)
+    secret_line = next((line for line in secret.stdout.splitlines() if line.startswith("frame 1450:")), "")
+    secret_position = re.search(r"x=([-\d.]+) y=([-\d.]+)", secret_line)
+    if secret.returncode or "state=1" not in secret_line or "error=0" not in secret_line or not secret_position or float(secret_position.group(2)) <= 8.5:
+        fail(f"скрытый проход недоступен: {secret_line!r}")
+    log(f"шкаф открывает проход: {secret_line}")
     log(f"коридор и движение работают: {reports[1]}")
     log(f"дверь ведёт в комнату: {level_line}")
     log(f"кадр: {after.relative_to(ROOT)}")

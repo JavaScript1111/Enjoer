@@ -15,8 +15,11 @@ static void drop_joy(void) { joy.dx = joy.dy = joy.ox = joy.oy = 0; }
 static void joy_touch(double x, double y, double action, double id) {
     (void)x; (void)y; (void)action; (void)id;
 }
-static void ds_gfx_corridor(float x, float z, float yaw, float pitch, int level) {
-    (void)x; (void)z; (void)yaw; scene_pitch = pitch; scene_level = level;
+static void ds_gfx_corridor(float x, float z, float yaw, float pitch, int level, float cabinet) {
+    (void)x; (void)z; (void)yaw; (void)cabinet; scene_pitch = pitch; scene_level = level;
+}
+static void rect(float x, float y, float w, float h, uint32_t c) {
+    (void)x; (void)y; (void)w; (void)h; (void)c;
 }
 static void check_gray(uint32_t c) {
     assert(((c >> 16) & 255) == ((c >> 8) & 255));
@@ -41,12 +44,22 @@ int main(void) {
     fp_touch(500, -1200, 2, 1); assert(fp_pitch == 1.35f);
     fp_touch(500, -1200, 1, 1);
     fp_reset(); joy.dy = -1; fp_z = 47.3f; fp_update();
-    assert(fp_level == 1 && fp_z == 1 && joy.dy == 0);
+    assert(fp_level == 0 && fp_transition > 0 && joy.dy == 0);
+    for (int i = 0; i < 10; ++i) fp_update();
+    assert(fp_level == 1 && fp_z == 1);
     fp_draw(); assert(scene_level == 1);
+    for (int i = 0; i < 11; ++i) fp_update();
+    assert(fp_transition == 0);
     fp_reset(); fp_x = 1; fp_z = 47.3f; joy.dy = -1; fp_update();
     assert(fp_level == 0);
-    fp_level = 1; fp_x = 0; fp_z = 7.74f; fp_yaw = 0; joy.dy = -1; fp_update();
-    assert(fp_z <= 7.75f && fp_level == 1);
+    fp_level = 1; fp_x = 0; fp_z = 6.70f; fp_yaw = 0; joy.dy = -1; fp_update();
+    assert(fp_cabinet_moving && fp_z <= 6.81f);
+    for (int i = 0; i < 100; ++i) fp_update();
+    assert(fp_cabinet >= 2.34f && fp_z > 8.0f && fp_level == 1);
+    fp_x = 0; fp_z = 0.3f; joy.dy = 1; fp_update();
+    assert(fp_transition > 0);
+    for (int i = 0; i < 10; ++i) fp_update();
+    assert(fp_level == 0 && fp_z == 47.0f);
     fp_touch(500,180,0,2); joy.dx = 1; fp_touch(0,0,3,2);
     assert(fp_look_id == -1 && joy.dx == 0);
     puts("first-person controls and levels: OK");

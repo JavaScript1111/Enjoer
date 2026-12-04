@@ -2,6 +2,8 @@
 static float fp_x, fp_z, fp_yaw, fp_pitch;
 static int fp_level, fp_look_id = -1;
 static float fp_look_x, fp_look_y;
+static float fp_transition, fp_cabinet;
+static int fp_transition_target, fp_cabinet_moving;
 
 static void fp_layout(void) {
     float h = (float)screen_h;
@@ -12,40 +14,65 @@ static void fp_layout(void) {
 static void fp_reset(void) {
     fp_x = 0; fp_z = 1; fp_yaw = 0; fp_pitch = 0; fp_level = 0;
     fp_look_id = -1;
+    fp_transition = fp_cabinet = 0; fp_transition_target = 0; fp_cabinet_moving = 0;
     drop_joy();
     fp_layout();
 }
 static int fp_blocked(float x, float z) {
     if (fp_level == 0)
         return x > 0.40f && x < 1.50f && z > 9.75f && z < 10.95f;
+    if (x > fp_cabinet - 1.05f && x < fp_cabinet + 1.05f && z > 6.80f && z < 8.05f) return 1;
+    if (z > 7.75f && fabsf(x) > 0.55f) return 1;
     return (x > 2.25f && x < 3.85f && z > 5.55f && z < 7.25f) ||
            (x > -2.95f && x < -0.45f && z > 3.15f && z < 5.05f);
 }
 static void fp_update(void) {
     float step = (float)clamp(dt, 0, 0.05);
+    if (fp_transition > 0) {
+        float before = fp_transition;
+        fp_transition += step;
+        if (before < 0.5f && fp_transition >= 0.5f) {
+            fp_level = fp_transition_target;
+            fp_x = 0; fp_z = fp_level == 1 ? 1.0f : 47.0f;
+        }
+        if (fp_transition >= 1.0f) fp_transition = 0;
+        return;
+    }
     float forward = -joy.dy * 2.8f * step;
     float strafe = joy.dx * 2.8f * step;
     float cs = cosf(fp_yaw), sn = sinf(fp_yaw);
     float limit = fp_level == 0 ? 1.75f : 3.75f;
-    float end = fp_level == 0 ? 47.75f : 7.75f;
+    float end = fp_level == 0 ? 47.75f : 13.75f;
+    if (fp_level == 1 && fp_z > 6.25f && fp_z < 6.81f &&
+        fabsf(fp_x - fp_cabinet) < 1.05f && forward * cs > 0.001f)
+        fp_cabinet_moving = 1;
+    if (fp_cabinet_moving) fp_cabinet = fminf(2.35f, fp_cabinet + step * 0.65f);
     float nx = (float)clamp(fp_x + forward * sn + strafe * cs, -limit, limit);
     float nz = (float)clamp(fp_z + forward * cs - strafe * sn, 0.25, end);
     if (fp_blocked(nx, fp_z)) nx = fp_x;
     if (fp_blocked(nx, nz)) nz = fp_z;
     fp_x = nx; fp_z = nz;
-    if (fp_level == 0 && fp_z >= 47.4f && fabsf(fp_x) < 0.65f && forward > 0) {
-        fp_level = 1;
-        fp_x = 0; fp_z = 1; fp_yaw = 0; fp_pitch = 0;
+    if ((fp_level == 0 && fp_z >= 47.4f && fabsf(fp_x) < 0.65f && forward * cs > 0) ||
+        (fp_level == 1 && fp_z <= 0.3f && fabsf(fp_x) < 0.65f && forward * cs < 0)) {
+        fp_transition_target = 1 - fp_level;
+        fp_transition = 0.00001f;
         drop_joy();
     }
 }
 static void fp_draw(void) {
     fp_layout();
-    ds_gfx_corridor(fp_x, fp_z, fp_yaw, fp_pitch, fp_level);
+    ds_gfx_corridor(fp_x, fp_z, fp_yaw, fp_pitch, fp_level, fp_cabinet);
+    if (fp_transition > 0) {
+        float opacity = fp_transition < 0.5f ? fp_transition * 2 : (1 - fp_transition) * 2;
+        uint32_t alpha = (uint32_t)(255.0f * fmaxf(0, fminf(1, opacity)));
+        rect(0, 0, (float)screen_w, (float)screen_h, alpha << 24);
+    }
     circle(joy.x, joy.y, joy.r, 0xff303030u);
     ring(joy.x, joy.y, joy.r, 2, 0xff999999u);
     circle(joy.x + joy.ox, joy.y + joy.oy, joy.r * 0.35f, 0xffd0d0d0u);
     text_scaled("ENJOER  v0.1", 16, 16, 0xffdededeu, 0.65f);
+    if (fp_level == 1 && !fp_cabinet_moving && fp_z > 5.4f && fabsf(fp_x) < 1.5f)
+        text_scaled("PUSH THE CABINET", 16, 45, 0xffccccccu, 0.65f);
 }
 static void fp_touch(float x, float y, int action, int id) {
     fp_layout();
