@@ -43,6 +43,40 @@ size_t en_corridor_box(EnVertex3D *out, size_t capacity) {
     return 36;
 }
 
+static void scene_box(EnVertex3D *v, float x0, float y0, float z0, float x1, float y1, float z1) {
+    box_quad(v,    (EnVec3){x0,y0,z0}, (EnVec3){x1,y0,z0}, (EnVec3){x1,y1,z0}, (EnVec3){x0,y1,z0}, (EnVec3){0,0,-1});
+    box_quad(v+6,  (EnVec3){x1,y0,z1}, (EnVec3){x0,y0,z1}, (EnVec3){x0,y1,z1}, (EnVec3){x1,y1,z1}, (EnVec3){0,0,1});
+    box_quad(v+12, (EnVec3){x0,y0,z1}, (EnVec3){x0,y0,z0}, (EnVec3){x0,y1,z0}, (EnVec3){x0,y1,z1}, (EnVec3){-1,0,0});
+    box_quad(v+18, (EnVec3){x1,y0,z0}, (EnVec3){x1,y0,z1}, (EnVec3){x1,y1,z1}, (EnVec3){x1,y1,z0}, (EnVec3){1,0,0});
+    box_quad(v+24, (EnVec3){x0,y1,z0}, (EnVec3){x1,y1,z0}, (EnVec3){x1,y1,z1}, (EnVec3){x0,y1,z1}, (EnVec3){0,1,0});
+    box_quad(v+30, (EnVec3){x0,y0,z1}, (EnVec3){x1,y0,z1}, (EnVec3){x1,y0,z0}, (EnVec3){x0,y0,z0}, (EnVec3){0,-1,0});
+}
+
+size_t en_level_mesh(EnVertex3D *out, size_t capacity, int level) {
+    if (level != 0 && level != 1) return 0;
+    size_t required = level == 0 ? 16 * 24 + 6 + 36 + 12 + 36 : 2 * 24 + 6 + 6 + 5 * 36;
+    if (!out || capacity < required) return required;
+    size_t n = en_corridor_mesh(out, capacity, level == 0 ? 16 : 2,
+                                level == 0 ? 4.0f : 8.0f, 3.0f, level == 0 ? 3.0f : 4.0f);
+    float half = level == 0 ? 2.0f : 4.0f;
+    quad(out+n, (EnVec3){-half,0,0}, (EnVec3){half,0,0}, (EnVec3){half,3,0},
+         (EnVec3){-half,3,0}, (EnVec3){0,0,1}); n += 6;
+    if (level == 0) {
+        n += en_corridor_box(out+n, capacity-n);
+        /* Door is slightly in front of the wall. */
+        quad(out+n, (EnVec3){-0.8f,0,47.98f}, (EnVec3){-0.8f,2.4f,47.98f},
+             (EnVec3){0.8f,2.4f,47.98f}, (EnVec3){0.8f,0,47.98f}, (EnVec3){0,0,-1}); n += 6;
+        scene_box(out+n, 0.48f,0.94f,47.86f, 0.58f,1.04f,47.96f); n += 36;
+    } else {
+        scene_box(out+n, 2.5f,0,5.8f, 3.6f,2.2f,7.0f); n += 36;
+        scene_box(out+n, -2.7f,0.75f,3.4f, -0.7f,0.9f,4.8f); n += 36;
+        scene_box(out+n, -2.6f,0,3.5f, -2.4f,0.75f,3.7f); n += 36;
+        scene_box(out+n, -1.0f,0,3.5f, -0.8f,0.75f,3.7f); n += 36;
+        scene_box(out+n, -2.6f,0,4.5f, -0.8f,0.75f,4.7f); n += 36;
+    }
+    return n;
+}
+
 int en_perspective(float out[16], float fov, float aspect, float near_plane, float far_plane) {
     if (!out || !isfinite(fov) || !isfinite(aspect) || !isfinite(near_plane) || !isfinite(far_plane) ||
         fov <= 0 || fov >= 3.14159265f || aspect <= 0 || near_plane <= 0 || far_plane <= near_plane) return 0;

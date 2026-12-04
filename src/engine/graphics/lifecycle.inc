@@ -198,11 +198,11 @@ int tex_ready(const char *name) {
     return 0;
 }
 
-void ds_gfx_corridor(float x, float z, float yaw, float time) {
+void ds_gfx_corridor(float x, float z, float yaw, float pitch, int level) {
     DSCmd *p = push(DS_CMD_CORRIDOR);
     if (!p) return;
     p->v.corridor.x = x; p->v.corridor.z = z;
-    p->v.corridor.yaw = yaw; p->v.corridor.time = time;
+    p->v.corridor.yaw = yaw; p->v.corridor.pitch = pitch; p->v.corridor.level = level;
 }
 void rect(float x, float y, float w, float h, uint32_t c) {
     DSCmd *p = push(DS_CMD_RECT);

@@ -12,7 +12,9 @@ void main() {
     world_position = vec3(p.x*cs+p.z*sn+pc.camera.y, p.y+1.65,
                           -p.x*sn+p.z*cs+pc.camera.z);
     world_normal = vec3(n.x*cs+n.z*sn, n.y, -n.x*sn+n.z*cs);
+    float cp = cos(pc.extra.x), sp = sin(pc.extra.x);
+    vec3 view = vec3(p.x, p.y*cp-p.z*sp, p.y*sp+p.z*cp);
     float near_z = 0.1, far_z = 100.0;
-    gl_Position = vec4(p.x * 1.3 / pc.camera.x, -p.y * 1.3,
-                       (p.z * far_z - near_z * far_z) / (far_z - near_z), p.z);
+    gl_Position = vec4(view.x * 1.3 / pc.camera.x, -view.y * 1.3,
+                       (view.z * far_z - near_z * far_z) / (far_z - near_z), view.z);
 }

@@ -1,35 +1,23 @@
 # Enjoer 0.1
 
-Автономный прототип хоррор-коридора от первого лица на C. Игра открывается
-сразу, без регистрации. На Android коридор рисуется треугольниками через
-Vulkan с буфером глубины, освещением и приближёнными мягкими тенями от
-колонны. ПК-версия использует программный 3D-растеризатор.
+An offline first-person horror prototype in C. Walk down the corridor and
+enter the door to reach an abandoned room.
 
-**Это ранний прототип:** пока можно исследовать один коридор; врагов, задач,
-звуков хоррора и сохранения позиции ещё нет.
+## Controls
 
-## Управление
+- Android: move with the left joystick; drag on the right to look around.
+- PC: use WASD or arrow keys; drag with the left mouse button to look around.
 
-- Android: двигайтесь левым джойстиком, поворачивайте камеру перетаскиванием
-  по правой половине экрана.
-- ПК: `WASD` или стрелки — движение; зажмите левую кнопку мыши в правой
-  половине окна и двигайте мышь, чтобы поворачивать камеру.
+Android uses Vulkan 3D rendering and soft pillar shadows. PC uses a simpler
+software renderer. This early build has no enemies, objectives or saved progress.
 
-Подробнее: [устройство коридора и тени](docs/horror-corridor.md).
+## Build
 
-## Сборка
-
-- Android 8+ с Vulkan 1.0: GitHub Actions собирает `Enjoer-<commit>.apk` и
-  `Enjoer-<commit>.aab`; локальная сборка требует Android SDK и NDK.
+- Android: GitHub Actions builds the APK and AAB. Vulkan 1.0 is required.
 - Windows: `pip install ziglang && python3 tools/build_pc.py --windows`.
-  Получится `build/pc/Enjoer.exe` с встроенными ресурсами.
-- Проверка на Linux: `python3 tools/build_pc.py --linux --check`.
+- Linux test: `python3 tools/build_pc.py --linux --check`.
 
-Android ID теперь `com.enjoer`: это отдельное приложение, не обновление
-старого пакета, и его локальные данные автоматически не переносятся.
+The Android package `com.enjoer` installs separately from the old app; old
+local data is not migrated.
 
-## Лицензия и ресурсы
-
-Код и ресурсы защищены авторским правом. Условия и сведения об авторах и
-сторонних материалах: [LICENSE](LICENSE),
-[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+See [LICENSE](LICENSE) and [third-party notices](THIRD_PARTY_NOTICES.md).

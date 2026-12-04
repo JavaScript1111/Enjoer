@@ -24,6 +24,18 @@ int main(void) {
     }
     assert(en_corridor_mesh(mesh, 54, 2, 0, 3, 5) == 0);
     assert(en_corridor_mesh(NULL, 0, 0, 4, 3, 5) == 0);
+    EnVertex3D level[512];
+    for (int k = 0; k < 2; ++k) {
+        size_t needed = en_level_mesh(NULL, 0, k);
+        assert(needed > 0 && needed <= 512);
+        assert(en_level_mesh(level, needed-1, k) == needed);
+        assert(en_level_mesh(level, 512, k) == needed);
+        for (size_t i = 0; i < needed; i += 3) {
+            EnVec3 n = cross(sub(level[i+1].position, level[i].position), sub(level[i+2].position, level[i].position));
+            assert(n.x*level[i].normal.x + n.y*level[i].normal.y + n.z*level[i].normal.z > 0);
+        }
+    }
+    assert(en_level_mesh(level, 512, 2) == 0);
     float m[16] = {0};
     assert(en_perspective(m, 1.0f, 1.5f, 0.1f, 100.f));
     float zn = (m[10]*-0.1f + m[14]) / 0.1f;

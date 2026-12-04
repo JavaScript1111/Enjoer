@@ -1,5 +1,4 @@
-/* PC software fallback for the 3D mesh. Triangles are clipped at the near
- * plane and sorted back-to-front; Vulkan uses hardware depth testing instead. */
+/* Project the scene in software on PC. */
 #include "game/scene3d/corridor.h"
 typedef struct { float x, y, z; } PcPoint3;
 typedef struct { PcPoint3 p[3]; float depth; uint32_t color; } PcSceneTri;
@@ -8,34 +7,51 @@ static int pc_scene_compare(const void *a, const void *b) {
     return (d > 0) - (d < 0);
 }
 static void pc_corridor(const DSCmd *scene) {
-    EnVertex3D mesh[16 * 24 + 6 + 36];
-    PcSceneTri triangles[16 * 8 + 2 + 12];
-    size_t n = en_corridor_mesh(mesh, sizeof(mesh)/sizeof(mesh[0]), 16, 4, 3, 3);
-    n += en_corridor_box(mesh + n, sizeof(mesh)/sizeof(mesh[0]) - n);
+    /* Clear before drawing translucent edge samples. */
+    for (size_t i = 0; i < (size_t)pc_fb_w * (size_t)pc_fb_h; ++i) pc_fb[i] = 0xff050403u;
+    EnVertex3D mesh[512];
+    PcSceneTri triangles[512 / 3 + 1];
+    size_t n = en_level_mesh(mesh, sizeof(mesh)/sizeof(mesh[0]), scene->v.corridor.level);
     size_t nt = 0;
     float cs = cosf(scene->v.corridor.yaw), sn = sinf(scene->v.corridor.yaw);
-    float lz = floorf(scene->v.corridor.z / 6.0f) * 6.0f + 3.0f;
+    float cp = cosf(scene->v.corridor.pitch), sp = sinf(scene->v.corridor.pitch);
     for (size_t i = 0; i < n; i += 3) {
         PcSceneTri *t = &triangles[nt++];
         float wx = 0, wy = 0, wz = 0;
         for (int j = 0; j < 3; ++j) {
             EnVec3 p = mesh[i+j].position;
             float dx = p.x - scene->v.corridor.x, dz = p.z - scene->v.corridor.z;
-            t->p[j] = (PcPoint3){dx*cs-dz*sn, p.y-1.65f, dx*sn+dz*cs};
+            float y = p.y-1.65f, z = dx*sn+dz*cs;
+            t->p[j] = (PcPoint3){dx*cs-dz*sn, y*cp-z*sp, y*sp+z*cp};
             wx += p.x/3; wy += p.y/3; wz += p.z/3;
         }
         t->depth = (t->p[0].z + t->p[1].z + t->p[2].z)/3;
-        float dx = -wx, dy = 2.85f-wy, dz = lz-wz;
-        float d2 = fmaxf(dx*dx+dy*dy+dz*dz, 0.01f);
+        float dx = -wx, dy = 2.85f-wy;
+        float light = 0.11f, section = floorf(wz / 6.0f) * 6.0f + 3.0f;
         EnVec3 normal = mesh[i].normal;
-        float diffuse = fmaxf(0, (normal.x*dx+normal.y*dy+normal.z*dz)/sqrtf(d2));
-        float light = fminf(1, 0.075f + 6.5f*diffuse/(1+d2));
+        for (int lamp = -1; lamp <= 1; ++lamp) {
+            float dz = section + 6.0f * lamp - wz;
+            float d2 = fmaxf(dx*dx+dy*dy+dz*dz, 0.01f), d = sqrtf(d2);
+            float diffuse = fmaxf(0, (normal.x*dx+normal.y*dy+normal.z*dz)/d);
+            float fade = fmaxf(0, fminf(1, (7.5f - d) / 2.0f));
+            light += 7.0f * diffuse * fade / (1+d2);
+        }
+        light = fminf(1, light);
         unsigned r = (unsigned)(255*0.36f*light), g = (unsigned)(255*0.35f*light), b = (unsigned)(255*0.33f*light);
+        if (scene->v.corridor.level == 0 && fabsf(mesh[i].position.z - 47.98f) < 0.001f) {
+            r = (unsigned)(70*light); g = (unsigned)(48*light); b = (unsigned)(35*light);
+        }
+        if (scene->v.corridor.level == 0 && wz > 47.85f && wz < 47.97f && wx > 0.47f && wx < 0.59f && wy > 0.93f && wy < 1.05f) {
+            r = (unsigned)(160*light); g = (unsigned)(150*light); b = (unsigned)(120*light);
+        }
+        if (scene->v.corridor.level == 1 && wy < 2.3f && (wx > 2.4f || (wx < -0.6f && wz > 3.3f && wz < 4.9f))) {
+            r = (unsigned)(85*light); g = (unsigned)(65*light); b = (unsigned)(47*light);
+        }
         t->color = r | (g<<8) | (b<<16) | 0xff000000u;
     }
     qsort(triangles, nt, sizeof(triangles[0]), pc_scene_compare);
     for (size_t i = 0; i < nt; ++i) {
-        /* Sutherland-Hodgman against z=0.1 to avoid division by zero. */
+        /* Clip at the near plane. */
         PcPoint3 clipped[4]; int count = 0;
         for (int j = 0; j < 3; ++j) {
             PcPoint3 a = triangles[i].p[j], b = triangles[i].p[(j+1)%3];

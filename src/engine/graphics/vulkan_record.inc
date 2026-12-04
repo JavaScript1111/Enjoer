@@ -1,9 +1,7 @@
-/* Append true world-space triangle geometry, transformed into camera space.
- * Vulkan performs perspective projection, clipping and depth testing. */
+/* Transform level geometry into camera space. */
 static int ds_vk_corridor_geometry(const DSCmd *cmd) {
-    EnVertex3D mesh[16 * 24 + 6 + 36];
-    size_t count = en_corridor_mesh(mesh, sizeof(mesh)/sizeof(mesh[0]), 16, 4.0f, 3.0f, 3.0f);
-    count += en_corridor_box(mesh + count, sizeof(mesh)/sizeof(mesh[0]) - count);
+    EnVertex3D mesh[512];
+    size_t count = en_level_mesh(mesh, sizeof(mesh)/sizeof(mesh[0]), cmd->v.corridor.level);
     float cs = cosf(cmd->v.corridor.yaw), sn = sinf(cmd->v.corridor.yaw);
     for (size_t i = 0; i < count; ++i) {
         float dx = mesh[i].position.x - cmd->v.corridor.x;
@@ -275,7 +273,7 @@ static void ds_vk_record_draws(VkCommandBuffer cmd) {
             const DSCmd *scene = (const DSCmd *)desc;
             float yaw = scene->v.corridor.yaw;
             float scene_pc[8] = {(float)lw / (float)lh, scene->v.corridor.x,
-                                 scene->v.corridor.z, yaw, scene->v.corridor.time, 0, 0, 0};
+                                 scene->v.corridor.z, yaw, scene->v.corridor.pitch, (float)scene->v.corridor.level, 0, 0};
             vkCmdPushConstants(cmd, vk_layout_corridor, VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT,
                                0, sizeof(scene_pc), scene_pc);
         }

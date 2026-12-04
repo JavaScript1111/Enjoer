@@ -33,6 +33,8 @@ jobs:
           python3 tools/test_resources.py
           cc -std=c99 -Wall -Wextra -Werror -pedantic -Isrc tools/test_corridor_3d.c src/game/scene3d/corridor.c -lm -o /tmp/test-corridor-3d
           /tmp/test-corridor-3d
+          cc -std=c99 -Wall -Wextra -Werror -pedantic -Isrc tools/test_first_person.c -lm -o /tmp/test-first-person
+          /tmp/test-first-person
           python3 tools/test_android_identity.py
 
       - name: Install Zig

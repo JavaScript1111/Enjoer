@@ -92,7 +92,7 @@ void keyboard_backspace(void);
 void keyboard_tick(uint64_t now_ms);
 void keyboard_cancel_repeat(void);
 /* Draw the 3D corridor from a first-person camera (world metres, yaw radians). */
-void ds_gfx_corridor(float x, float z, float yaw, float time);
+void ds_gfx_corridor(float x, float z, float yaw, float pitch, int level);
 void rect(float x, float y, float w, float h, uint32_t color);
 void roundrect(float x, float y, float w, float h, float r, uint32_t color);
 /* Draw rounded vertical gradient button fill. */

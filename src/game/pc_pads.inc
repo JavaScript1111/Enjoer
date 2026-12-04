@@ -1,6 +1,6 @@
 /* Read-only UI geometry and test hooks for PC controls and headless runs. */
 
-double game_pc_state(void) { return game_state; }
+double game_pc_state(void) { return fp_level; }
 
 int game_pc_in_battle(void) { return 1; }
 

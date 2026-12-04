@@ -153,11 +153,11 @@ def smoke(binary: Path) -> None:
     for directory in (data, shots):
         shutil.rmtree(directory, ignore_errors=True)
         directory.mkdir(parents=True, exist_ok=True)
-    before, turned, after = shots / "before.bmp", shots / "turned.bmp", shots / "after.bmp"
+    still, before, turned, after = (shots / name for name in ("still.bmp", "before.bmp", "turned.bmp", "after.bmp"))
     command = [str(binary), "--headless", "--size", "640x360", "--assets", str(BUILD / "assets"),
-               "--data", str(data), "--frames", "65", "--report", "2", "--dump", f"3:{before}",
-               "--touch", "4:500:160:0:8", "--touch", "5:555:160:2:8",
-               "--touch", "6:555:160:1:8", "--dump", f"8:{turned}", "--stick", "9:0:-1", "--stick", "55:0:0", "--report", "57", "--dump", f"60:{after}"]
+               "--data", str(data), "--frames", "65", "--report", "2", "--dump", f"2:{still}", "--dump", f"3:{before}",
+               "--touch", "4:500:160:0:8", "--touch", "5:555:100:2:8",
+               "--touch", "6:555:100:1:8", "--dump", f"8:{turned}", "--stick", "9:0:-1", "--stick", "55:0:0", "--report", "57", "--dump", f"60:{after}"]
     log("дымовой прогон: офлайн-коридор, джойстик и поворот камеры")
     result = subprocess.run(command, cwd=ROOT, capture_output=True, text=True)
     output = (result.stdout or "") + (result.stderr or "")
@@ -174,7 +174,16 @@ def smoke(binary: Path) -> None:
     if (not before.is_file() or not turned.is_file() or not after.is_file() or before.stat().st_size < 100_000
             or before.read_bytes() == turned.read_bytes() or turned.read_bytes() == after.read_bytes()):
         fail("кадры коридора не сохранились или камера не изменилась")
+    if not still.is_file() or still.read_bytes() != before.read_bytes():
+        fail("свет меняется без движения")
+    level = subprocess.run([str(binary), "--headless", "--size", "320x200", "--assets", str(BUILD / "assets"),
+                            "--data", str(data), "--frames", "1070", "--stick", "1:0:-1", "--report", "1060"],
+                           cwd=ROOT, capture_output=True, text=True)
+    level_line = next((line for line in level.stdout.splitlines() if line.startswith("frame 1060:")), "")
+    if level.returncode or "state=1" not in level_line or "error=0" not in level_line:
+        fail(f"переход через дверь не выполнен: {level_line!r}")
     log(f"коридор и движение работают: {reports[1]}")
+    log(f"дверь ведёт в комнату: {level_line}")
     log(f"кадр: {after.relative_to(ROOT)}")
 
 

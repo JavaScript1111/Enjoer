@@ -1,37 +1,20 @@
-# Enjoer 0.1 — трёхмерный коридор
+# Enjoer 0.1
 
-Игра запускается сразу в автономном коридоре от первого лица — экранов
-регистрации, лобби и боёв старой игры в текущем маршруте запуска нет.
+Start in the corridor and walk through the door to enter the abandoned room.
+Use the left joystick to move and drag on the right to look up, down and around.
+On PC, use WASD or the arrow keys and drag with the left mouse button.
 
-## Управление
+Android draws 3D triangles with Vulkan, depth testing and steady lights. The
+fragment shader uses area-light samples and edge smoothing for soft shadows.
+PC uses a simpler software renderer and lighting.
 
-- Телефон: левый джойстик — движение и шаг вбок, перетаскивание по правой
-  половине экрана — поворот камеры. Движение ограничено стенами и колонной.
-- ПК: WASD/стрелки — движение, зажмите левую кнопку мыши в правой половине
-  окна и двигайте мышь для поворота.
+The prototype has no enemies, objectives or saved progress yet.
 
-Это ранний прототип: пока есть только коридор, одна колонна и перемещение;
-врагов, задач, звуков хоррора и сохранения позиции ещё нет.
+## Tests
 
-## Рендеринг
+- `python3 tools/build_pc.py --linux --check`
+- `cc -std=c99 -Wall -Wextra -Werror -pedantic -Isrc tools/test_first_person.c -lm -o /tmp/test-fp && /tmp/test-fp`
+- `cc -std=c99 -Wall -Wextra -Werror -pedantic -Isrc tools/test_corridor_3d.c src/game/scene3d/corridor.c -lm -o /tmp/test-3d && /tmp/test-3d`
 
-На Android `en_corridor_mesh` и `en_corridor_box` создают треугольники с
-трёхмерными координатами и нормалями. `DS_CMD_CORRIDOR` передаёт их в
-отдельный Vulkan-пайплайн. Вершинный шейдер выполняет перспективное
-преобразование; ближняя плоскость и буфер глубины обеспечивают отсечение и
-закрытие объектов. Поддерживаются существующие режимы сглаживания.
-
-Фрагментный шейдер рассчитывает свет потолочных ламп и проверяет пересечение
-лучей с колонной. Несколько точек источника дают приближённую мягкую тень;
-это не универсальная теневая карта и не физически точный глобальный свет.
-У ПК собственный программный 3D-растеризатор с сортировкой треугольников и
-упрощённым освещением, не Vulkan; его визуальное качество отличается.
-
-GLSL находится в `assets/shaders/corridor3d.*`, встроенный SPIR-V — в
-`src/engine/graphics/corridor_spirv.inc`. Пересборка шейдеров:
-`python3 tools/shaders/build_shaders.py` (нужен glslangValidator).
-
-Проверки: `python3 tools/build_pc.py --linux --check`,
-`python3 tools/test_android_identity.py` и
-`cc -std=c99 -Wall -Wextra -Werror -pedantic -Isrc tools/test_corridor_3d.c src/game/scene3d/corridor.c -lm -o /tmp/test-corridor-3d && /tmp/test-corridor-3d`.
-Сборку Android и качество Vulkan нужно проверять на Android-устройстве.
+Regenerate shaders with `python3 tools/shaders/build_shaders.py`; this requires
+`glslangValidator`. Test Android rendering on a Vulkan device before release.
