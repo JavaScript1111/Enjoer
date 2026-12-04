@@ -190,6 +190,26 @@ def smoke(binary: Path) -> None:
     secret_position = re.search(r"x=([-\d.]+) y=([-\d.]+)", secret_line)
     if secret.returncode or "state=1" not in secret_line or "error=0" not in secret_line or not secret_position or float(secret_position.group(2)) <= 8.5:
         fail(f"скрытый проход недоступен: {secret_line!r}")
+    wire_shots = [shots / name for name in ("wire-before.bmp", "wire-taken.bmp", "wire-carry.bmp", "wire-connected.bmp")]
+    puzzle = subprocess.run([str(binary), "--headless", "--size", "320x200", "--assets", str(BUILD / "assets"),
+                             "--data", str(data), "--frames", "1855", "--stick", "1:0:-1",
+                             "--stick", "1129:0:0", "--stick", "1130:0:-1", "--stick", "1700:-1:0",
+                             "--stick", "1743:0:0", "--touch", "1746:286:166:0:77", "--touch", "1747:286:166:1:77",
+                             "--stick", "1750:1:0", "--stick", "1836:0:0", "--touch", "1840:286:166:0:77",
+                             "--touch", "1841:286:166:1:77", "--report", "1745", "--report", "1839",
+                             "--dump", f"1745:{wire_shots[0]}", "--dump", f"1749:{wire_shots[1]}",
+                             "--dump", f"1839:{wire_shots[2]}", "--dump", f"1843:{wire_shots[3]}"],
+                            cwd=ROOT, capture_output=True, text=True)
+    left = next((line for line in puzzle.stdout.splitlines() if line.startswith("frame 1745:")), "")
+    right = next((line for line in puzzle.stdout.splitlines() if line.startswith("frame 1839:")), "")
+    left_pos, right_pos = (re.search(r"x=([-\d.]+) y=([-\d.]+)", line) for line in (left, right))
+    if (puzzle.returncode or not left_pos or not right_pos or float(left_pos.group(1)) > -1.5 or
+            float(right_pos.group(1)) < 1.5 or float(left_pos.group(2)) < 20 or
+            not all(path.is_file() for path in wire_shots) or
+            wire_shots[0].read_bytes() == wire_shots[1].read_bytes() or
+            wire_shots[2].read_bytes() == wire_shots[3].read_bytes()):
+        fail(f"не удалось пройти комнату с проводом: {left!r}, {right!r}")
+    log("обе кнопки провода работают")
     log(f"шкаф открывает проход: {secret_line}")
     log(f"коридор и движение работают: {reports[1]}")
     log(f"дверь ведёт в комнату: {level_line}")

@@ -2,13 +2,15 @@
 
 An offline first-person horror prototype in C. Walk down the corridor and
 enter the door to reach an abandoned room. Push the cabinet to reveal a
-hidden passage.
+hidden passage and find a room with two wall buttons.
 
 ## Controls
 
 - Android: move with the left joystick; drag on the right to look around.
 - PC: use WASD or arrow keys; drag with the left mouse button to look around.
-- Walk toward the cabinet to push it aside.
+- Walk toward the cabinet to push it along its rails.
+- Tap USE (or press E on PC) near the left wall button to take a wire, then
+  use the right button to connect it.
 
 Android uses Vulkan 3D rendering, smooth pillar shadows and distant fog.
 Off-screen triangles are culled; distant shadow work fades with the fog.

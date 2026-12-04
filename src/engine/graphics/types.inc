@@ -82,7 +82,7 @@ typedef enum {
 typedef struct {
     DSCommand t;
     union {
-        struct { float x, z, yaw, pitch, cabinet; int level; } corridor;
+        struct { float x, z, yaw, pitch, cabinet; int level, wire; } corridor;
         struct {
             float x, y, w, h;
             uint32_t c;

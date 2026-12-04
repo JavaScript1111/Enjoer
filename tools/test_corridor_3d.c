@@ -39,12 +39,20 @@ int main(void) {
     {
         EnVertex3D cabinet[108];
         assert(en_cabinet_mesh(cabinet, 108, 2.35f) == 108);
-        assert(fabsf(cabinet[0].position.x - 1.55f) < 1e-5f);
+        assert(fabsf(cabinet[0].position.x - 1.30f) < 1e-5f);
         for (int i = 0; i < 108; i += 3) {
             EnVec3 n = cross(sub(cabinet[i+1].position, cabinet[i].position), sub(cabinet[i+2].position, cabinet[i].position));
             assert(n.x*cabinet[i].normal.x + n.y*cabinet[i].normal.y + n.z*cabinet[i].normal.z > 0);
         }
-        assert(en_level_mesh(NULL, 0, 1) + 108 <= 512);
+        assert(en_level_mesh(NULL, 0, 1) + 216 <= 768);
+        assert(en_wire_mesh(NULL, 0) == 108);
+        en_cabinet_mesh(cabinet, 108, 0);
+        float min_x = 100, max_x = -100, max_y = 0, max_z = 0;
+        for (int i = 0; i < 36; ++i) {
+            min_x = fminf(min_x, cabinet[i].position.x); max_x = fmaxf(max_x, cabinet[i].position.x);
+            max_y = fmaxf(max_y, cabinet[i].position.y); max_z = fmaxf(max_z, cabinet[i].position.z);
+        }
+        assert(min_x < -0.8f && max_x > 0.8f && max_y > 2.4f && max_z == 8.0f);
     }
     {
         const EnVertex3D *cached, *again;

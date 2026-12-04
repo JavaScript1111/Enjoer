@@ -2,10 +2,11 @@
 static int ds_vk_corridor_geometry(const DSCmd *cmd) {
     const EnVertex3D *mesh;
     size_t count = en_level_cached(cmd->v.corridor.level, &mesh);
-    EnVertex3D combined[512];
-    if (cmd->v.corridor.level == 1 && count + 108 <= 512) {
+    EnVertex3D combined[768];
+    if (cmd->v.corridor.level == 1 && count + 108 + 108 <= 768) {
         memcpy(combined, mesh, count * sizeof(*mesh));
-        count += en_cabinet_mesh(combined + count, 512 - count, cmd->v.corridor.cabinet);
+        count += en_cabinet_mesh(combined + count, 768 - count, cmd->v.corridor.cabinet);
+        if (cmd->v.corridor.wire == 2) count += en_wire_mesh(combined + count, 768 - count);
         mesh = combined;
     }
     float cs = cosf(cmd->v.corridor.yaw), sn = sinf(cmd->v.corridor.yaw);
@@ -284,7 +285,7 @@ static void ds_vk_record_draws(VkCommandBuffer cmd) {
             const DSCmd *scene = (const DSCmd *)desc;
             float yaw = scene->v.corridor.yaw;
             float scene_pc[8] = {(float)lw / (float)lh, scene->v.corridor.x,
-                                 scene->v.corridor.z, yaw, scene->v.corridor.pitch, (float)scene->v.corridor.level, scene->v.corridor.cabinet, 0};
+                                 scene->v.corridor.z, yaw, scene->v.corridor.pitch, (float)scene->v.corridor.level, scene->v.corridor.cabinet, (float)scene->v.corridor.wire};
             vkCmdPushConstants(cmd, vk_layout_corridor, VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT,
                                0, sizeof(scene_pc), scene_pc);
         }

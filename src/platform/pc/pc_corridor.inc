@@ -10,12 +10,13 @@ static void pc_corridor(const DSCmd *scene) {
     /* Clear before drawing translucent edge samples. */
     for (size_t i = 0; i < (size_t)pc_fb_w * (size_t)pc_fb_h; ++i) pc_fb[i] = 0xff050403u;
     const EnVertex3D *mesh;
-    PcSceneTri triangles[512 / 3 + 1];
+    PcSceneTri triangles[768 / 3 + 1];
     size_t n = en_level_cached(scene->v.corridor.level, &mesh), nt = 0;
-    EnVertex3D combined[512];
-    if (scene->v.corridor.level == 1 && n + 108 <= 512) {
+    EnVertex3D combined[768];
+    if (scene->v.corridor.level == 1 && n + 108 + 108 <= 768) {
         memcpy(combined, mesh, n * sizeof(*mesh));
-        n += en_cabinet_mesh(combined + n, 512 - n, scene->v.corridor.cabinet);
+        n += en_cabinet_mesh(combined + n, 768 - n, scene->v.corridor.cabinet);
+        if (scene->v.corridor.wire == 2) n += en_wire_mesh(combined + n, 768 - n);
         mesh = combined;
     }
     EnFrustum frustum;
@@ -50,15 +51,22 @@ static void pc_corridor(const DSCmd *scene) {
         if (scene->v.corridor.level == 0 && fabsf(mesh[i].position.z - 47.98f) < 0.001f) {
             r = (unsigned)(70*light); g = (unsigned)(48*light); b = (unsigned)(35*light);
         }
-        if (scene->v.corridor.level == 0 && wz > 47.85f && wz < 47.97f && wx > 0.47f && wx < 0.59f && wy > 0.93f && wy < 1.05f) {
+        if (scene->v.corridor.level == 0 && wz >= 47.89f && wz < 47.98f && wx > 0.47f && wx < 0.59f && wy > 0.93f && wy < 1.05f) {
             r = (unsigned)(160*light); g = (unsigned)(150*light); b = (unsigned)(120*light);
         }
-        if (scene->v.corridor.level == 1 && wy < 2.3f && (wx > 2.4f || (wx < -0.6f && wz > 3.3f && wz < 4.9f))) {
+        if (scene->v.corridor.level == 1 && wy < 2.3f && (wx > 2.4f || (wx < -0.6f && wz > 3.3f && wz < 4.9f && wy > 0.005f))) {
             r = (unsigned)(85*light); g = (unsigned)(65*light); b = (unsigned)(47*light);
         }
-        if (scene->v.corridor.level == 1 && wz >= 6.98f && wz <= 7.83f &&
-            wx >= scene->v.corridor.cabinet - 0.85f && wx <= scene->v.corridor.cabinet + 0.85f) {
+        if (scene->v.corridor.level == 1 && wz >= 6.98f && wz <= 8.001f && wy < 2.51f &&
+            wx >= scene->v.corridor.cabinet - 1.10f && wx <= scene->v.corridor.cabinet + 1.10f) {
             r = (unsigned)(105*light); g = (unsigned)(70*light); b = (unsigned)(40*light);
+        }
+        if (scene->v.corridor.level == 1 && wz > 21.82f && wy > 1.09f && wy < 1.61f && fabsf(fabsf(wx)-2.0f) < 0.26f) {
+            int active = wx < 0 ? scene->v.corridor.wire >= 1 : scene->v.corridor.wire >= 2;
+            r = (unsigned)((active ? 65 : 160)*light); g = (unsigned)((active ? 165 : 45)*light); b = (unsigned)(35*light);
+        }
+        if (scene->v.corridor.level == 1 && scene->v.corridor.wire == 2 && wz > 21.82f && wz < 21.91f && wy < 1.13f && fabsf(wx) < 2.05f) {
+            r = g = b = (unsigned)(22*light);
         }
         float camera_dx = wx - scene->v.corridor.x, camera_dy = wy - 1.65f, camera_dz = wz - scene->v.corridor.z;
         float distance = sqrtf(camera_dx*camera_dx + camera_dy*camera_dy + camera_dz*camera_dz);

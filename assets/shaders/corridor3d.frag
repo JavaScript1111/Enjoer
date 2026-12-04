@@ -17,7 +17,7 @@ float box_shadow(vec3 point, vec3 lamp, vec3 low, vec3 high) {
 float visible(vec3 point, vec3 lamp) {
     if (pc.extra.y < 0.5)
         return box_shadow(point,lamp,vec3(0.65,0,10),vec3(1.25,2.2,10.7));
-    return min(box_shadow(point,lamp,vec3(pc.extra.z-0.8,0,7.05),vec3(pc.extra.z+0.8,2.35,7.8)),
+    return min(box_shadow(point,lamp,vec3(pc.extra.z-1.05,0,7.05),vec3(pc.extra.z+1.05,2.48,8.0)),
         min(box_shadow(point,lamp,vec3(2.5,0,5.8),vec3(3.6,2.2,7.0)),
             box_shadow(point,lamp,vec3(-2.7,0.75,3.4),vec3(-0.7,0.9,4.8))));
 }
@@ -54,22 +54,28 @@ void main() {
     vec3 material = vec3(0.36,0.35,0.33) * (1.0-dirt-0.20*seam);
     if (pc.extra.y < 0.5 && p.z > 47.97 && abs(p.x) < 0.8 && p.y < 2.4) {
         material = vec3(0.25,0.16,0.10) * (0.75 + 0.25*noise2(p.xy*5));
-        if (abs(p.x-0.55) < 0.04 && abs(p.y-1.0) < 0.06) material = vec3(0.7,0.65,0.5);
     }
-    if (pc.extra.y < 0.5 && p.z > 47.85 && p.z < 47.97 &&
+    if (pc.extra.y < 0.5 && p.z >= 47.89 && p.z < 47.98 &&
         p.x > 0.47 && p.x < 0.59 && p.y > 0.93 && p.y < 1.05)
         material = vec3(0.7,0.65,0.5);
     if (pc.extra.y > 0.5 && ((p.x > 2.49 && p.x < 3.61 && p.z > 5.79 && p.z < 7.01 && p.y < 2.21) ||
-        (p.x > -2.71 && p.x < -0.69 && p.z > 3.39 && p.z < 4.81 && p.y < 0.91)))
+        (p.x > -2.71 && p.x < -0.69 && p.z > 3.39 && p.z < 4.81 && p.y > 0.005 && p.y < 0.91)))
         material = vec3(0.25,0.18,0.12) * (0.6 + 0.4*noise2(uv*4));
-    if (pc.extra.y > 0.5 && p.z >= 6.98 && p.z <= 7.83 &&
-        abs(p.x-pc.extra.z) <= 0.85 && p.y < 2.39) {
+    if (pc.extra.y > 0.5 && p.z >= 6.98 && p.z <= 8.001 &&
+        abs(p.x-pc.extra.z) <= 1.10 && p.y < 2.51) {
         float panel = 1.0 - smoothstep(0.015, 0.035, abs(abs(p.x-pc.extra.z)-0.63));
         float grain = noise2(vec2((p.x-pc.extra.z)*5.0, p.y*1.3));
         material = vec3(0.36,0.23,0.13) * (0.65 + 0.35*grain + 0.18*panel);
         if (abs(p.x-pc.extra.z) < 0.08 && p.y > 1.04 && p.y < 1.22 && p.z < 7.05)
             material = vec3(0.65,0.52,0.29);
     }
+    if (pc.extra.y > 0.5 && p.z > 21.82 && p.y > 1.09 && p.y < 1.61 &&
+        abs(abs(p.x)-2.0) < 0.26) {
+        bool powered = p.x < 0.0 ? pc.extra.w >= 1.0 : pc.extra.w >= 2.0;
+        material = powered ? vec3(0.25,0.65,0.35) : vec3(0.65,0.18,0.12);
+    }
+    if (pc.extra.y > 0.5 && pc.extra.w > 1.5 && p.z > 21.82 && p.z < 21.91 && p.y < 1.13 && abs(p.x) < 2.05)
+        material = vec3(0.08,0.08,0.07);
     float fixture = step(2.99,p.y) * (1.0-step(0.22,abs(p.x))) * (1.0-step(0.25,abs(p.z-section)));
     color = vec4(mix(fog_color, material*illumination + fixture*vec3(0.9,0.78,0.58), visibility), 1.0);
 }

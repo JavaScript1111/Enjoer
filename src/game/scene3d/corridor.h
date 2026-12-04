@@ -15,6 +15,8 @@ size_t en_corridor_box(EnVertex3D *out, size_t capacity);
 size_t en_level_mesh(EnVertex3D *out, size_t capacity, int level);
 /* Movable cabinet and its trim. */
 size_t en_cabinet_mesh(EnVertex3D *out, size_t capacity, float offset);
+/* Connected wire between the two wall buttons. */
+size_t en_wire_mesh(EnVertex3D *out, size_t capacity);
 /* Static level meshes are initialized on the render thread. */
 size_t en_level_cached(int level, const EnVertex3D **mesh);
 
