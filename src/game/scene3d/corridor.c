@@ -77,6 +77,48 @@ size_t en_level_mesh(EnVertex3D *out, size_t capacity, int level) {
     return n;
 }
 
+size_t en_level_cached(int level, const EnVertex3D **mesh) {
+    static EnVertex3D cache[2][512];
+    static size_t count[2];
+    if (!mesh) return 0;
+    *mesh = NULL;
+    if (level < 0 || level > 1) return 0;
+    if (!count[level]) {
+        size_t n = en_level_mesh(NULL, 0, level);
+        if (!n || n > sizeof(cache[level]) / sizeof(cache[level][0])) return 0;
+        count[level] = en_level_mesh(cache[level], n, level);
+    }
+    *mesh = cache[level];
+    return count[level];
+}
+
+void en_frustum_init(EnFrustum *f, float x, float z, float yaw, float pitch, float aspect) {
+    f->x = x; f->z = z; f->cy = cosf(yaw); f->sy = sinf(yaw);
+    f->cp = cosf(pitch); f->sp = sinf(pitch); f->aspect = aspect;
+}
+EnVec3 en_view_point(const EnFrustum *f, EnVec3 p) {
+    float dx = p.x-f->x, dz = p.z-f->z;
+    float x = dx*f->cy-dz*f->sy, z = dx*f->sy+dz*f->cy, y = p.y-1.65f;
+    return (EnVec3){x, y*f->cp-z*f->sp, y*f->sp+z*f->cp};
+}
+int en_triangle_visible(const EnFrustum *f, const EnVertex3D *triangle) {
+    unsigned outside = 63;
+    for (int i = 0; i < 3; ++i) {
+        EnVec3 p = en_view_point(f, triangle[i].position);
+        float x = p.x*1.3f, y = p.y*1.3f, w = p.z;
+        unsigned mask = 0;
+        /* Keep triangles crossing a plane; the GPU clips them. */
+        if (x < -f->aspect*w - 0.0001f) mask |= 1;
+        if (x >  f->aspect*w + 0.0001f) mask |= 2;
+        if (y < -w - 0.0001f) mask |= 4;
+        if (y >  w + 0.0001f) mask |= 8;
+        if (w < 0.1f - 0.0001f) mask |= 16;
+        if (w > 100.0f + 0.0001f) mask |= 32;
+        outside &= mask;
+    }
+    return outside == 0;
+}
+
 int en_perspective(float out[16], float fov, float aspect, float near_plane, float far_plane) {
     if (!out || !isfinite(fov) || !isfinite(aspect) || !isfinite(near_plane) || !isfinite(far_plane) ||
         fov <= 0 || fov >= 3.14159265f || aspect <= 0 || near_plane <= 0 || far_plane <= near_plane) return 0;

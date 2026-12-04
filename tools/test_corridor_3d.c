@@ -36,6 +36,44 @@ int main(void) {
         }
     }
     assert(en_level_mesh(level, 512, 2) == 0);
+    {
+        const EnVertex3D *cached, *again;
+        size_t n = en_level_cached(0, &cached);
+        assert(n == en_level_mesh(NULL, 0, 0));
+        assert(en_level_cached(0, &again) == n && cached == again);
+        assert(en_level_cached(2, &again) == 0 && again == NULL);
+        EnFrustum f;
+        en_frustum_init(&f, 0, 0, 0, 0, 1.5f);
+        EnVertex3D tri[3] = {{{-1,1,5},{0,0,1}}, {{1,1,5},{0,0,1}}, {{0,2,5},{0,0,1}}};
+        assert(en_triangle_visible(&f, tri));
+        for (int i = 0; i < 3; ++i) tri[i].position.z = -5;
+        assert(!en_triangle_visible(&f, tri));
+        for (int i = 0; i < 3; ++i) { tri[i].position.z = 5; tri[i].position.x = 20; }
+        assert(!en_triangle_visible(&f, tri));
+        tri[0].position.x = -20; tri[1].position.x = 20; tri[2].position.x = 0;
+        assert(en_triangle_visible(&f, tri));
+        for (int i = 0; i < 3; ++i) { tri[i].position.x = 0; tri[i].position.z = 99; }
+        assert(en_triangle_visible(&f, tri));
+        for (int i = 0; i < 3; ++i) tri[i].position.z = 105;
+        assert(!en_triangle_visible(&f, tri));
+        for (int i = 0; i < 3; ++i) { tri[i].position.x = 5; tri[i].position.z = 0; }
+        en_frustum_init(&f, 0, 0, 1.57079632679f, 0, 1.5f);
+        assert(en_triangle_visible(&f, tri));
+        for (int i = 0; i < 3; ++i) { tri[i].position.x = 0; tri[i].position.y = 20; tri[i].position.z = 5; }
+        en_frustum_init(&f, 0, 0, 0, 0, 1.5f);
+        assert(!en_triangle_visible(&f, tri));
+        en_frustum_init(&f, 0, 0, 0, 1.3f, 1.5f);
+        assert(en_triangle_visible(&f, tri));
+        for (int i = 0; i < 3; ++i) { tri[i].position.y = 1.65f; tri[i].position.z = 0.05f; }
+        tri[2].position.z = 1.0f;
+        en_frustum_init(&f, 0, 0, 0, 0, 1.5f);
+        assert(en_triangle_visible(&f, tri));
+        en_frustum_init(&f, 0, 24, 0, 0, 1.5f);
+        size_t visible = 0;
+        for (size_t i = 0; i < n; i += 3) visible += (size_t)en_triangle_visible(&f, cached+i);
+        assert(visible > 0 && visible < n / 3 * 3 / 4);
+        printf("frustum: %zu/%zu triangles retained\n", visible, n/3);
+    }
     float m[16] = {0};
     assert(en_perspective(m, 1.0f, 1.5f, 0.1f, 100.f));
     float zn = (m[10]*-0.1f + m[14]) / 0.1f;

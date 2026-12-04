@@ -13,6 +13,17 @@ size_t en_corridor_mesh(EnVertex3D *out, size_t capacity, unsigned sections,
 size_t en_corridor_box(EnVertex3D *out, size_t capacity);
 /* Create either the corridor (0) or the abandoned room (1). */
 size_t en_level_mesh(EnVertex3D *out, size_t capacity, int level);
+/* Static level meshes are initialized on the render thread. */
+size_t en_level_cached(int level, const EnVertex3D **mesh);
+
+typedef struct {
+    float x, z, cy, sy, cp, sp, aspect;
+} EnFrustum;
+/* The frustum matches the 3D vertex shader. */
+void en_frustum_init(EnFrustum *f, float x, float z, float yaw, float pitch, float aspect);
+EnVec3 en_view_point(const EnFrustum *f, EnVec3 p);
+int en_triangle_visible(const EnFrustum *f, const EnVertex3D *triangle);
+
 /* Column-major Vulkan perspective matrix. */
 int en_perspective(float out[16], float vertical_fov_radians, float aspect,
                    float near_plane, float far_plane);

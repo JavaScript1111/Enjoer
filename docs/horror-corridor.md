@@ -4,9 +4,12 @@ Start in the corridor and walk through the door to enter the abandoned room.
 Use the left joystick to move and drag on the right to look up, down and around.
 On PC, use WASD or the arrow keys and drag with the left mouse button.
 
-Android draws 3D triangles with Vulkan, depth testing and steady lights. The
-fragment shader uses area-light samples and edge smoothing for soft shadows.
-PC uses a simpler software renderer and lighting.
+Android draws 3D triangles with Vulkan, depth testing and steady lights.
+Smooth analytic shadows avoid the old grid of shadow samples. Fog hides distant
+geometry gradually. Far shadows fade out before their calculations stop.
+
+Both renderers cache level geometry and cull triangles outside the view. Triangles
+crossing the screen edge are kept and clipped. PC uses simpler software lighting.
 
 The prototype has no enemies, objectives or saved progress yet.
 

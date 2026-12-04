@@ -9,13 +9,16 @@ static int pc_scene_compare(const void *a, const void *b) {
 static void pc_corridor(const DSCmd *scene) {
     /* Clear before drawing translucent edge samples. */
     for (size_t i = 0; i < (size_t)pc_fb_w * (size_t)pc_fb_h; ++i) pc_fb[i] = 0xff050403u;
-    EnVertex3D mesh[512];
+    const EnVertex3D *mesh;
     PcSceneTri triangles[512 / 3 + 1];
-    size_t n = en_level_mesh(mesh, sizeof(mesh)/sizeof(mesh[0]), scene->v.corridor.level);
-    size_t nt = 0;
+    size_t n = en_level_cached(scene->v.corridor.level, &mesh), nt = 0;
+    EnFrustum frustum;
+    en_frustum_init(&frustum, scene->v.corridor.x, scene->v.corridor.z,
+                    scene->v.corridor.yaw, scene->v.corridor.pitch, (float)pc_fb_w / pc_fb_h);
     float cs = cosf(scene->v.corridor.yaw), sn = sinf(scene->v.corridor.yaw);
     float cp = cosf(scene->v.corridor.pitch), sp = sinf(scene->v.corridor.pitch);
     for (size_t i = 0; i < n; i += 3) {
+        if (!en_triangle_visible(&frustum, mesh+i)) continue;
         PcSceneTri *t = &triangles[nt++];
         float wx = 0, wy = 0, wz = 0;
         for (int j = 0; j < 3; ++j) {
@@ -47,6 +50,14 @@ static void pc_corridor(const DSCmd *scene) {
         if (scene->v.corridor.level == 1 && wy < 2.3f && (wx > 2.4f || (wx < -0.6f && wz > 3.3f && wz < 4.9f))) {
             r = (unsigned)(85*light); g = (unsigned)(65*light); b = (unsigned)(47*light);
         }
+        float camera_dx = wx - scene->v.corridor.x, camera_dy = wy - 1.65f, camera_dz = wz - scene->v.corridor.z;
+        float distance = sqrtf(camera_dx*camera_dx + camera_dy*camera_dy + camera_dz*camera_dz);
+        float fade = fmaxf(0, fminf(1, (distance - 60.0f) / 35.0f));
+        fade = fade*fade*(3.0f - 2.0f*fade);
+        float fog = expf(-0.038f * distance) * (1.0f-fade);
+        r = (unsigned)(3.0f + (r - 3.0f) * fog);
+        g = (unsigned)(4.0f + (g - 4.0f) * fog);
+        b = (unsigned)(5.0f + (b - 5.0f) * fog);
         t->color = r | (g<<8) | (b<<16) | 0xff000000u;
     }
     qsort(triangles, nt, sizeof(triangles[0]), pc_scene_compare);

@@ -1,9 +1,14 @@
 /* Transform level geometry into camera space. */
 static int ds_vk_corridor_geometry(const DSCmd *cmd) {
-    EnVertex3D mesh[512];
-    size_t count = en_level_mesh(mesh, sizeof(mesh)/sizeof(mesh[0]), cmd->v.corridor.level);
+    const EnVertex3D *mesh;
+    size_t count = en_level_cached(cmd->v.corridor.level, &mesh);
     float cs = cosf(cmd->v.corridor.yaw), sn = sinf(cmd->v.corridor.yaw);
+    EnFrustum frustum;
+    float aspect = vk_log_h ? (float)vk_log_w / (float)vk_log_h : 1.0f;
+    en_frustum_init(&frustum, cmd->v.corridor.x, cmd->v.corridor.z,
+                    cmd->v.corridor.yaw, cmd->v.corridor.pitch, aspect);
     for (size_t i = 0; i < count; ++i) {
+        if (i % 3 == 0 && !en_triangle_visible(&frustum, mesh+i)) { i += 2; continue; }
         float dx = mesh[i].position.x - cmd->v.corridor.x;
         float dz = mesh[i].position.z - cmd->v.corridor.z;
         float x = dx * cs - dz * sn;

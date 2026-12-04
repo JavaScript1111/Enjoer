@@ -8,8 +8,10 @@ enter the door to reach an abandoned room.
 - Android: move with the left joystick; drag on the right to look around.
 - PC: use WASD or arrow keys; drag with the left mouse button to look around.
 
-Android uses Vulkan 3D rendering and soft pillar shadows. PC uses a simpler
-software renderer. This early build has no enemies, objectives or saved progress.
+Android uses Vulkan 3D rendering, smooth pillar shadows and distant fog.
+Off-screen triangles are culled; distant shadow work fades with the fog.
+PC uses a simpler software renderer. This early build has no enemies,
+objectives or saved progress.
 
 ## Build
 

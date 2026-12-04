@@ -11,8 +11,8 @@ float box_shadow(vec3 point, vec3 lamp, vec3 low, vec3 high) {
     float enter = max(max(lo.x,lo.y),lo.z);
     float leave = min(min(hi.x,hi.y),hi.z);
     float margin = min(leave - max(enter, 0.0), min(0.999 - enter, leave - 0.001));
-    float aa = max(fwidth(margin) * 1.5, 0.0002);
-    return 1.0 - smoothstep(-aa, aa, margin);
+    float width = mix(0.015, 0.05, clamp(enter, 0.0, 1.0));
+    return 1.0 - smoothstep(-width, width, margin);
 }
 float visible(vec3 point, vec3 lamp) {
     if (pc.extra.y < 0.5)
@@ -20,16 +20,15 @@ float visible(vec3 point, vec3 lamp) {
     return min(box_shadow(point,lamp,vec3(2.5,0,5.8),vec3(3.6,2.2,7.0)),
                box_shadow(point,lamp,vec3(-2.7,0.75,3.4),vec3(-0.7,0.9,4.8)));
 }
-float light_from(vec3 p, vec3 n, float z) {
+float light_from(vec3 p, vec3 n, float z, float shadow_weight) {
     vec3 lamp = vec3(0.0, 2.85, z), delta = lamp - p;
     float distance_to_light = length(delta), d2 = max(dot(delta,delta), 0.01);
     float diffuse = max(dot(n, normalize(delta)), 0.0);
-    float shade = 0.0;
-    for (int i = 0; i < 4; ++i)
-        for (int j = 0; j < 4; ++j)
-            shade += visible(p+n*0.02, lamp+vec3((float(i)-1.5)*0.19,0,(float(j)-1.5)*0.19));
+    if (distance_to_light >= 7.5 || diffuse <= 0.0) return 0.0;
+    float shade = 1.0;
+    if (shadow_weight > 0.0) shade = mix(1.0, visible(p+n*0.02, lamp), shadow_weight);
     float fade = 1.0 - smoothstep(5.5, 7.5, distance_to_light);
-    return 7.0 * diffuse * (shade / 16.0) * fade / (1.0+d2);
+    return 7.0 * diffuse * shade * fade / (1.0+d2);
 }
 float hash21(vec2 p) { return fract(sin(dot(p,vec2(127.1,311.7))) * 43758.5453); }
 float noise2(vec2 p) {
@@ -40,8 +39,14 @@ float noise2(vec2 p) {
 }
 void main() {
     vec3 p = world_position, n = normalize(world_normal);
+    float distance_to_camera = distance(p, vec3(pc.camera.y,1.65,pc.camera.z));
+    vec3 fog_color = vec3(0.012,0.014,0.02);
+    if (distance_to_camera >= 95.0) { color = vec4(fog_color, 1.0); return; }
+    float visibility = exp(-0.038 * distance_to_camera) * (1.0-smoothstep(60.0,95.0,distance_to_camera));
+    float shadow_weight = smoothstep(0.24, 0.55, visibility);
     float section = floor(p.z / 6.0) * 6.0 + 3.0;
-    float illumination = 0.11 + light_from(p,n,section) + light_from(p,n,section+6.0) + light_from(p,n,section-6.0);
+    float illumination = 0.11 + light_from(p,n,section,shadow_weight) +
+        light_from(p,n,section+6.0,shadow_weight) + light_from(p,n,section-6.0,shadow_weight);
     vec2 uv = abs(n.y) > 0.5 ? p.xz : vec2(p.z+p.x,p.y);
     float dirt = noise2(uv*2.5)*0.16 + noise2(uv*7.0)*0.06;
     float seam = 1.0 - smoothstep(0.006, 0.02, min(fract(p.z), 1.0-fract(p.z)));
@@ -57,6 +62,5 @@ void main() {
         (p.x > -2.71 && p.x < -0.69 && p.z > 3.39 && p.z < 4.81 && p.y < 0.91)))
         material = vec3(0.25,0.18,0.12) * (0.6 + 0.4*noise2(uv*4));
     float fixture = step(2.99,p.y) * (1.0-step(0.22,abs(p.x))) * (1.0-step(0.25,abs(p.z-section)));
-    float fog = exp(-0.025 * distance(p, vec3(pc.camera.y,1.65,pc.camera.z)));
-    color = vec4(mix(vec3(0.012,0.014,0.02), material*illumination + fixture*vec3(0.9,0.78,0.58), fog), 1.0);
+    color = vec4(mix(fog_color, material*illumination + fixture*vec3(0.9,0.78,0.58), visibility), 1.0);
 }

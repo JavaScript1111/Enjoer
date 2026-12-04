@@ -110,7 +110,7 @@ static int ds_vk_begin_frame_backend(uint32_t w, uint32_t h, uint32_t ow, uint32
     if (!ds_vk_check_result(vkBeginCommandBuffer(f->cmd, &bi), "vkBeginCommandBuffer(frame)"))
         return 0;
     VkClearValue clear[3] = {0};
-    clear[0].color = (VkClearColorValue){{0.0f, 0.0f, 0.0f, 1.0f}};
+    clear[0].color = (VkClearColorValue){{0.012f, 0.014f, 0.020f, 1.0f}};
     unsigned depth_index = vk_msaa_samples == VK_SAMPLE_COUNT_1_BIT ? 1 : 2;
     clear[depth_index].depthStencil.depth = 1.0f;
     VkRenderPassBeginInfo ri = {VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO};
