@@ -1,0 +1,33 @@
+#include "game/scene3d/corridor.h"
+#include <assert.h>
+#include <math.h>
+#include <stdio.h>
+
+static EnVec3 sub(EnVec3 a, EnVec3 b) { return (EnVec3){a.x-b.x,a.y-b.y,a.z-b.z}; }
+static EnVec3 cross(EnVec3 a, EnVec3 b) { return (EnVec3){a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x}; }
+int main(void) {
+    EnVertex3D mesh[54], sentinel = {{123,456,789},{0,0,0}};
+    mesh[0] = sentinel;
+    assert(en_corridor_mesh(mesh, 53, 2, 4, 3, 5) == 54);
+    assert(mesh[0].position.x == sentinel.position.x);
+    assert(en_corridor_mesh(mesh, 54, 2, 4, 3, 5) == 54);
+    for (int i = 0; i < 54; i += 3) {
+        EnVec3 n = cross(sub(mesh[i+1].position, mesh[i].position), sub(mesh[i+2].position, mesh[i].position));
+        assert(n.x*mesh[i].normal.x + n.y*mesh[i].normal.y + n.z*mesh[i].normal.z > 0);
+    }
+    assert(mesh[53].position.z == 10);
+    assert(en_corridor_mesh(mesh, 54, 2, 0, 3, 5) == 0);
+    assert(en_corridor_mesh(NULL, 0, 0, 4, 3, 5) == 0);
+    float m[16] = {0};
+    assert(en_perspective(m, 1.0f, 1.5f, 0.1f, 100.f));
+    float zn = (m[10]*-0.1f + m[14]) / 0.1f;
+    float zf = (m[10]*-100.f + m[14]) / 100.f;
+    assert(fabsf(zn) < 1e-5f && fabsf(zf-1) < 1e-5f && m[5] < 0);
+    assert(!en_perspective(m, 1, 0, 0.1f, 100));
+    EnVec3 s = {0,0,0};
+    assert(en_floor_shadow((EnVec3){0,3,0}, (EnVec3){1,1,2}, &s));
+    assert(fabsf(s.x-1.5f) < 1e-5f && fabsf(s.z-3.f) < 1e-5f && s.y == 0);
+    assert(!en_floor_shadow((EnVec3){0,1,0}, (EnVec3){1,1,2}, &s));
+    puts("corridor 3D geometry OK");
+    return 0;
+}

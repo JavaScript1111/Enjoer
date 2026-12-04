@@ -1,0 +1,54 @@
+#include "corridor.h"
+#include <math.h>
+#include <stdint.h>
+#include <string.h>
+
+static void quad(EnVertex3D *v, EnVec3 a, EnVec3 b, EnVec3 c, EnVec3 d, EnVec3 n) {
+    v[0] = (EnVertex3D){a, n}; v[1] = (EnVertex3D){b, n}; v[2] = (EnVertex3D){c, n};
+    v[3] = (EnVertex3D){a, n}; v[4] = (EnVertex3D){c, n}; v[5] = (EnVertex3D){d, n};
+}
+
+size_t en_corridor_mesh(EnVertex3D *out, size_t capacity, unsigned sections,
+                        float width, float height, float length) {
+    if (!sections || sections > 4096 || !isfinite(width) || !isfinite(height) || !isfinite(length) ||
+        width <= 0 || height <= 0 || length <= 0 || !isfinite(length * (float)sections)) return 0;
+    size_t required = (size_t)sections * 24 + 6;
+    if (!out || capacity < required) return required;
+    float x = width * 0.5f;
+    size_t at = 0;
+    for (unsigned i = 0; i < sections; ++i) {
+        float z0 = (float)i * length, z1 = (float)(i + 1) * length;
+        quad(out + at, (EnVec3){-x,0,z0}, (EnVec3){-x,0,z1}, (EnVec3){x,0,z1}, (EnVec3){x,0,z0}, (EnVec3){0,1,0}); at += 6;
+        quad(out + at, (EnVec3){-x,height,z0}, (EnVec3){x,height,z0}, (EnVec3){x,height,z1}, (EnVec3){-x,height,z1}, (EnVec3){0,-1,0}); at += 6;
+        quad(out + at, (EnVec3){-x,0,z0}, (EnVec3){-x,height,z0}, (EnVec3){-x,height,z1}, (EnVec3){-x,0,z1}, (EnVec3){1,0,0}); at += 6;
+        quad(out + at, (EnVec3){x,0,z0}, (EnVec3){x,0,z1}, (EnVec3){x,height,z1}, (EnVec3){x,height,z0}, (EnVec3){-1,0,0}); at += 6;
+    }
+    float end = (float)sections * length;
+    quad(out + at, (EnVec3){-x,0,end}, (EnVec3){-x,height,end}, (EnVec3){x,height,end}, (EnVec3){x,0,end}, (EnVec3){0,0,-1});
+    return required;
+}
+
+int en_perspective(float out[16], float fov, float aspect, float near_plane, float far_plane) {
+    if (!out || !isfinite(fov) || !isfinite(aspect) || !isfinite(near_plane) || !isfinite(far_plane) ||
+        fov <= 0 || fov >= 3.14159265f || aspect <= 0 || near_plane <= 0 || far_plane <= near_plane) return 0;
+    float f = 1.0f / tanf(fov * 0.5f);
+    if (!isfinite(f)) return 0;
+    float m[16] = {0};
+    m[0] = f / aspect; m[5] = -f;
+    m[10] = far_plane / (near_plane - far_plane);
+    m[11] = -1.0f;
+    m[14] = far_plane * near_plane / (near_plane - far_plane);
+    memcpy(out, m, sizeof m);
+    return 1;
+}
+
+int en_floor_shadow(EnVec3 lamp, EnVec3 point, EnVec3 *intersection) {
+    if (!intersection || !isfinite(lamp.x) || !isfinite(lamp.y) || !isfinite(lamp.z) ||
+        !isfinite(point.x) || !isfinite(point.y) || !isfinite(point.z) ||
+        lamp.y <= point.y || point.y < 0.0f) return 0;
+    float t = lamp.y / (lamp.y - point.y);
+    EnVec3 shadow = {lamp.x + t * (point.x - lamp.x), 0, lamp.z + t * (point.z - lamp.z)};
+    if (!isfinite(shadow.x) || !isfinite(shadow.z)) return 0;
+    *intersection = shadow;
+    return 1;
+}
