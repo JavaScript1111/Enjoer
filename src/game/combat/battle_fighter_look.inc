@@ -140,14 +140,31 @@ static double fighter_sprite_half(double gameplay_scale) {
 static void draw_fighter_shadow(double x, double y, double ang, double look, double punching, double alpha) {
     double half_px = fighter_sprite_half(player_scale);
     double sprite_scale = fighter_sprite_scale(player_scale);
-    double sx = x - shadow_off;
-    double sy = y + shadow_off;
-    double a = shadow_alpha * 2.5 * clamp(alpha, 0, 1);
+    double ox = 0;
+    double oy = 0;
+    double stretch = 1;
+    double dark = 1;
+    double sx = 0;
+    double sy = 0;
+    double a = 0;
+    /* The nearest corridor lamp casts the shadow: offset away from the lamp,
+     * stretched and softened with distance, darkened by the flicker. */
+    corridor_shadow_offset(x, y, &ox, &oy, &stretch, &dark);
+    sx = x + ox;
+    sy = y + oy;
+    a = shadow_alpha * 2.5 * clamp(alpha, 0, 1) * dark;
+    /* Contact shadow stays glued to the feet; the cast shadow lands where
+     * the lamp throws it. Far lamps mean a longer, blurrier cast shadow. */
     if (look == LOOK_NONE) {
-        draw_shadow_blur_circle(sx, sy, half_px, a, half_px * 0.07);
+        draw_shadow_blur_circle(x - shadow_off * 0.4, y + shadow_off * 0.4, half_px * 0.82, a * 0.85,
+                                half_px * 0.05);
+        draw_shadow_blur_circle(sx, sy, half_px * (0.7 + 0.3 * stretch), a, half_px * 0.07 * stretch);
         return;
     }
-    draw_shadow_blur_tex(sx, sy, half_px, sprite_scale, look_tex(look, punching), sprite_a(ang), a, half_px * 0.07);
+    draw_shadow_blur_tex(x - shadow_off * 0.4, y + shadow_off * 0.4, half_px * 0.82, sprite_scale * 0.9,
+                         look_tex(look, punching), sprite_a(ang), a * 0.85, half_px * 0.05);
+    draw_shadow_blur_tex(sx, sy, half_px * (0.7 + 0.3 * stretch), sprite_scale * (0.85 + 0.3 * stretch),
+                         look_tex(look, punching), sprite_a(ang), a, half_px * 0.07 * stretch);
 }
 
 static void draw_solid_cube_sunlight(double x, double y, double half_px) {

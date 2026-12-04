@@ -66,7 +66,7 @@ gift_cake.png
 
 | Платформа | Путь |
 | --- | --- |
-| Windows | `cb4_data/packs/` рядом с `CubicBattle4.exe` (или рядом с `--data`) |
+| Windows | `cb4_data/packs/` рядом с `Enjoer.exe` (или рядом с `--data`) |
 | Linux-харнесс | `<--data>/packs/` |
 | Android | внутренняя папка приложения, `packs/` |
 

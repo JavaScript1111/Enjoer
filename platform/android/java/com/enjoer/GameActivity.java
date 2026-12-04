@@ -1,4 +1,4 @@
-package com.cb4;
+package com.enjoer;
 
 import android.app.NativeActivity;
 import android.content.Context;
@@ -181,13 +181,6 @@ public final class GameActivity extends NativeActivity {
         getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         allowDisplayCutout();
         enterImmersiveMode();
-
-        requestNotificationPermission();
-        try {
-            PresenceJobService.schedule(this);
-        } catch (RuntimeException ignored) {
-            // The background call is optional; the game must start regardless.
-        }
 
         chatEditor = new EditText(this);
         chatEditor.setSingleLine(true);

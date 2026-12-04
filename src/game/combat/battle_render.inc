@@ -326,14 +326,32 @@ static void draw_enemy_shadow(void) {
     double ey = enemy->y + sin(eang) * esh;
     double alpha = death_fade_of(FLOOK_BOT) * death_killer_fade_of(FLOOK_BOT);
     death_collapse_pose(FLOOK_BOT, &ex, &ey, &eang);
-    double sx = ex - shadow_off;
-    double sy = ey + shadow_off;
-    if (look == LOOK_NONE) {
-        draw_shadow_blur_circle(sx, sy, ehw, shadow_alpha * 2.5 * clamp(alpha, 0, 1), ehw * 0.07);
-        return;
+    /* Same lamp-cast shadow as the player: contact + stretched cast shadow. */
+    {
+        double ox = 0;
+        double oy = 0;
+        double stretch = 1;
+        double dark = 1;
+        double sx = 0;
+        double sy = 0;
+        double a = 0;
+        corridor_shadow_offset(ex, ey, &ox, &oy, &stretch, &dark);
+        sx = ex + ox;
+        sy = ey + oy;
+        a = shadow_alpha * 2.5 * clamp(alpha, 0, 1) * dark;
+        if (look == LOOK_NONE) {
+            draw_shadow_blur_circle(ex - shadow_off * 0.4, ey + shadow_off * 0.4, ehw * 0.82, a * 0.85,
+                                    ehw * 0.05);
+            draw_shadow_blur_circle(sx, sy, ehw * (0.7 + 0.3 * stretch), a, ehw * 0.07 * stretch);
+            return;
+        }
+        draw_shadow_blur_tex(ex - shadow_off * 0.4, ey + shadow_off * 0.4, ehw * 0.82, es * 0.9,
+                             look_tex(look, fighter_pose_of(FLOOK_BOT, enemy_punching_now())), sprite_a(eang),
+                             a * 0.85, ehw * 0.05);
+        draw_shadow_blur_tex(sx, sy, ehw * (0.7 + 0.3 * stretch), es * (0.85 + 0.3 * stretch),
+                             look_tex(look, fighter_pose_of(FLOOK_BOT, enemy_punching_now())), sprite_a(eang), a,
+                             ehw * 0.07 * stretch);
     }
-    draw_shadow_blur_tex(sx, sy, ehw, es, look_tex(look, fighter_pose_of(FLOOK_BOT, enemy_punching_now())),
-                         sprite_a(eang), shadow_alpha * 2.5 * clamp(alpha, 0, 1), ehw * 0.07);
 }
 
 static void draw_enemy_hitbox(void) {

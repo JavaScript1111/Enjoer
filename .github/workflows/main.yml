@@ -1,4 +1,4 @@
-name: Build Cubic Battle 4 (APK + EXE)
+name: Build Enjoer (APK + EXE)
 
 on:
   push:
@@ -31,18 +31,23 @@ jobs:
         run: |
           python3 tools/test_asset_encryption.py
           python3 tools/test_resources.py
+          cc -std=c99 -Wall -Wextra -Werror -pedantic -Isrc tools/test_corridor_3d.c src/game/scene3d/corridor.c -lm -o /tmp/test-corridor-3d
+          /tmp/test-corridor-3d
+          cc -std=c99 -Wall -Wextra -Werror -pedantic -Isrc tools/test_first_person.c -lm -o /tmp/test-first-person
+          /tmp/test-first-person
+          python3 tools/test_android_identity.py
 
       - name: Install Zig
         run: pip install ziglang
 
-      - name: Build CubicBattle4.exe
+      - name: Build Enjoer.exe
         run: python3 tools/build_pc.py --windows
 
       - name: Stage Windows package
         run: |
           set -euo pipefail
           mkdir -p build/pc/dist
-          cp build/pc/CubicBattle4.exe build/pc/dist/
+          cp build/pc/Enjoer.exe build/pc/dist/
           cp -r build/pc/assets build/pc/dist/assets
           test -f build/pc/dist/assets/grass.png
           test -f build/pc/dist/assets/fonts/ComicRelief-Regular.ttf
@@ -55,10 +60,10 @@ jobs:
           test -f build/pc/dist/assets/sounds/sfx/punch.wav
           test -f build/pc/dist/assets/licenses/MONOCYPHER_LICENSE.md
           # A bare .exe has to work on its own: the asset tree is appended to it.
-          python3 tools/embed_assets.py build/pc/assets build/pc/CubicBattle4.exe
-          python3 tools/check_embedded_assets.py build/pc/CubicBattle4.exe
-          cp build/pc/CubicBattle4.exe build/pc/dist/
-          (cd build/pc/dist && zip -qr "$GITHUB_WORKSPACE/CubicBattle4-Windows.zip" CubicBattle4.exe assets)
+          python3 tools/embed_assets.py build/pc/assets build/pc/Enjoer.exe
+          python3 tools/check_embedded_assets.py build/pc/Enjoer.exe
+          cp build/pc/Enjoer.exe build/pc/dist/
+          (cd build/pc/dist && zip -qr "$GITHUB_WORKSPACE/Enjoer-Windows.zip" Enjoer.exe assets)
 
       - name: Publish Windows .exe to Release
         env:
@@ -76,21 +81,21 @@ jobs:
           # The latest-build tag is reused; point its release at the source that
           # produced the assets so the GitHub page never looks like an old build.
           gh release edit "$TAG" --target "${{ github.sha }}" >/dev/null
-          sha256sum CubicBattle4-Windows.zip build/pc/CubicBattle4.exe > windows.sha256
+          sha256sum Enjoer-Windows.zip build/pc/Enjoer.exe > windows.sha256
           cat windows.sha256
           REPO="${{ github.repository }}"
-          ZIP_SIZE="$(stat -c%s CubicBattle4-Windows.zip)"
-          EXE_SIZE="$(stat -c%s build/pc/CubicBattle4.exe)"
+          ZIP_SIZE="$(stat -c%s Enjoer-Windows.zip)"
+          EXE_SIZE="$(stat -c%s build/pc/Enjoer.exe)"
           for attempt in 1 2 3 4 5; do
-            if gh release upload "$TAG" CubicBattle4-Windows.zip build/pc/CubicBattle4.exe windows.sha256 --clobber; then
-              ZIP_REMOTE="$(gh api "repos/$REPO/releases/tags/$TAG" --jq '.assets[] | select(.name=="CubicBattle4-Windows.zip") | .size' 2>/dev/null || echo 0)"
-              EXE_REMOTE="$(gh api "repos/$REPO/releases/tags/$TAG" --jq '.assets[] | select(.name=="CubicBattle4.exe") | .size' 2>/dev/null || echo 0)"
+            if gh release upload "$TAG" Enjoer-Windows.zip build/pc/Enjoer.exe windows.sha256 --clobber; then
+              ZIP_REMOTE="$(gh api "repos/$REPO/releases/tags/$TAG" --jq '.assets[] | select(.name=="Enjoer-Windows.zip") | .size' 2>/dev/null || echo 0)"
+              EXE_REMOTE="$(gh api "repos/$REPO/releases/tags/$TAG" --jq '.assets[] | select(.name=="Enjoer.exe") | .size' 2>/dev/null || echo 0)"
               if [ "$ZIP_REMOTE" = "$ZIP_SIZE" ] && [ "$EXE_REMOTE" = "$EXE_SIZE" ]; then
                 echo "windows assets match: $ZIP_REMOTE and $EXE_REMOTE bytes"
                 break
               fi
               echo "windows assets mismatch ($ZIP_REMOTE/$EXE_REMOTE), re-uploading"
-              for NAME in CubicBattle4-Windows.zip CubicBattle4.exe; do
+              for NAME in Enjoer-Windows.zip Enjoer.exe; do
                 ASSET_ID="$(gh api "repos/$REPO/releases/tags/$TAG" --jq ".assets[] | select(.name==\"$NAME\") | .id" 2>/dev/null || true)"
                 if [ -n "$ASSET_ID" ]; then
                   gh api -X DELETE "repos/$REPO/releases/assets/$ASSET_ID" || true
@@ -100,8 +105,8 @@ jobs:
             sleep 2
           done
           echo "### Windows Build Ready" >> "$GITHUB_STEP_SUMMARY"
-          echo "- [CubicBattle4-Windows.zip (EXE + assets)](https://github.com/${{ github.repository }}/releases/download/$TAG/CubicBattle4-Windows.zip)" >> "$GITHUB_STEP_SUMMARY"
-          echo "- [CubicBattle4.exe](https://github.com/${{ github.repository }}/releases/download/$TAG/CubicBattle4.exe)" >> "$GITHUB_STEP_SUMMARY"
+          echo "- [Enjoer-Windows.zip (EXE + assets)](https://github.com/${{ github.repository }}/releases/download/$TAG/Enjoer-Windows.zip)" >> "$GITHUB_STEP_SUMMARY"
+          echo "- [Enjoer.exe](https://github.com/${{ github.repository }}/releases/download/$TAG/Enjoer.exe)" >> "$GITHUB_STEP_SUMMARY"
 
   build-android:
     name: Build Android APK (Android 8-15)
@@ -170,7 +175,7 @@ jobs:
           set -euo pipefail
           TOOLCHAIN="$NDK_ROOT/toolchains/llvm/prebuilt/linux-x86_64/bin"
           GLUE="$NDK_ROOT/sources/android/native_app_glue"
-          C_SOURCES=(src/game/game.c src/engine/runtime.c src/platform/android/android_main.c "$GLUE/android_native_app_glue.c")
+          C_SOURCES=(src/game/game.c src/game/scene3d/corridor.c src/engine/runtime.c src/platform/android/android_main.c "$GLUE/android_native_app_glue.c")
           CPP_SOURCE=src/game/cpp/ui_fx.cpp
           C_OPTS=(-std=c99 -O3 -s -fPIC -shared -Isrc -I. -I"$GLUE" -landroid -llog -ldl -lm -lvulkan
                   -Wl,-z,max-page-size=16384 -Wl,-z,common-page-size=16384)
@@ -229,7 +234,7 @@ jobs:
             grep -Fxq "$required" <<< "$APK_FILES"
           done
           "$BT/aapt" dump badging unsigned.apk > unsigned.badging
-          grep -Fq "package: name='com.cb4'" unsigned.badging
+          grep -Fq "package: name='com.enjoer'" unsigned.badging
           "$BT/zipalign" -v 4 unsigned.apk aligned.apk
           "$BT/apksigner" sign \
             --ks platform/android/debug.keystore --ks-type PKCS12 \
@@ -240,20 +245,20 @@ jobs:
           "$BT/apksigner" verify --verbose --print-certs --min-sdk-version 26 Game.apk
           unzip -Z1 Game.apk | grep -Eq "META-INF/.*\.(RSA|DSA|EC)$"
           "$BT/aapt" dump badging Game.apk > Game.badging
-          grep -Fq "package: name='com.cb4'" Game.badging
+          grep -Fq "package: name='com.enjoer'" Game.badging
           unzip -t Game.apk >/dev/null
-          cp Game.apk CubicBattle4.apk
-          python3 tools/check_apk.py CubicBattle4.apk
-          sha256sum CubicBattle4.apk > CubicBattle4.apk.sha256
+          cp Game.apk Enjoer.apk
+          python3 tools/check_apk.py Enjoer.apk
+          sha256sum Enjoer.apk > Enjoer.apk.sha256
 
       - name: Build and verify signed Android App Bundle
         run: |
           set -euo pipefail
           gradle --no-daemon -p android-bundle :app:bundleRelease
-          cp android-bundle/app/build/outputs/bundle/release/app-release.aab CubicBattle4.aab
-          unzip -t CubicBattle4.aab >/dev/null
-          jarsigner -verify -certs CubicBattle4.aab >/dev/null
-          AAB_FILES="$(unzip -Z1 CubicBattle4.aab)"
+          cp android-bundle/app/build/outputs/bundle/release/app-release.aab Enjoer.aab
+          unzip -t Enjoer.aab >/dev/null
+          jarsigner -verify -certs Enjoer.aab >/dev/null
+          AAB_FILES="$(unzip -Z1 Enjoer.aab)"
           for required in \
             BundleConfig.pb \
             base/manifest/AndroidManifest.xml \
@@ -264,7 +269,7 @@ jobs:
             base/assets/grass.png; do
             grep -Fxq "$required" <<< "$AAB_FILES"
           done
-          sha256sum CubicBattle4.aab > CubicBattle4.aab.sha256
+          sha256sum Enjoer.aab > Enjoer.aab.sha256
 
       - name: Publish Android APK and AAB to Release
         env:
@@ -280,12 +285,12 @@ jobs:
               --prerelease || true
           fi
           gh release edit "$TAG" --target "${{ github.sha }}" >/dev/null
-          APK_NAME="CubicBattle4-${GITHUB_SHA}.apk"
+          APK_NAME="Enjoer-${GITHUB_SHA}.apk"
           APK_CHECKSUM="${APK_NAME}.sha256"
-          AAB_NAME="CubicBattle4-${GITHUB_SHA}.aab"
+          AAB_NAME="Enjoer-${GITHUB_SHA}.aab"
           AAB_CHECKSUM="${AAB_NAME}.sha256"
-          cp CubicBattle4.apk "$APK_NAME"
-          cp CubicBattle4.aab "$AAB_NAME"
+          cp Enjoer.apk "$APK_NAME"
+          cp Enjoer.aab "$AAB_NAME"
           APK_SIZE="$(stat -c%s "$APK_NAME")"
           APK_SHA="$(sha256sum "$APK_NAME" | cut -d' ' -f1)"
           AAB_SIZE="$(stat -c%s "$AAB_NAME")"

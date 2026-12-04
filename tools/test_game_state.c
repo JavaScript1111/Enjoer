@@ -2743,10 +2743,10 @@ static void test_battle_intro(void) {
     assert(BATTLE_INTRO_SECONDS < 3.0);
     battle_intro_start();
     assert(battle_intro_active() == 1 && fabs(battle_intro_t - BATTLE_INTRO_SECONDS) < 1e-9);
-    assert(strcmp(battle_intro_title(), "Cubic Survival") == 0);
+    assert(strcmp(battle_intro_title(), "Enjoer Survival") == 0);
     adm_reset_log();
     draw_battle_intro();
-    assert(adm_has_text("Cubic Survival") == 1 && adm_has_text("3") == 1);
+    assert(adm_has_text("Enjoer Survival") == 1 && adm_has_text("3") == 1);
     assert(battle_intro_tick() == 1 && battle_intro_active() == 1);
     assert(battle_intro_tick() == 1 && battle_intro_active() == 1);
     /* The last countdown tick immediately enters gameplay. Returning 1 here
@@ -3984,7 +3984,7 @@ static void test_hacker_event(void) {
      * word is capitalised and the rest of the words are not shouted. */
     {
         static const char *const junk_ru[10] = {"Выйти в меню", "Купить премиум", "Настройки звука",
-                                                "Выбор карты", "Удалить Cubic Battle", "Получить 1 000 000 звёзд",
+                                                "Выбор карты", "Удалить Enjoer", "Получить 1 000 000 звёзд",
                                                 "Настройки", "Магазин", "Достижения", "Аккаунт"};
         double saved_lang = language;
         language = 1;
@@ -4007,7 +4007,7 @@ static void test_hacker_event(void) {
         }
         language = 0;
         assert(strcmp(hack_junk_label(0), "Quit to menu") == 0);
-        assert(strcmp(hack_junk_label(4), "Delete Cubic Battle") == 0);
+        assert(strcmp(hack_junk_label(4), "Delete Enjoer") == 0);
         language = saved_lang;
     }
     draw_hacker_event();
@@ -5157,14 +5157,14 @@ static void test_sliding_content_battle_fades_and_arm_pose(void) {
     new_theme = 1;
     helpy_npc_tex_ok = 1;
     ui_button_phase = 0;
-    title_x = lobby_label_x(text_ink_width("Cubic Battle 4"));
+    title_x = lobby_label_x(text_ink_width("Enjoer"));
     helpy_x = 20;
     card_x = classes_card_x(0);
     countdown_build();
     countdown_pos = countdown_x();
     ui_button_phase = 2;
     ui_button_t = ui_button_out_time * 0.5;
-    text_watch("Cubic Battle 4");
+    text_watch("Enjoer");
     draw_lobby();
     assert(stub_watch_hit == 1 && fabs(stub_watch_x - title_x) < 0.001);
     assert(last_ground && strcmp(last_ground, HELPY_NPC_TEX) == 0 && fabs(last_tex_x - helpy_x) < 0.001);
@@ -6749,8 +6749,9 @@ static void test_admin_theme_clears_christmas(void) {
     assert(adm_has_text(tr_christmas_banner()) == 1);
     assert(adm_has_text(tr_candies()) == 1);
     game_state = ST_SOLO;
+    ground_tiles = ground_fills = 0;
     draw_arena_background();
-    assert(strcmp(last_ground, SNOW_TEX) == 0 && snow_active() == 1);
+    assert(ground_tiles == 0 && ground_fills > 20 && snow_active() == 1);
 
     /* Ordinary theme chosen by the admin: nothing Christmas is left. */
     theme_chosen = 1;
@@ -7486,16 +7487,17 @@ int main(void) {
     winter_theme = 0;
     snow_tex_ok = 1;
     game_state = ST_SOLO;
+    /* The arena is the Enjoer horror corridor now: procedural rects and
+     * circles, no grass texture tiles at all. */
     ground_tiles = ground_fills = 0;
     draw_arena_background();
-    assert(ground_tiles > 0 && ground_fills == 1);
-    assert(last_ground_fill == (uint32_t)grass_ground_rgb);
-    assert(strcmp(last_ground, GRASS) == 0);
-
+    assert(ground_tiles == 0 && ground_fills > 20);
+    /* The corridor is fully procedural, so a missing ground texture cannot
+     * change it: the same dark corridor is drawn either way. */
     ground_texture_missing = 1;
     ground_tiles = ground_fills = 0;
     draw_arena_background();
-    assert(ground_tiles == 0 && ground_fills == 1);
+    assert(ground_tiles == 0 && ground_fills > 20);
     ground_texture_missing = 0;
 
     /* Every player can select and use the New Year theme. */
@@ -7508,7 +7510,8 @@ int main(void) {
     assert(class_visible(CLASS_SANTA) == 1);
     ground_tiles = ground_fills = 0;
     draw_arena_background();
-    assert(strcmp(last_ground, SNOW_TEX) == 0);
+    /* Winter only re-tints the corridor lamps; the corridor itself stays. */
+    assert(ground_tiles == 0 && ground_fills > 20);
     stub_login_status = 2;
     snprintf(stub_login_nick, sizeof(stub_login_nick), "%s", ADMIN_NICK);
     astra_ability_refresh();
@@ -7516,13 +7519,27 @@ int main(void) {
     assert(class_visible(CLASS_SANTA) == 1);
     ground_tiles = ground_fills = 0;
     draw_arena_background();
-    assert(ground_tiles > 0 && ground_fills == 1);
-    assert(strcmp(last_ground, SNOW_TEX) == 0);
+    assert(ground_tiles == 0 && ground_fills > 20);
     assert(snow_active() == 1);
     assert(christmas_active() == 1);
     assert(christmas_menu_active() == 0);
     /* Developer access stays on through the winter/candy sections below;
      * the admin-login section further down refreshes it from credentials. */
+
+    /* Horror corridor: lamps flicker inside a sane range, the cast shadow
+     * always points away from the nearest lamp, and the menu corridor draws
+     * the same procedural darkness behind the UI. */
+    {
+        double ox = 0, oy = 0, stretch = 0, dark = 0;
+        double level = corridor_light_level(0);
+        assert(level >= 0.12 && level <= 1.0);
+        corridor_shadow_offset(player->x, player->y, &ox, &oy, &stretch, &dark);
+        assert(stretch >= 0.3 && stretch <= 2.2 && dark > 0.0 && dark <= 1.0);
+        assert(ox * ox + oy * oy > 0.0);
+        ground_tiles = ground_fills = 0;
+        draw_corridor_lobby();
+        assert(ground_tiles == 0 && ground_fills > 20);
+    }
 
     /* The lobby gradient is one smooth wash in every theme: hundreds of ~2 px
      * bands instead of the old thirty 14 px strips. */

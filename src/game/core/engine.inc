@@ -79,7 +79,7 @@ static void logic_init(void) {
     cube_npc_tex_ok = png_load(CUBE_NPC_TEX);
     helpy_npc_tex_ok = png_load(HELPY_NPC_TEX);
     cube_npc_d0 = "Привет! Я Куб-НПС!";
-    cube_npc_d1 = "Добро пожаловать в Cubic Battle 4!";
+    cube_npc_d1 = "Добро пожаловать в Enjoer!";
     cube_npc_d2 = "Попробуй режим Solo или Online!";
     cube_npc_d3 = "Кстати, Азум ушёл к Астре и теперь дерётся за неё!";
     cube_npc_d4 = "Удачи в битве!";

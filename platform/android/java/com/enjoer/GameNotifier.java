@@ -1,4 +1,4 @@
-package com.cb4;
+package com.enjoer;
 
 import android.app.Notification;
 import android.app.NotificationChannel;
@@ -21,7 +21,7 @@ final class GameNotifier {
     private static final String BYE_CHANNEL_ID = "farewell";
     private static final int BYE_NOTIFICATION_ID = 4202;
 
-    private static final String TITLE = "Cubic Battle 4";
+    private static final String TITLE = "Enjoer";
     private static final String TEXT =
             "\u041c\u043d\u0435 \u043e\u0434\u043d\u043e\u043c\u0443 \u0441 \u043d\u0438\u043c\u0438 "
             + "\u043d\u0435 \u0441\u043f\u0440\u0430\u0432\u0438\u0442\u044c\u0441\u044f! "

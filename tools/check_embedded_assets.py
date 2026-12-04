@@ -5,7 +5,7 @@ The Windows build ships as a single .exe: ``tools/embed_assets.py`` appends the
 staged asset tree to the binary and writes a trailer, and this check proves the
 trailer is there and points at a sane index. Run it on any built binary:
 
-    python3 tools/check_embedded_assets.py build/pc/CubicBattle4.exe
+    python3 tools/check_embedded_assets.py build/pc/Enjoer.exe
 """
 
 from __future__ import annotations
