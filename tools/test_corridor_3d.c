@@ -24,6 +24,14 @@ int main(void) {
     float zf = (m[10]*-100.f + m[14]) / 100.f;
     assert(fabsf(zn) < 1e-5f && fabsf(zf-1) < 1e-5f && m[5] < 0);
     assert(!en_perspective(m, 1, 0, 0.1f, 100));
+    float view[16], vp[16];
+    EnVec3 eye = {0, 1.5f, 1}, target = {0, 1.5f, 2}, up = {0, 1, 0};
+    assert(en_look_at(view, eye, target, up));
+    assert(fabsf(view[12]) < 1e-6f && fabsf(view[13] + 1.5f) < 1e-6f && fabsf(view[14] - 1) < 1e-6f);
+    en_mat4_mul(vp, m, view);
+    assert(vp[11] > 0); /* World +Z points forward into the camera. */
+    assert(!en_look_at(view, eye, eye, up));
+    assert(!en_look_at(view, eye, target, (EnVec3){0,0,1}));
     EnVec3 s = {0,0,0};
     assert(en_floor_shadow((EnVec3){0,3,0}, (EnVec3){1,1,2}, &s));
     assert(fabsf(s.x-1.5f) < 1e-5f && fabsf(s.z-3.f) < 1e-5f && s.y == 0);

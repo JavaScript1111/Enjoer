@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Checks a downloaded CubicBattle4.apk before installing it on a phone.
+"""Checks a downloaded Enjoer.apk before installing it on a phone.
 
 Verifies the zip container, the required entries and the signature blocks, so
 a truncated download is caught before Android says "package is corrupt".
@@ -74,7 +74,7 @@ def check(path: Path) -> int:
 
 def main() -> int:
     if len(sys.argv) < 2:
-        print("usage: python3 tools/check_apk.py CubicBattle4.apk")
+        print("usage: python3 tools/check_apk.py Enjoer.apk")
         return 2
     path = Path(sys.argv[1])
     if not path.is_file():

@@ -42,6 +42,43 @@ int en_perspective(float out[16], float fov, float aspect, float near_plane, flo
     return 1;
 }
 
+static float dot(EnVec3 a, EnVec3 b) { return a.x*b.x + a.y*b.y + a.z*b.z; }
+static EnVec3 cross3(EnVec3 a, EnVec3 b) {
+    return (EnVec3){a.y*b.z-a.z*b.y, a.z*b.x-a.x*b.z, a.x*b.y-a.y*b.x};
+}
+static int unit(EnVec3 *a) {
+    float n = sqrtf(dot(*a, *a));
+    if (!isfinite(n) || n < 1e-6f) return 0;
+    a->x /= n; a->y /= n; a->z /= n;
+    return 1;
+}
+int en_look_at(float out[16], EnVec3 eye, EnVec3 target, EnVec3 up) {
+    if (!out || !isfinite(eye.x) || !isfinite(eye.y) || !isfinite(eye.z)) return 0;
+    EnVec3 forward = {target.x-eye.x, target.y-eye.y, target.z-eye.z};
+    if (!unit(&forward)) return 0;
+    EnVec3 side = cross3(forward, up);
+    if (!unit(&side)) return 0;
+    EnVec3 vertical = cross3(side, forward);
+    float m[16] = {
+        side.x, vertical.x, -forward.x, 0,
+        side.y, vertical.y, -forward.y, 0,
+        side.z, vertical.z, -forward.z, 0,
+        -dot(side,eye), -dot(vertical,eye), dot(forward,eye), 1
+    };
+    for (int i = 0; i < 16; ++i) if (!isfinite(m[i])) return 0;
+    memcpy(out, m, sizeof m);
+    return 1;
+}
+void en_mat4_mul(float out[16], const float a[16], const float b[16]) {
+    float m[16];
+    for (int c = 0; c < 4; ++c)
+        for (int r = 0; r < 4; ++r) {
+            m[c*4+r] = 0;
+            for (int k = 0; k < 4; ++k) m[c*4+r] += a[k*4+r]*b[c*4+k];
+        }
+    memcpy(out, m, sizeof m);
+}
+
 int en_floor_shadow(EnVec3 lamp, EnVec3 point, EnVec3 *intersection) {
     if (!intersection || !isfinite(lamp.x) || !isfinite(lamp.y) || !isfinite(lamp.z) ||
         !isfinite(point.x) || !isfinite(point.y) || !isfinite(point.z) ||

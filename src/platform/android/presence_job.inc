@@ -1,5 +1,5 @@
 /* JNI entry point for PresenceJobService background room check. */
-JNIEXPORT jint JNICALL Java_com_cb4_PresenceJobService_nativePresence(JNIEnv *env, jclass cls, jstring data_dir) {
+JNIEXPORT jint JNICALL Java_com_enjoer_PresenceJobService_nativePresence(JNIEnv *env, jclass cls, jstring data_dir) {
     JavaVM *vm = NULL;
     const char *dir;
     char buf[320];

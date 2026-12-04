@@ -1,4 +1,4 @@
-package com.cb4;
+package com.enjoer;
 
 import android.app.NativeActivity;
 import android.content.Context;

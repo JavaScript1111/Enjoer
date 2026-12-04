@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Appends the game assets to the executable, so a bare .exe is playable.
 
-People download ``CubicBattle4.exe`` on its own, drop it somewhere and run it -
+People download ``Enjoer.exe`` on its own, drop it somewhere and run it -
 without an ``assets`` folder next to it the game had no textures, no font and
 no music. Instead of compiling a 20 MB C array (slow to build, slow to link),
 the staged asset tree is appended to the binary as a payload:

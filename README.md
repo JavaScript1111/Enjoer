@@ -6,6 +6,10 @@
 - Цель: Android 15
 - Требуется: Vulkan 1.0
 
+**Android:** пакет `com.enjoer` устанавливается отдельно от прежнего приложения;
+данные автоматически не переносятся. Для входа необходимо настроить новый пакет
+в Firebase.
+
 ## Хоррор-коридор
 
 Вместо травяной арены бои идут в тёмном псевдо-3D хоррор-коридоре: перспектива со
@@ -18,8 +22,7 @@
 
 Та же игра, что в APK, но для компьютера: окно, мышь и клавиатура.
 
-* **Скачать:** артефакт `Cubic-Battle-4-PC-Windows` из GitHub Actions -
-  `CubicBattle4.exe` плюс папка `assets/` рядом. Установка не нужна.
+* **Скачать:** `Enjoer-Windows.zip` или `Enjoer.exe` в релизе `latest-build`. Установка не нужна.
 * **Собрать:** `pip install ziglang && python3 tools/build_pc.py --windows`
   (Zig собирает exe и на Linux, MSVC не нужен).
 * **Управление:** `WASD`/стрелки - движение, `ЛКМ` - удар, `E` - быстрый рывок
@@ -80,15 +83,15 @@ python3 tools/generate_disco_loops.py    # диско-луп для ивента
 
 ## Установка APK
 
-APK лежит в релизе `latest-build`: `CubicBattle4.apk`, рядом файл
-`CubicBattle4.apk.sha256`. Если телефон пишет «Пакет повреждён», значит файл
+APK лежит в релизе `latest-build` как `Enjoer-<commit>.apk`, рядом файл
+`Enjoer-<commit>.apk.sha256`. Если телефон пишет «Пакет повреждён», значит файл
 докачался не полностью: скачай заново и сверь контрольную сумму на компьютере
 
-    python3 tools/check_apk.py CubicBattle4.apk
+    python3 tools/check_apk.py Enjoer.apk
 
 Скрипт проверяет целостность архива, обязательные файлы, подписи v1 и v2 и
 печатает sha256. Строка из `.sha256` в релизе должна совпадать. Через кабель
-ошибку установки видно точнее: `adb install -r CubicBattle4.apk`.
+ошибку установки видно точнее: `adb install -r Enjoer.apk`.
 
 ## Текстурпаки
 
@@ -165,8 +168,7 @@ and every menu. Details: [docs/horror-corridor.md](docs/horror-corridor.md).
 
 The same game as in the APK, on a desktop: a window, the mouse and the keyboard.
 
-* **Download:** the `Cubic-Battle-4-PC-Windows` artifact from GitHub Actions -
-  `CubicBattle4.exe` with the `assets/` folder next to it. No installer.
+* **Download:** `Enjoer-Windows.zip` or `Enjoer.exe` in the `latest-build` release. No installer.
 * **Build:** `pip install ziglang && python3 tools/build_pc.py --windows`
   (Zig cross-builds the exe on Linux too; MSVC is not needed).
 * **Controls:** `WASD`/arrows to move, `LMB` to punch, `E` for a quick dash,

@@ -14,6 +14,7 @@ ROOT = Path(__file__).resolve().parent.parent
 BUILD = ROOT / "build" / "pc"
 C_SOURCES = (
     "src/game/game.c",
+    "src/game/scene3d/corridor.c",
     "src/engine/runtime.c",
     "src/platform/pc/pc_main.c",
 )
@@ -123,7 +124,7 @@ def compile_windows(extra: list[str]) -> tuple[Path, list[str]]:
         obj = BUILD / ("win_" + Path(source).stem + ".o")
         run([*driver, "c++", *target, "-std=c++17", "-O2", *INCLUDES, "-c", source, "-o", str(obj)], f"компилирую {source} для Windows")
         objects.append(obj)
-    binary = BUILD / "CubicBattle4.exe"
+    binary = BUILD / "Enjoer.exe"
     link = [
         *driver,
         "c++",

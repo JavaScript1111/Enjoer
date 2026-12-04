@@ -72,13 +72,13 @@ int net_fs_take_fd(int *kind) {
 }
 
 /* Called from the Java side once the document picker returns a descriptor. */
-JNIEXPORT void JNICALL Java_com_cb4_GameActivity_nativePickedFd(JNIEnv *env, jobject thiz, jint fd) {
+JNIEXPORT void JNICALL Java_com_enjoer_GameActivity_nativePickedFd(JNIEnv *env, jobject thiz, jint fd) {
     (void)env;
     (void)thiz;
     fs_hand_fd(1, (int)fd);
 }
 
-JNIEXPORT void JNICALL Java_com_cb4_GameActivity_nativeSavedFd(JNIEnv *env, jobject thiz, jint fd) {
+JNIEXPORT void JNICALL Java_com_enjoer_GameActivity_nativeSavedFd(JNIEnv *env, jobject thiz, jint fd) {
     (void)env;
     (void)thiz;
     fs_hand_fd(2, (int)fd);

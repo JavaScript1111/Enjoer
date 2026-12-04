@@ -4,7 +4,7 @@
 
 | | Android | ПК (Windows / Linux) |
 | --- | --- | --- |
-| Что запускается | APK | `CubicBattle4.exe` (Windows x64) |
+| Что запускается | APK | `Enjoer.exe` (Windows x64) |
 | Графика | Vulkan | программный растеризатор (`src/platform/pc/pc_record.inc`) |
 | Звук | AudioTrack через JNI | волновой вывод (waveOut) или тихий микс в харнессе |
 | Сеть | HttpURLConnection через JNI | WinHTTP (Windows), сокеты (Linux-харнесс) |
@@ -18,10 +18,10 @@
 
 ## Скачать готовый .exe
 
-В GitHub Actions бандл `Cubic-Battle-4-PC-Windows` содержит
-`CubicBattle4.exe` и папку `assets/`, но **exe работает и один**: вся папка
+В релизе `latest-build` архив `Enjoer-Windows.zip` содержит
+`Enjoer.exe` и папку `assets/`, но **exe работает и один**: вся папка
 ресурсов вшита в него (см. «Один .exe без папки ресурсов» ниже), поэтому можно
-скачать только `CubicBattle4.exe`, положить куда угодно и запустить - будут
+скачать только `Enjoer.exe`, положить куда угодно и запустить - будут
 и текстуры, и шрифт, и музыка.
 Установка не нужна, Visual C++ Redistributable тоже не нужен: Zig линкует
 рантайм в exe, из системного нужны только `WINHTTP`, `WINMM`, `USER32`,
@@ -36,7 +36,7 @@ pip install ziglang
 python3 tools/build_pc.py --windows
 ```
 
-Результат - `build/pc/CubicBattle4.exe` и `build/pc/assets/` (текстуры лежат
+Результат - `build/pc/Enjoer.exe` и `build/pc/assets/` (текстуры лежат
 в корне, рядом папки `fonts/` и `sounds/` с подпапками `tracks/` и `sfx/` -
 та же раскладка, что внутри APK).
 
@@ -340,7 +340,7 @@ tint), тот же nearest-сэмплинг и то же смешивание. �
   `test/fake_firebase.py`: форма, Firebase Auth, чтение профиля
   (`cups=4200`), удержание сессии.
 * CI собирает `.exe` на каждый пуш и прикладывает артефакт
-  `Cubic-Battle-4-PC-Windows`.
+  `Enjoer-Windows.zip`.
 
 ## Ограничения
 

@@ -6,7 +6,7 @@
 #include <windowsx.h>
 #include <mmsystem.h>
 
-#define PC_WIN_CLASS L"CubicBattle4PC"
+#define PC_WIN_CLASS L"EnjoerPC"
 #define PC_TOUCH_MOUSE 500
 #define PC_MAX_RENDER_DIM 1280
 
