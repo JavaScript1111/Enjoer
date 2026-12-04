@@ -343,6 +343,8 @@ static void pc_draw_range(int pipeline, const uint32_t *tex, int tw, int th, siz
     }
 }
 
+#include "platform/pc/pc_corridor.inc"
+
 static void pc_render_frame(void) {
     Buffer *b = cur_buf;
     size_t i;
@@ -368,6 +370,9 @@ static void pc_render_frame(void) {
             continue;
         }
         switch (c->t) {
+        case DS_CMD_CORRIDOR:
+            pc_corridor(c);
+            break;
         case DS_CMD_RECT:
             geo_rect(c->v.rc.x, c->v.rc.y, c->v.rc.w, c->v.rc.h, c->v.rc.c);
             break;

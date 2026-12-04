@@ -28,6 +28,21 @@ size_t en_corridor_mesh(EnVertex3D *out, size_t capacity, unsigned sections,
     return required;
 }
 
+static void box_quad(EnVertex3D *v, EnVec3 a, EnVec3 b, EnVec3 c, EnVec3 d, EnVec3 n) {
+    quad(v, a, d, c, b, n);
+}
+size_t en_corridor_box(EnVertex3D *out, size_t capacity) {
+    if (!out || capacity < 36) return 36;
+    const float x0=0.65f, x1=1.25f, y0=0, y1=2.2f, z0=10, z1=10.7f;
+    box_quad(out,    (EnVec3){x0,y0,z0},(EnVec3){x1,y0,z0},(EnVec3){x1,y1,z0},(EnVec3){x0,y1,z0},(EnVec3){0,0,-1});
+    box_quad(out+6,  (EnVec3){x1,y0,z1},(EnVec3){x0,y0,z1},(EnVec3){x0,y1,z1},(EnVec3){x1,y1,z1},(EnVec3){0,0,1});
+    box_quad(out+12, (EnVec3){x0,y0,z1},(EnVec3){x0,y0,z0},(EnVec3){x0,y1,z0},(EnVec3){x0,y1,z1},(EnVec3){-1,0,0});
+    box_quad(out+18, (EnVec3){x1,y0,z0},(EnVec3){x1,y0,z1},(EnVec3){x1,y1,z1},(EnVec3){x1,y1,z0},(EnVec3){1,0,0});
+    box_quad(out+24, (EnVec3){x0,y1,z0},(EnVec3){x1,y1,z0},(EnVec3){x1,y1,z1},(EnVec3){x0,y1,z1},(EnVec3){0,1,0});
+    box_quad(out+30, (EnVec3){x0,y0,z1},(EnVec3){x1,y0,z1},(EnVec3){x1,y0,z0},(EnVec3){x0,y0,z0},(EnVec3){0,-1,0});
+    return 36;
+}
+
 int en_perspective(float out[16], float fov, float aspect, float near_plane, float far_plane) {
     if (!out || !isfinite(fov) || !isfinite(aspect) || !isfinite(near_plane) || !isfinite(far_plane) ||
         fov <= 0 || fov >= 3.14159265f || aspect <= 0 || near_plane <= 0 || far_plane <= near_plane) return 0;

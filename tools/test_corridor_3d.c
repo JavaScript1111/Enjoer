@@ -16,6 +16,12 @@ int main(void) {
         assert(n.x*mesh[i].normal.x + n.y*mesh[i].normal.y + n.z*mesh[i].normal.z > 0);
     }
     assert(mesh[53].position.z == 10);
+    EnVertex3D box[36];
+    assert(en_corridor_box(box, 36) == 36);
+    for (int i = 0; i < 36; i += 3) {
+        EnVec3 n = cross(sub(box[i+1].position, box[i].position), sub(box[i+2].position, box[i].position));
+        assert(n.x*box[i].normal.x + n.y*box[i].normal.y + n.z*box[i].normal.z > 0);
+    }
     assert(en_corridor_mesh(mesh, 54, 2, 0, 3, 5) == 0);
     assert(en_corridor_mesh(NULL, 0, 0, 4, 3, 5) == 0);
     float m[16] = {0};

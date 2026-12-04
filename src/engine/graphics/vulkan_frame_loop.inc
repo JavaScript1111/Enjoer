@@ -171,6 +171,22 @@ static int ds_vk_init_backend(ANativeWindow *window) {
         ds_vk_shutdown_backend();
         return 0;
     }
+    /* Pick a supported depth-only format, used by the 3D corridor. */
+    vk_depth_format = VK_FORMAT_UNDEFINED;
+    {
+        const VkFormat formats[] = {VK_FORMAT_D32_SFLOAT, VK_FORMAT_D16_UNORM};
+        for (unsigned i = 0; i < sizeof(formats) / sizeof(formats[0]); ++i) {
+            VkFormatProperties properties;
+            vkGetPhysicalDeviceFormatProperties(vk_phys, formats[i], &properties);
+            if (properties.optimalTilingFeatures & VK_FORMAT_FEATURE_DEPTH_STENCIL_ATTACHMENT_BIT) {
+                vk_depth_format = formats[i]; break;
+            }
+        }
+        if (vk_depth_format == VK_FORMAT_UNDEFINED) {
+            ds_vk_note_failure("no supported depth format", 0);
+            ds_vk_shutdown_backend(); return 0;
+        }
+    }
     if (!ds_vk_recreate_swapchain()) {
         ds_vk_shutdown_backend();
         return 0;
@@ -189,6 +205,14 @@ static int ds_vk_init_backend(ANativeWindow *window) {
         ds_vk_shutdown_backend();
         return 0;
     }
+    pcr.stageFlags = VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT;
+    pcr.size = sizeof(float) * 8;
+    if (!ds_vk_check_result(vkCreatePipelineLayout(vk_device, &pli, NULL, &vk_layout_corridor),
+                            "vkCreatePipelineLayout(corridor)")) {
+        ds_vk_shutdown_backend(); return 0;
+    }
+    pcr.stageFlags = VK_SHADER_STAGE_VERTEX_BIT;
+    pcr.size = sizeof(float) * 4;
     pli.setLayoutCount = 1;
     pli.pSetLayouts = &vk_desc_layout;
     if (!ds_vk_check_result(vkCreatePipelineLayout(vk_device, &pli, NULL, &vk_layout_image),
@@ -226,6 +250,8 @@ static void ds_vk_shutdown_backend(void) {
         ds_vk_destroy_frame_resources();
         ds_vk_destroy_offscreen();
         ds_vk_destroy_all_pipelines();
+        if (vk_layout_corridor != VK_NULL_HANDLE) vkDestroyPipelineLayout(vk_device, vk_layout_corridor, NULL);
+        vk_layout_corridor = VK_NULL_HANDLE;
         if (vk_layout_solid != VK_NULL_HANDLE)
             vkDestroyPipelineLayout(vk_device, vk_layout_solid, NULL);
         if (vk_layout_image != VK_NULL_HANDLE)

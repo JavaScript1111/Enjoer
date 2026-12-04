@@ -6,7 +6,7 @@ static int ds_vk_create_shader_module(const uint32_t *code, size_t words, VkShad
 }
 
 static int ds_vk_create_pipeline(VkShaderModule frag, VkPipelineLayout layout, int blend, VkRenderPass renderpass,
-                                 VkSampleCountFlagBits samples, VkPipeline *out) {
+                                 VkSampleCountFlagBits samples, int is3d, VkPipeline *out) {
     VkPipelineShaderStageCreateInfo stages[2] = {0};
     stages[0].sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO;
     stages[0].stage = VK_SHADER_STAGE_VERTEX_BIT;
@@ -18,8 +18,9 @@ static int ds_vk_create_pipeline(VkShaderModule frag, VkPipelineLayout layout, i
     stages[1].pName = "main";
 
     *out = VK_NULL_HANDLE;
-    if (!ds_vk_create_shader_module(ds_spirv_sprite_vert, sizeof(ds_spirv_sprite_vert) / sizeof(uint32_t),
-                                    &stages[0].module))
+    const uint32_t *vertex_shader = is3d ? ds_spirv_corridor_vert : ds_spirv_sprite_vert;
+    size_t vertex_words = is3d ? sizeof(ds_spirv_corridor_vert)/sizeof(uint32_t) : sizeof(ds_spirv_sprite_vert)/sizeof(uint32_t);
+    if (!ds_vk_create_shader_module(vertex_shader, vertex_words, &stages[0].module))
         return 0;
 
     VkVertexInputBindingDescription binding = {0, sizeof(GeoVert), VK_VERTEX_INPUT_RATE_VERTEX};
@@ -51,6 +52,9 @@ static int ds_vk_create_pipeline(VkShaderModule frag, VkPipelineLayout layout, i
     ms.rasterizationSamples = samples;
 
     VkPipelineDepthStencilStateCreateInfo dss = {VK_STRUCTURE_TYPE_PIPELINE_DEPTH_STENCIL_STATE_CREATE_INFO};
+    dss.depthTestEnable = is3d ? VK_TRUE : VK_FALSE;
+    dss.depthWriteEnable = is3d ? VK_TRUE : VK_FALSE;
+    dss.depthCompareOp = VK_COMPARE_OP_LESS;
 
     VkPipelineColorBlendAttachmentState cb = {0};
     cb.blendEnable = (VkBool32)(blend ? VK_TRUE : VK_FALSE);
@@ -120,7 +124,7 @@ static int ds_vk_create_offscreen_image(uint32_t w, uint32_t h, VkFormat format,
     vi.image = *image;
     vi.viewType = VK_IMAGE_VIEW_TYPE_2D;
     vi.format = format;
-    vi.subresourceRange.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
+    vi.subresourceRange.aspectMask = (usage & VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT) ? VK_IMAGE_ASPECT_DEPTH_BIT : VK_IMAGE_ASPECT_COLOR_BIT;
     vi.subresourceRange.levelCount = 1;
     vi.subresourceRange.layerCount = 1;
     return ds_vk_check_result(vkCreateImageView(vk_device, &vi, NULL, view), "vkCreateImageView(offscreen)");
@@ -158,7 +162,11 @@ static int ds_vk_ensure_offscreen(uint32_t w, uint32_t h, VkFormat format) {
                                       &vk_msaa_image, &vk_msaa_mem, &vk_msaa_view, "vkCreateImage(msaa)"))
         goto fail;
 
-    VkImageView scene_attachments[2];
+    if (!ds_vk_create_offscreen_image(w, h, vk_depth_format, vk_msaa_samples,
+                                      VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT,
+                                      &vk_depth_image, &vk_depth_mem, &vk_depth_view, "vkCreateImage(depth)"))
+        goto fail;
+    VkImageView scene_attachments[3];
     uint32_t scene_attachment_count = 1;
     scene_attachments[0] = vk_off_view;
     if (vk_msaa_samples != VK_SAMPLE_COUNT_1_BIT) {
@@ -166,6 +174,7 @@ static int ds_vk_ensure_offscreen(uint32_t w, uint32_t h, VkFormat format) {
         scene_attachments[1] = vk_off_view;
         scene_attachment_count = 2;
     }
+    scene_attachments[scene_attachment_count++] = vk_depth_view;
     VkFramebufferCreateInfo fi = {VK_STRUCTURE_TYPE_FRAMEBUFFER_CREATE_INFO};
     fi.renderPass = vk_renderpass;
     fi.attachmentCount = scene_attachment_count;
@@ -215,6 +224,7 @@ static void ds_vk_destroy_offscreen(void) {
     if (vk_off_fb != VK_NULL_HANDLE)
         vkDestroyFramebuffer(vk_device, vk_off_fb, NULL);
     vk_off_fb = VK_NULL_HANDLE;
+    ds_vk_destroy_offscreen_image(&vk_depth_image, &vk_depth_mem, &vk_depth_view);
     ds_vk_destroy_offscreen_image(&vk_msaa_image, &vk_msaa_mem, &vk_msaa_view);
     ds_vk_destroy_offscreen_image(&vk_off_image, &vk_off_mem, &vk_off_view);
     vk_off_w = vk_off_h = 0;

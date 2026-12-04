@@ -105,6 +105,7 @@
 #include "core/transitions.inc"
 #include "core/engine.inc"
 #include "ui/chat_bubbles.inc"
+#include "first_person.inc"
 #include "lifecycle.inc"
 
 #ifdef CB_PC

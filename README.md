@@ -1,248 +1,35 @@
-## RU
+# Enjoer 0.1
 
-Полная версия Enjoer для Android. Игра написана на C, и немного на Java.
+Автономный прототип хоррор-коридора от первого лица на C. Игра открывается
+сразу, без регистрации. На Android коридор рисуется треугольниками через
+Vulkan с буфером глубины, освещением и приближёнными мягкими тенями от
+колонны. ПК-версия использует программный 3D-растеризатор.
 
-- Минимум: Android 8
-- Цель: Android 15
-- Требуется: Vulkan 1.0
+**Это ранний прототип:** пока можно исследовать один коридор; врагов, задач,
+звуков хоррора и сохранения позиции ещё нет.
 
-**Android:** пакет `com.enjoer` устанавливается отдельно от прежнего приложения;
-данные автоматически не переносятся. Для входа необходимо настроить новый пакет
-в Firebase.
+## Управление
 
-## Хоррор-коридор
+- Android: двигайтесь левым джойстиком, поворачивайте камеру перетаскиванием
+  по правой половине экрана.
+- ПК: `WASD` или стрелки — движение; зажмите левую кнопку мыши в правой
+  половине окна и двигайте мышь, чтобы поворачивать камеру.
 
-Вместо травяной арены бои идут в тёмном псевдо-3D хоррор-коридоре: перспектива со
-сходящейся точкой, мерцающие лампы, туман, пыль и реалистичные тени -
-ближайшая лампа отбрасывает от бойца длинную мягкую тень, а у ног всегда
-остаётся контактная тень. Тот же коридор стоит за лобби и всеми меню.
-Подробности: [docs/horror-corridor.md](docs/horror-corridor.md).
+Подробнее: [устройство коридора и тени](docs/horror-corridor.md).
 
-## ПК-версия (Windows .exe)
+## Сборка
 
-Та же игра, что в APK, но для компьютера: окно, мышь и клавиатура.
+- Android 8+ с Vulkan 1.0: GitHub Actions собирает `Enjoer-<commit>.apk` и
+  `Enjoer-<commit>.aab`; локальная сборка требует Android SDK и NDK.
+- Windows: `pip install ziglang && python3 tools/build_pc.py --windows`.
+  Получится `build/pc/Enjoer.exe` с встроенными ресурсами.
+- Проверка на Linux: `python3 tools/build_pc.py --linux --check`.
 
-* **Скачать:** `Enjoer-Windows.zip` или `Enjoer.exe` в релизе `latest-build`. Установка не нужна.
-* **Собрать:** `pip install ziglang && python3 tools/build_pc.py --windows`
-  (Zig собирает exe и на Linux, MSVC не нужен).
-* **Управление:** `WASD`/стрелки - движение, `ЛКМ` - удар, `E` - быстрый рывок
-  (удерживать), `Q` - суперудар, мышь - меню и чат, `Esc` - назад, `F12` -
-  скриншот.
+Android ID теперь `com.enjoer`: это отдельное приложение, не обновление
+старого пакета, и его локальные данные автоматически не переносятся.
 
-Логика игры общая с Android (`src/game`, `src/engine`); ПК-слой - окно,
-программный растеризатор вместо Vulkan, WinHTTP вместо JNI и перевод
-клавиатуры в касания. Подробности: [docs/pc-version.md](docs/pc-version.md).
+## Лицензия и ресурсы
 
-## Музыка
-
-Вся музыка оригинальная и лежит в одном месте, `assets/audio/tracks/`:
-
-* `lobby.wav` - обычная тема лобби, **70 секунд**;
-* `winter_lobby.wav` - новогодняя тема лобби, **70 секунд**;
-* `Eclipse Of Two.wav` - тема боя Азума против Астры, **55 секунд**; автор -
-  **Дмитрий Густенёв**;
-* `disco_01_roller_rink_sunset.wav` - диско-ивент (событие 1) в бою, **30
-  секунд**, бесшовная петля.
-
-Короткие звуки ударов, способностей и кнопок лежат отдельно, в
-`assets/audio/sfx/`. При сборке `stage_assets.py` раскладывает это как
-`sounds/tracks/` и `sounds/sfx/` - так музыку и эффекты читает игра и на
-Android, и на ПК.
-
-```
-python3 tools/generate_music.py          # три темы, из нот
-python3 tools/generate_disco_loops.py    # диско-луп для ивента, из нот же
-```
-
-Никаких сэмплов, сторонних библиотек или чужих мелодий: всё считается кодом.
-
-**Права:** музыка и звуки принадлежат правообладателю проекта,
-`Дима Густенёв (Dimasi4ek229)`, на тех же условиях, что и код (см.
-[LICENSE](LICENSE)); исключение - `Eclipse Of Two.wav`, автор и
-правообладатель которого **Дмитрий Густенёв**. Уведомление об авторских правах
-встроено в каждый WAV-файл - чанк RIFF `LIST/INFO` (`tools/audio_rights.py`),
-его проверяет `tools/test_resources.py`. Подробности: [docs/music.md](docs/music.md) и
-[docs/disco-loops.md](docs/disco-loops.md).
-
-## Диско-луп (1 трек на 30 секунд)
-
-Диско-ивент играет один **оригинальный** луп: `disco_01_roller_rink_sunset.wav`,
-30 секунд, A minor, 120 BPM. Темп подобран так, что 30 секунд укладываются в
-целое число тактов, стык всегда попадает на первую долю, а хвосты нот
-заворачиваются в начало файла, поэтому петля идёт без щелчка и провала.
-
-* **Пересобрать:** `python3 tools/generate_disco_loops.py`
-  (`--list` покажет темпы и число тактов).
-* **Проверить:** `python3 tools/test_disco_loops.py` - формат, длительность,
-  целые такты, отсутствие щелчка на стыке, уровень.
-* **Посмотреть:** `python3 tools/disco_preview.py` рисует осциллограмму лупа в
-  `docs/disco-preview.png`.
-
-Список с тональностями и BPM, а также устройство синтеза:
-[docs/disco-loops.md](docs/disco-loops.md).
-
-## Установка APK
-
-APK лежит в релизе `latest-build` как `Enjoer-<commit>.apk`, рядом файл
-`Enjoer-<commit>.apk.sha256`. Если телефон пишет «Пакет повреждён», значит файл
-докачался не полностью: скачай заново и сверь контрольную сумму на компьютере
-
-    python3 tools/check_apk.py Enjoer.apk
-
-Скрипт проверяет целостность архива, обязательные файлы, подписи v1 и v2 и
-печатает sha256. Строка из `.sha256` в релизе должна совпадать. Через кабель
-ошибку установки видно точнее: `adb install -r Enjoer.apk`.
-
-## Текстурпаки
-
-В левом верхнем углу лобби есть кнопка **Паки**. Текстурпак - это `.zip` или
-папка в `<данные игры>/packs/<имя>/`, где лежат файлы с теми же именами, что в
-`assets`: `textures/`, `sounds/tracks/`, `sounds/sfx/`, `fonts/`. Включённый
-пак подменяет любую картинку, звук и шрифт игры без пересборки: выбор хранится в
-`packs/active.txt` и применяется сразу, картинки перечитываются на месте.
-Импорт идёт через файловый менеджер телефона (SAF); на ПК - через встроенный
-проводник. Паки делает сам игрок, поэтому распространять в них материалы игры
-нельзя (см. [LICENSE](LICENSE)).
-
-## Веб-панель админа
-
-Кроме APK в репозитории есть [index.html](index.html): современная страница
-очистки Firebase. Владелец базы входит по игровому нику и паролю, сканирует
-снимок и точечно удаляет мусор, включая поля старых версий, спам и битые слоты.
-На странице нет управления ивентами, банами, флагами, баннерами, комнатами,
-профилями, резервными копиями или восстановлением. Сборка не нужна: открой
-файл в браузере.
-
-Потренироваться без боевой базы можно так:
-
-```
-python3 test/fake_firebase.py 8080
-```
-
-затем открой <http://localhost:8080/>, нажми «Тестовый режим» и войди как
-`Dimasi4ek229` с паролем `admin`. Подробности, список починенных поломок и
-проверки - в [docs/admin-panel.md](docs/admin-panel.md).
-
-Страница также находит **поля старых версий** — например,
-`gifts/emerald_hue` и `gifts/rose`, которые игра уже не использует. Фильтр
-«Устаревшие поля» добавляет их в список точечного удаления, не затрагивая
-живой прогресс.
-
-## Правовая информация
-
-Возрастная категория 12+. Пользовательское соглашение, политика обработки
-персональных данных и согласие на обработку лежат в [docs/legal](docs/legal);
-там же список того, что владелец должен сделать вне кода (уведомление
-Роскомнадзора, локализация данных и т. д.). Правовые тексты также встроены в
-игру: экран «Правовая информация» с лицензией, правами и согласием на
-обработку данных. Сторонние компоненты и их лицензии перечислены в
+Код и ресурсы защищены авторским правом. Условия и сведения об авторах и
+сторонних материалах: [LICENSE](LICENSE),
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
-
-## Лицензия
-
-Copyright (C) 2026 Дима Густенёв
-
-Все права защищены. Код и материалы проекта нельзя копировать, использовать,
-изменять или распространять без письменного разрешения правообладателя.
-Полные условия - в файле [LICENSE](LICENSE).
-
-SPDX-License-Identifier: LicenseRef-Proprietary
-
-## EN
-
-Full version of Enjoer for Android. The game is written in C, with a bit of Java.
-
-- Minimum: Android 8
-- Target: Android 15
-- Requires: Vulkan 1.0
-
-## Horror corridor
-
-Fights take place in a dark pseudo-3D horror corridor instead of a grass arena:
-perspective with a vanishing point, flickering lamps, fog, dust and stylized lamp-cast
-shadows - the nearest lamp throws a long soft shadow from each fighter, with
-a contact shadow at their feet. The same corridor stands behind the lobby
-and every menu. Details: [docs/horror-corridor.md](docs/horror-corridor.md).
-
-## PC version (Windows .exe)
-
-The same game as in the APK, on a desktop: a window, the mouse and the keyboard.
-
-* **Download:** `Enjoer-Windows.zip` or `Enjoer.exe` in the `latest-build` release. No installer.
-* **Build:** `pip install ziglang && python3 tools/build_pc.py --windows`
-  (Zig cross-builds the exe on Linux too; MSVC is not needed).
-* **Controls:** `WASD`/arrows to move, `LMB` to punch, `E` for a quick dash,
-  `Q` for the first class super and `R` for the second, mouse for menus and chat, `Esc` back, `F12`
-  screenshot.
-
-The game logic is shared with Android (`src/game`, `src/engine`); the PC layer
-is the window, a software rasterizer instead of Vulkan, WinHTTP instead of JNI
-and a keyboard-to-touch bridge. Details: [docs/pc-version.md](docs/pc-version.md).
-
-## Texture packs
-
-The lobby has a small **Packs** button in the top-left corner. A texture pack is
-a `.zip` or a folder in `<game data>/packs/<name>/` holding files named like the
-ones in `assets`: `textures/`, `sounds/tracks/`, `sounds/sfx/`, `fonts/`. The
-active pack replaces any picture, sound or font of the game without a rebuild: the choice is kept in
-`packs/active.txt` and applied at once, textures are reloaded in place. Import
-goes through the phone file manager (SAF) on Android and through the built-in
-file manager on PC. Packs are made by players, so they must not redistribute the
-game materials (see [LICENSE](LICENSE)).
-
-## Packaged resource protection
-
-The Android APK and Windows EXE packages encrypt every staged non-PNG resource
-with XChaCha20-Poly1305 (random per-file nonce; the asset path is authenticated).
-Only PNG images remain readable. This includes key and certificate files as well
-as bundled third-party notices and licenses. Resources are decrypted in memory
-when the game loads them.
-
-This raises the effort needed for casual extraction; it cannot make a client
-binary uncrackable. The decryption key must be available to the running app and
-can be recovered from the APK/EXE or source. Do not use this asset key to protect
-passwords, server credentials, or other secrets. The native game code and
-`classes.dex` also remain executable code, not encrypted data. See
-[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
-
-## Music
-
-The ordinary and New Year lobby themes are **70 seconds** each. Azum versus
-Astra uses the **55-second** `Eclipse Of Two.wav`; its author and copyright
-holder is **Dmitry Gustenev**. The old `azum_vs_astra.wav` song and its source
-mp3 are gone. Details: [docs/music.md](docs/music.md).
-
-## Web admin panel
-
-Besides the APK the repository contains [index.html](index.html), a modern
-Firebase cleanup page. The database owner can sign in with the game nickname and
-password, scan a snapshot, and delete selected junk such as retired fields,
-spam, and broken slots. It intentionally has no event, banner, flag, ban, room,
-profile, backup, or restore controls. No build step: open the file in a browser.
-
-To practise without touching the live database run
-
-```
-python3 test/fake_firebase.py 8080
-```
-
-then open <http://localhost:8080/>, press the test-mode button and sign in as
-`Dimasi4ek229` with the password `admin`. The page also detects obsolete
-fields from older game versions (`gifts/emerald_hue`, `gifts/rose`) for
-selection and cleanup; `emerald_hue` is no longer accepted by Firebase rules.
-Details in [docs/admin-panel.md](docs/admin-panel.md).
-
-## Legal
-
-Age rating 12+. The Terms of Use, the personal data policy and the consent
-form (in Russian) are in [docs/legal](docs/legal).
-
-## License
-
-Copyright (C) 2026 Дима Густенёв
-
-All rights reserved. The code and materials of this project may not be
-copied, used, modified or distributed without the copyright holder's written
-permission. Full terms in the [LICENSE](LICENSE) file.
-
-SPDX-License-Identifier: LicenseRef-Proprietary

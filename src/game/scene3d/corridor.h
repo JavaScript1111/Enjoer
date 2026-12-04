@@ -11,6 +11,8 @@ typedef struct { EnVec3 position, normal; } EnVertex3D;
  * without writing anything when capacity is insufficient. */
 size_t en_corridor_mesh(EnVertex3D *out, size_t capacity, unsigned sections,
                         float width, float height, float section_length);
+/* A box used as a physical obstacle and light occluder. 36 vertices. */
+size_t en_corridor_box(EnVertex3D *out, size_t capacity);
 /* Column-major, right-handed Vulkan projection (depth 0..1, inverted Y).
  * Returns 0 for an invalid frustum and leaves out unchanged. */
 int en_perspective(float out[16], float vertical_fov_radians, float aspect,

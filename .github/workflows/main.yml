@@ -173,7 +173,7 @@ jobs:
           set -euo pipefail
           TOOLCHAIN="$NDK_ROOT/toolchains/llvm/prebuilt/linux-x86_64/bin"
           GLUE="$NDK_ROOT/sources/android/native_app_glue"
-          C_SOURCES=(src/game/game.c src/engine/runtime.c src/platform/android/android_main.c "$GLUE/android_native_app_glue.c")
+          C_SOURCES=(src/game/game.c src/game/scene3d/corridor.c src/engine/runtime.c src/platform/android/android_main.c "$GLUE/android_native_app_glue.c")
           CPP_SOURCE=src/game/cpp/ui_fx.cpp
           C_OPTS=(-std=c99 -O3 -s -fPIC -shared -Isrc -I. -I"$GLUE" -landroid -llog -ldl -lm -lvulkan
                   -Wl,-z,max-page-size=16384 -Wl,-z,common-page-size=16384)

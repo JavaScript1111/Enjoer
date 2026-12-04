@@ -182,13 +182,6 @@ public final class GameActivity extends NativeActivity {
         allowDisplayCutout();
         enterImmersiveMode();
 
-        requestNotificationPermission();
-        try {
-            PresenceJobService.schedule(this);
-        } catch (RuntimeException ignored) {
-            // The background call is optional; the game must start regardless.
-        }
-
         chatEditor = new EditText(this);
         chatEditor.setSingleLine(true);
 

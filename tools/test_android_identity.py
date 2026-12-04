@@ -11,7 +11,8 @@ assert manifest.get('package') == 'com.enjoer'
 app = manifest.find('application')
 assert app is not None and app.get(android + 'label') == 'Enjoer'
 assert app.find('activity').get(android + 'name') == 'com.enjoer.GameActivity'
-assert app.find('service').get(android + 'name') == 'com.enjoer.PresenceJobService'
+assert app.find('service') is None
+assert not manifest.findall('uses-permission')
 gradle = (root / 'android-bundle/app/build.gradle').read_text()
 assert "namespace 'com.enjoer'" in gradle
 assert "applicationId 'com.enjoer'" in gradle

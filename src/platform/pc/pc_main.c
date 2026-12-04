@@ -401,7 +401,6 @@ static void pc_boot(const PcArgs *args) {
     pc_data_dir(args->data, data_dir, sizeof(data_dir));
     net_set_data_path(data_dir);
     net_set_system_language("ru");
-    net_set_firebase_key(NET_FIREBASE_KEY);
     phys_w = args->width;
     phys_h = args->height;
     apply_screen_size();

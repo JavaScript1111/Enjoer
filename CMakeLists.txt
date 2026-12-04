@@ -25,7 +25,7 @@ set(CB_ANDROID_GLUE "${ANDROID_NDK}/sources/android/native_app_glue")
 add_library(cb_game SHARED
     "${CB_SOURCE_ROOT}/game/game.c"
     "${CB_SOURCE_ROOT}/game/scene3d/corridor.c"
-    "${CB_SOURCE_ROOT}/cpp/ui_fx.cpp"
+    "${CB_SOURCE_ROOT}/game/cpp/ui_fx.cpp"
     "${CB_SOURCE_ROOT}/engine/runtime.c"
     "${CB_SOURCE_ROOT}/platform/android/android_main.c"
     "${CB_ANDROID_GLUE}/android_native_app_glue.c"

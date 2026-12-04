@@ -146,71 +146,36 @@ def compile_windows(extra: list[str]) -> tuple[Path, list[str]]:
 
 
 def smoke(binary: Path) -> None:
-    """A quick run without a window: consent -> lobby -> battle."""
+    """Offline first-person startup, movement, turning and framebuffer smoke test."""
+    import re
     data = BUILD / "smoke_data"
-    shutil.rmtree(data, ignore_errors=True)
-    data.mkdir(parents=True, exist_ok=True)
-    assets = BUILD / "assets"
     shots = BUILD / "smoke"
-    shutil.rmtree(shots, ignore_errors=True)
-    shots.mkdir(parents=True, exist_ok=True)
-    command = [
-        str(binary),
-        "--headless",
-        "--size",
-        "540x960",
-        "--assets",
-        str(assets),
-        "--data",
-        str(data),
-        "--frames",
-        "1200",
-        # The launch warning sits above the menu. Wait until it unlocks, then
-        # tap its visible consent button before navigating through Play/Solo.
-        "--touch",
-        "400:400:680:0",
-        "--touch",
-        "403:400:680:1",
-        "--touch",
-        "550:270:336:0",
-        "--touch",
-        "553:270:336:1",
-        "--touch",
-        "700:270:404:0",
-        "--touch",
-        "703:270:404:1",
-        # Battle input begins after the 3-2-1 intro.
-        "--stick",
-        "1000:0:-1",
-        "--atk",
-        "1020:1",
-        "--atk",
-        "1040:0",
-        "--report",
-        "1100",
-        "--dump",
-        f"1150:{shots / 'battle.bmp'}",
-    ]
-    log("дымовой прогон: лобби -> соло -> удар")
+    for directory in (data, shots):
+        shutil.rmtree(directory, ignore_errors=True)
+        directory.mkdir(parents=True, exist_ok=True)
+    before, turned, after = shots / "before.bmp", shots / "turned.bmp", shots / "after.bmp"
+    command = [str(binary), "--headless", "--size", "640x360", "--assets", str(BUILD / "assets"),
+               "--data", str(data), "--frames", "65", "--report", "2", "--dump", f"3:{before}",
+               "--touch", "4:500:160:0:8", "--touch", "5:555:160:2:8",
+               "--touch", "6:555:160:1:8", "--dump", f"8:{turned}", "--stick", "9:0:-1", "--stick", "55:0:0", "--report", "57", "--dump", f"60:{after}"]
+    log("дымовой прогон: офлайн-коридор, джойстик и поворот камеры")
     result = subprocess.run(command, cwd=ROOT, capture_output=True, text=True)
     output = (result.stdout or "") + (result.stderr or "")
-    if result.returncode != 0:
+    if result.returncode:
         print(output[-4000:])
         fail(f"игра завершилась с кодом {result.returncode}")
-    line = next((ln for ln in output.splitlines() if ln.startswith("frame 1100:")), "")
-    if "error=0" not in line:
-        print(output[-4000:])
-        fail("игра сообщила об ошибке")
-    if "state=1" not in line or "battle=1" not in line:
-        print(output[-4000:])
-        fail(f"бой не начался: {line!r}")
-    if "hp=20.00" in line and "foe=20.00" in line:
-        fail(f"за 700 кадров никто не ударил: {line!r}")
-    shot = shots / "battle.bmp"
-    if not shot.is_file() or shot.stat().st_size < 100_000:
-        fail("кадр боя не сохранился")
-    log(f"бой идёт: {line}")
-    log(f"кадр: {shot.relative_to(ROOT)} ({shot.stat().st_size} байт)")
+    reports = [next((line for line in output.splitlines() if line.startswith(f"frame {frame}:")), "")
+               for frame in (2, 57)]
+    positions = [re.search(r"x=([-\d.]+) y=([-\d.]+)", line) for line in reports]
+    if not all("error=0" in line and "login=0" in line for line in reports):
+        fail(f"ошибка или неожиданная авторизация: {reports!r}")
+    if not all(positions) or float(positions[1].group(2)) <= float(positions[0].group(2)) + 0.5:
+        fail(f"джойстик не переместил камеру: {reports!r}")
+    if (not before.is_file() or not turned.is_file() or not after.is_file() or before.stat().st_size < 100_000
+            or before.read_bytes() == turned.read_bytes() or turned.read_bytes() == after.read_bytes()):
+        fail("кадры коридора не сохранились или камера не изменилась")
+    log(f"коридор и движение работают: {reports[1]}")
+    log(f"кадр: {after.relative_to(ROOT)}")
 
 
 def main() -> int:
