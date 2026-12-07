@@ -195,11 +195,13 @@ static LRESULT CALLBACK pc_wndproc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         pc_keys[wp & 0xff] = 1;
         if (msg == WM_SYSKEYDOWN)
             return 0; /* Alt+Tab etc. stay with the system */
-        if (wp == 'E' && !(lp & (1L << 30)) && !keyboard_visible()) {
-            float r = fmaxf(24.0f, fminf((float)screen_h * 0.095f, 55.0f));
-            float x = screen_w - r * 1.4f, y = screen_h - r * 1.4f;
-            pc_touch(x, y, 0, 901);
-            pc_touch(x, y, 1, 901);
+        if ((wp == 'L' || wp == VK_SPACE || wp == VK_RETURN) && !(lp & (1L << 30)) && !keyboard_visible()) {
+            float scale = fminf(screen_w / 800.0f, screen_h / 450.0f);
+            float left = (screen_w - 800.0f * scale) * 0.5f;
+            float top = (screen_h - 450.0f * scale) * 0.5f;
+            float x = wp == 'L' ? 214.0f : wp == VK_SPACE ? 586.0f : 400.0f;
+            pc_touch(left + x * scale, top + 403.0f * scale, 0, 901);
+            pc_touch(left + x * scale, top + 403.0f * scale, 1, 901);
         } else if (wp == VK_F12) {
             (void)pc_write_bmp("cb4_shot.bmp", g_frame.pixels, g_frame.width, g_frame.height, g_frame.stride);
             ds_log("screenshot saved to cb4_shot.bmp");

@@ -6,7 +6,7 @@ void game_init(AAssetManager *assets) {
         state_create();
         state_ready = 1;
     }
-    fp_reset();
+    hide_reset();
 }
 
 void game_reset(void) {
@@ -16,16 +16,16 @@ void game_reset(void) {
     state_create();
     admin_cmd_reset();
     state_ready = 1;
-    fp_reset();
+    hide_reset();
 }
 
 void game_update(void) {
-    fp_update();
+    hide_update();
 }
 
 void game_draw(Buffer *buffer) {
     (void)buffer;
-    fp_draw();
+    hide_draw();
 }
 
 int game_back(void) {
@@ -43,5 +43,5 @@ void game_touch(float x, float y, int action, int pointer_id) {
         ds_mouse_x = x;
         ds_mouse_y = y;
     }
-    fp_touch(x, y, action, pointer_id);
+    hide_touch(x, y, action, pointer_id);
 }

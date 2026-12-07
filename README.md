@@ -1,21 +1,17 @@
 # Enjoer 0.1
 
-An offline first-person horror prototype in C. Walk down the corridor and
-enter the door to reach an abandoned room. Push the cabinet to reveal a
-hidden passage and find a room with two wall buttons.
+An offline, fixed-view 2D horror prototype in C. A man attacked you; you ran
+and hid in a wardrobe. An investigator is nearby. Turn on the light and shout
+for help so the investigator can arrest the attacker.
 
 ## Controls
 
-- Android: move with the left joystick; drag on the right to look around.
-- PC: use WASD or arrow keys; drag with the left mouse button to look around.
-- Walk toward the cabinet to push it along its rails.
-- Tap USE (or press E on PC) near the left wall button to take a wire, then
-  use the right button to connect it.
+- Android: tap the on-screen buttons.
+- PC: click the buttons, or press Enter to start and replay, L for light, and
+  Space to shout.
 
-Android uses Vulkan 3D rendering, smooth pillar shadows and distant fog.
-Off-screen triangles are culled; distant shadow work fades with the fog.
-PC uses a simpler software renderer. This early build has no enemies,
-objectives or saved progress.
+The scene uses 2D drawing on Android's Vulkan renderer and the PC renderer.
+This short prototype has one story and no saved progress or voiced dialogue.
 
 ## Build
 

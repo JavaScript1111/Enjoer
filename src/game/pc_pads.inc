@@ -1,6 +1,6 @@
 /* Read-only UI geometry and test hooks for PC controls and headless runs. */
 
-double game_pc_state(void) { return fp_level; }
+double game_pc_state(void) { return hide_state; }
 
 int game_pc_in_battle(void) { return 1; }
 
@@ -84,9 +84,9 @@ void game_pc_login_fields(float *nick_x, float *nick_y, float *pass_x, float *pa
 
 void game_pc_player_xy(double *x, double *y) {
     if (x)
-        *x = fp_x;
+        *x = 0;
     if (y)
-        *y = fp_z;
+        *y = 0;
 }
 
 double game_pc_enemy_hp(void) { return enemy ? enemy->hp : 0.0; }
