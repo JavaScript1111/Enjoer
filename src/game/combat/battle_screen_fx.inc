@@ -1,7 +1,9 @@
 static void draw_vignette(void) {
-    double peak = 0.28;
+    /* Horror corridor: a heavier vignette squeezes the light into the
+     * middle of the frame and leaves the edges in darkness. */
+    double peak = 0.46;
     uint32_t rgb = 0x000000u;
-    int steps = 10;
+    int steps = 14;
     double sx = screen_w * 0.085 / steps;
     double sy = screen_h * 0.085 / steps;
     int i = 0;

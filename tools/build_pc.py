@@ -14,6 +14,7 @@ ROOT = Path(__file__).resolve().parent.parent
 BUILD = ROOT / "build" / "pc"
 C_SOURCES = (
     "src/game/game.c",
+    "src/game/scene3d/corridor.c",
     "src/engine/runtime.c",
     "src/platform/pc/pc_main.c",
 )
@@ -123,7 +124,7 @@ def compile_windows(extra: list[str]) -> tuple[Path, list[str]]:
         obj = BUILD / ("win_" + Path(source).stem + ".o")
         run([*driver, "c++", *target, "-std=c++17", "-O2", *INCLUDES, "-c", source, "-o", str(obj)], f"компилирую {source} для Windows")
         objects.append(obj)
-    binary = BUILD / "CubicBattle4.exe"
+    binary = BUILD / "Enjoer.exe"
     link = [
         *driver,
         "c++",
@@ -145,75 +146,74 @@ def compile_windows(extra: list[str]) -> tuple[Path, list[str]]:
 
 
 def smoke(binary: Path) -> None:
-    """A quick run without a window: consent -> lobby -> battle."""
+    """Check the Material interface, ripple, theme and dialog."""
     data = BUILD / "smoke_data"
-    shutil.rmtree(data, ignore_errors=True)
-    data.mkdir(parents=True, exist_ok=True)
-    assets = BUILD / "assets"
     shots = BUILD / "smoke"
-    shutil.rmtree(shots, ignore_errors=True)
-    shots.mkdir(parents=True, exist_ok=True)
-    command = [
-        str(binary),
-        "--headless",
-        "--size",
-        "540x960",
-        "--assets",
-        str(assets),
-        "--data",
-        str(data),
-        "--frames",
-        "1200",
-        # The launch warning sits above the menu. Wait until it unlocks, then
-        # tap its visible consent button before navigating through Play/Solo.
-        "--touch",
-        "400:400:680:0",
-        "--touch",
-        "403:400:680:1",
-        "--touch",
-        "550:270:336:0",
-        "--touch",
-        "553:270:336:1",
-        "--touch",
-        "700:270:404:0",
-        "--touch",
-        "703:270:404:1",
-        # Battle input begins after the 3-2-1 intro.
-        "--stick",
-        "1000:0:-1",
-        "--atk",
-        "1020:1",
-        "--atk",
-        "1040:0",
-        "--report",
-        "1100",
-        "--dump",
-        f"1150:{shots / 'battle.bmp'}",
-    ]
-    log("дымовой прогон: лобби -> соло -> удар")
+    for directory in (data, shots):
+        shutil.rmtree(directory, ignore_errors=True)
+        directory.mkdir(parents=True, exist_ok=True)
+    frames = {n: shots / f"material-{n}.bmp" for n in (2, 5, 12, 19, 28, 38)}
+    command = [str(binary), "--headless", "--size", "360x800", "--assets", str(BUILD / "assets"),
+               "--data", str(data), "--frames", "40", "--touch", "4:280:32:0:1",
+               "--touch", "7:280:32:1:1", "--touch", "15:280:32:0:2", "--touch", "16:280:32:1:2",
+               "--touch", "23:280:440:0:3", "--touch", "24:280:440:1:3",
+               "--touch", "32:190:485:0:4", "--touch", "33:190:485:1:4"]
+    for frame, path in frames.items():
+        command += ["--report", str(frame), "--dump", f"{frame}:{path}"]
     result = subprocess.run(command, cwd=ROOT, capture_output=True, text=True)
-    output = (result.stdout or "") + (result.stderr or "")
-    if result.returncode != 0:
-        print(output[-4000:])
-        fail(f"игра завершилась с кодом {result.returncode}")
-    line = next((ln for ln in output.splitlines() if ln.startswith("frame 1100:")), "")
-    if "error=0" not in line:
-        print(output[-4000:])
-        fail("игра сообщила об ошибке")
-    if "state=1" not in line or "battle=1" not in line:
-        print(output[-4000:])
-        fail(f"бой не начался: {line!r}")
-    if "hp=20.00" in line and "foe=20.00" in line:
-        fail(f"за 700 кадров никто не ударил: {line!r}")
-    shot = shots / "battle.bmp"
-    if not shot.is_file() or shot.stat().st_size < 100_000:
-        fail("кадр боя не сохранился")
-    log(f"бой идёт: {line}")
-    log(f"кадр: {shot.relative_to(ROOT)} ({shot.stat().st_size} байт)")
+    if result.returncode:
+        fail(f"Material UI smoke test failed: {result.stderr[-1000:]}")
+    for frame in frames:
+        line = next((line for line in result.stdout.splitlines() if line.startswith(f"frame {frame}:")), "")
+        if "error=0" not in line or not frames[frame].is_file():
+            fail(f"Material UI frame failed: {line!r}")
+    if any(frames[a].read_bytes() == frames[b].read_bytes() for a,b in ((2,5),(2,12),(19,28),(28,38))):
+        fail("Ripple, theme or dialog did not change the frame")
+    switches = {n: shots / f"switch-{n}.bmp" for n in (2, 8, 11, 20)}
+    switch_cmd = [str(binary), "--headless", "--size", "360x800", "--assets", str(BUILD / "assets"),
+                  "--data", str(data), "--frames", "23", "--touch", "4:300:560:0:8", "--touch", "6:300:560:1:8"]
+    for frame, path in switches.items():
+        switch_cmd += ["--dump", f"{frame}:{path}"]
+    switch_result = subprocess.run(switch_cmd, cwd=ROOT, capture_output=True, text=True)
+    if (switch_result.returncode or not all(p.is_file() for p in switches.values()) or
+            switches[8].read_bytes() == switches[11].read_bytes() or
+            switches[11].read_bytes() == switches[20].read_bytes()):
+        fail("Switch animation did not produce intermediate frames")
+    wave = {n: shots / f"wave-{n}.bmp" for n in (2, 7, 40)}
+    wave_cmd = [str(binary), "--headless", "--size", "360x800", "--assets", str(BUILD / "assets"),
+                "--data", str(data), "--frames", "42", "--touch", "4:172:440:0:9", "--touch", "5:172:440:1:9"]
+    for frame, path in wave.items():
+        wave_cmd += ["--dump", f"{frame}:{path}"]
+    wave_result = subprocess.run(wave_cmd, cwd=ROOT, capture_output=True, text=True)
+    if wave_result.returncode or not all(p.is_file() for p in wave.values()):
+        fail("Ripple frame capture failed")
+    import struct
+    def bmp_pixel(blob: bytes, x: int, y: int) -> bytes:
+        offset = struct.unpack_from("<I", blob, 10)[0]
+        width, height = struct.unpack_from("<ii", blob, 18)
+        bits = struct.unpack_from("<H", blob, 28)[0]
+        if bits != 24 or width != 360 or abs(height) != 800:
+            fail("Unexpected ripple bitmap format")
+        stride = (width * 3 + 3) & ~3
+        row = y if height < 0 else height - 1 - y
+        at = offset + row * stride + x * 3
+        return blob[at:at+3]
+    before, released, faded = (wave[n].read_bytes() for n in (2, 7, 40))
+    inside = [(x,y) for y in range(421,459) for x in range(123,217)]
+    outside = [(x,y) for y in range(412,468) for x in range(115,225)
+               if not (122 <= x < 218 and 420 <= y < 460)]
+    if not any(bmp_pixel(before,x,y) != bmp_pixel(released,x,y) for x,y in inside):
+        fail("Ripple disappeared immediately after release")
+    if any(bmp_pixel(before,x,y) != bmp_pixel(released,x,y) for x,y in outside):
+        fail("Ripple escaped the button")
+    if any(bmp_pixel(before,x,y) != bmp_pixel(faded,x,y) for x,y in inside):
+        fail("Ripple failed to fade out")
+    log("Material UI ripple release, clipping, animated switch, themes and dialog: OK")
+    log(f"frame: {frames[2].relative_to(ROOT)}")
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Сборка ПК-версии Cubic Battle 4")
+    parser = argparse.ArgumentParser(description="Сборка ПК-версии Enjoer")
     parser.add_argument("--windows", action="store_true", help="собрать x86_64 .exe (zig)")
     parser.add_argument("--linux", action="store_true", help="собрать Linux-харнесс (gcc)")
     parser.add_argument("--check", action="store_true", help="после сборки прогнать дымовой тест")

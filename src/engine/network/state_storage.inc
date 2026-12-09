@@ -17,7 +17,7 @@
     } while (0)
 #define LOGERR(...)                                                                                                    \
     do {                                                                                                               \
-        __android_log_print(ANDROID_LOG_ERROR, "CubicBattleNet", __VA_ARGS__);                                           \
+        __android_log_print(ANDROID_LOG_ERROR, "EnjoerNet", __VA_ARGS__);                                           \
         ds_console_log(1, __VA_ARGS__);                                                                                \
     } while (0)
 #define URL 512

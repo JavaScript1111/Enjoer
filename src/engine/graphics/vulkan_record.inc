@@ -1,7 +1,51 @@
+/* Transform level geometry into camera space. */
+static int ds_vk_corridor_geometry(const DSCmd *cmd) {
+    const EnVertex3D *mesh;
+    size_t count = en_level_cached(cmd->v.corridor.level, &mesh);
+    EnVertex3D combined[768];
+    if (cmd->v.corridor.level == 1 && count + 108 + 108 <= 768) {
+        memcpy(combined, mesh, count * sizeof(*mesh));
+        count += en_cabinet_mesh(combined + count, 768 - count, cmd->v.corridor.cabinet);
+        if (cmd->v.corridor.wire == 2) count += en_wire_mesh(combined + count, 768 - count);
+        mesh = combined;
+    }
+    float cs = cosf(cmd->v.corridor.yaw), sn = sinf(cmd->v.corridor.yaw);
+    EnFrustum frustum;
+    float aspect = vk_log_h ? (float)vk_log_w / (float)vk_log_h : 1.0f;
+    en_frustum_init(&frustum, cmd->v.corridor.x, cmd->v.corridor.z,
+                    cmd->v.corridor.yaw, cmd->v.corridor.pitch, aspect);
+    for (size_t i = 0; i < count; ++i) {
+        if (i % 3 == 0 && !en_triangle_visible(&frustum, mesh+i)) { i += 2; continue; }
+        float dx = mesh[i].position.x - cmd->v.corridor.x;
+        float dz = mesh[i].position.z - cmd->v.corridor.z;
+        float x = dx * cs - dz * sn;
+        float z = dx * sn + dz * cs;
+        float nx = mesh[i].normal.x * cs - mesh[i].normal.z * sn;
+        float nz = mesh[i].normal.x * sn + mesh[i].normal.z * cs;
+        uint32_t r = (uint32_t)((nx * 0.5f + 0.5f) * 255.0f);
+        uint32_t g = (uint32_t)((mesh[i].normal.y * 0.5f + 0.5f) * 255.0f);
+        uint32_t b = (uint32_t)((nz * 0.5f + 0.5f) * 255.0f);
+        size_t idx = geo_vn;
+        if (!geo_push_vert(x, mesh[i].position.y - 1.65f, z, mesh[i].position.z,
+                           r | (g << 8) | (b << 16) | 0xff000000u) ||
+            !geo_push_index((uint16_t)idx)) return 0;
+    }
+    return 1;
+}
+
 static int ds_vk_batch_push(int pipeline, const void *desc, size_t first, size_t count, int sx, int sy, int sw,
                             int sh) {
     if (count == 0)
         return 1;
+    if (vk_batch_n > 0) {
+        GeoBatch *prev = &vk_batches[vk_batch_n - 1];
+        if (prev->pipeline == pipeline && prev->desc == desc && prev->first + prev->count == first &&
+            prev->sx == sx && prev->sy == sy && prev->sw == sw && prev->sh == sh &&
+            count <= UINT32_MAX - prev->count) {
+            prev->count += (uint32_t)count;
+            return 1;
+        }
+    }
     if (vk_batch_n == vk_batch_cap) {
         size_t cap = vk_batch_cap ? vk_batch_cap * 2 : 256;
         if (cap > SIZE_MAX / sizeof(GeoBatch))
@@ -71,6 +115,11 @@ static int ds_vk_build_geometry(void) {
         if (clip_empty)
             continue;
         switch (c->t) {
+        case DS_CMD_CORRIDOR:
+            pipeline = 4;
+            desc = c;
+            if (!ds_vk_corridor_geometry(c)) return 0;
+            break;
         case DS_CMD_RECT:
             geo_rect(c->v.rc.x, c->v.rc.y, c->v.rc.w, c->v.rc.h, c->v.rc.c);
             break;
@@ -206,7 +255,7 @@ static void ds_vk_record_draws(VkCommandBuffer cmd) {
     size_t i = 0;
     while (i < vk_batch_n) {
         int pipe = vk_batches[i].pipeline;
-        const void *desc = (pipe == 1 || pipe == 2) ? vk_batches[i].desc : NULL;
+        const void *desc = (pipe == 1 || pipe == 2 || pipe == 4) ? vk_batches[i].desc : NULL;
         int bsx = vk_batches[i].sx, bsy = vk_batches[i].sy, bsw = vk_batches[i].sw, bsh = vk_batches[i].sh;
         uint32_t first = vk_batches[i].first, count = 0;
         size_t j = i;
@@ -225,20 +274,31 @@ static void ds_vk_record_draws(VkCommandBuffer cmd) {
             cur_sh = bsh;
         }
         if (pipe != cur_pipe) {
-            VkPipelineLayout layout = pipe == 0   ? vk_layout_solid
+            VkPipelineLayout layout = pipe == 4 ? vk_layout_corridor
+                                      : pipe == 0   ? vk_layout_solid
                                       : pipe == 1 ? vk_layout_image
                                       : pipe == 2 ? vk_layout_tint
                                                   : vk_layout_solid;
-            VkPipeline pipeline = pipe == 0   ? vk_pipe_solid
+            VkPipeline pipeline = pipe == 4 ? vk_pipe_corridor
+                                  : pipe == 0   ? vk_pipe_solid
                                   : pipe == 1 ? vk_pipe_image
                                   : pipe == 2 ? vk_pipe_tint
                                               : vk_pipe_replace;
             vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline);
-            vkCmdPushConstants(cmd, layout, VK_SHADER_STAGE_VERTEX_BIT, 0, sizeof(pc), pc);
+            if (pipe != 4)
+                vkCmdPushConstants(cmd, layout, VK_SHADER_STAGE_VERTEX_BIT, 0, sizeof(pc), pc);
             cur_pipe = pipe;
             cur_desc = NULL;
         }
-        if (desc && desc != cur_desc) {
+        if (pipe == 4 && desc) {
+            const DSCmd *scene = (const DSCmd *)desc;
+            float yaw = scene->v.corridor.yaw;
+            float scene_pc[8] = {(float)lw / (float)lh, scene->v.corridor.x,
+                                 scene->v.corridor.z, yaw, scene->v.corridor.pitch, (float)scene->v.corridor.level, scene->v.corridor.cabinet, (float)scene->v.corridor.wire};
+            vkCmdPushConstants(cmd, vk_layout_corridor, VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT,
+                               0, sizeof(scene_pc), scene_pc);
+        }
+        if (desc && pipe != 4 && desc != cur_desc) {
             VkDescriptorSet set = (VkDescriptorSet)(uintptr_t)desc;
             vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, pipe == 1 ? vk_layout_image : vk_layout_tint,
                                     0, 1, &set, 0, NULL);
@@ -250,7 +310,7 @@ static void ds_vk_record_draws(VkCommandBuffer cmd) {
 }
 
 static int ds_vk_create_renderpass(void) {
-    VkAttachmentDescription atts[2] = {0};
+    VkAttachmentDescription atts[3] = {0};
     VkAttachmentReference color = {0, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL};
     VkAttachmentReference resolve = {1, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL};
     VkSubpassDescription sub = {0};
@@ -287,12 +347,23 @@ static int ds_vk_create_renderpass(void) {
         sub.pResolveAttachments = &resolve;
         ri.attachmentCount = 2;
     }
+    uint32_t depth_index = ri.attachmentCount++;
+    VkAttachmentReference depth_ref = {depth_index, VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL};
+    atts[depth_index].format = vk_depth_format;
+    atts[depth_index].samples = vk_msaa_samples;
+    atts[depth_index].loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR;
+    atts[depth_index].storeOp = VK_ATTACHMENT_STORE_OP_DONT_CARE;
+    atts[depth_index].stencilLoadOp = VK_ATTACHMENT_LOAD_OP_DONT_CARE;
+    atts[depth_index].stencilStoreOp = VK_ATTACHMENT_STORE_OP_DONT_CARE;
+    atts[depth_index].initialLayout = VK_IMAGE_LAYOUT_UNDEFINED;
+    atts[depth_index].finalLayout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
+    sub.pDepthStencilAttachment = &depth_ref;
     dep.srcSubpass = VK_SUBPASS_EXTERNAL;
     dep.dstSubpass = 0;
     dep.srcStageMask = VK_PIPELINE_STAGE_TRANSFER_BIT;
     dep.srcAccessMask = VK_ACCESS_TRANSFER_READ_BIT;
-    dep.dstStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
-    dep.dstAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
+    dep.dstStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT | VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT;
+    dep.dstAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT | VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT;
     ri.sType = VK_STRUCTURE_TYPE_RENDER_PASS_CREATE_INFO;
     ri.subpassCount = 1;
     ri.pSubpasses = &sub;
@@ -348,6 +419,8 @@ static void ds_vk_destroy_smaa_renderpass(void) {
 static void ds_vk_destroy_all_pipelines(void) {
     if (!vk_device)
         return;
+    if (vk_pipe_corridor != VK_NULL_HANDLE) vkDestroyPipeline(vk_device, vk_pipe_corridor, NULL);
+    vk_pipe_corridor = VK_NULL_HANDLE;
     if (vk_pipe_solid != VK_NULL_HANDLE)
         vkDestroyPipeline(vk_device, vk_pipe_solid, NULL);
     if (vk_pipe_replace != VK_NULL_HANDLE)
@@ -363,19 +436,24 @@ static void ds_vk_destroy_all_pipelines(void) {
 
 static int ds_vk_create_all_pipelines(void) {
     VkShaderModule frag_solid = VK_NULL_HANDLE, frag_image = VK_NULL_HANDLE, frag_tint = VK_NULL_HANDLE;
-    VkShaderModule frag_smaa = VK_NULL_HANDLE;
+    VkShaderModule frag_smaa = VK_NULL_HANDLE, frag_corridor = VK_NULL_HANDLE;
     int ok =
         ds_vk_create_shader_module(ds_spirv_solid_frag, sizeof(ds_spirv_solid_frag) / sizeof(uint32_t), &frag_solid) &&
         ds_vk_create_shader_module(ds_spirv_image_frag, sizeof(ds_spirv_image_frag) / sizeof(uint32_t), &frag_image) &&
         ds_vk_create_shader_module(ds_spirv_tint_frag, sizeof(ds_spirv_tint_frag) / sizeof(uint32_t), &frag_tint) &&
-        ds_vk_create_pipeline(frag_solid, vk_layout_solid, 1, vk_renderpass, vk_msaa_samples, &vk_pipe_solid) &&
-        ds_vk_create_pipeline(frag_solid, vk_layout_solid, 0, vk_renderpass, vk_msaa_samples, &vk_pipe_replace) &&
-        ds_vk_create_pipeline(frag_image, vk_layout_image, 1, vk_renderpass, vk_msaa_samples, &vk_pipe_image) &&
-        ds_vk_create_pipeline(frag_tint, vk_layout_tint, 1, vk_renderpass, vk_msaa_samples, &vk_pipe_tint);
+        ds_vk_create_pipeline(frag_solid, vk_layout_solid, 1, vk_renderpass, vk_msaa_samples, 0, &vk_pipe_solid) &&
+        ds_vk_create_pipeline(frag_solid, vk_layout_solid, 0, vk_renderpass, vk_msaa_samples, 0, &vk_pipe_replace) &&
+        ds_vk_create_pipeline(frag_image, vk_layout_image, 1, vk_renderpass, vk_msaa_samples, 0, &vk_pipe_image) &&
+        ds_vk_create_pipeline(frag_tint, vk_layout_tint, 1, vk_renderpass, vk_msaa_samples, 0, &vk_pipe_tint);
+    if (ok) {
+        ok = ds_vk_create_shader_module(ds_spirv_corridor_frag, sizeof(ds_spirv_corridor_frag)/sizeof(uint32_t), &frag_corridor) &&
+             ds_vk_create_pipeline(frag_corridor, vk_layout_corridor, 0, vk_renderpass, vk_msaa_samples, 1, &vk_pipe_corridor);
+    }
+    if (frag_corridor != VK_NULL_HANDLE) vkDestroyShaderModule(vk_device, frag_corridor, NULL);
     if (ok && ds_vk_smaa_enabled()) {
         ok = ds_vk_create_shader_module(ds_spirv_smaa_frag, sizeof(ds_spirv_smaa_frag) / sizeof(uint32_t), &frag_smaa) &&
              ds_vk_create_pipeline(frag_smaa, vk_layout_image, 0, vk_smaa_renderpass, VK_SAMPLE_COUNT_1_BIT,
-                                   &vk_pipe_smaa);
+                                   0, &vk_pipe_smaa);
     }
     if (frag_solid != VK_NULL_HANDLE)
         vkDestroyShaderModule(vk_device, frag_solid, NULL);

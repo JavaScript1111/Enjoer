@@ -6,7 +6,7 @@ void game_init(AAssetManager *assets) {
         state_create();
         state_ready = 1;
     }
-    logic_init();
+    app_reset();
 }
 
 void game_reset(void) {
@@ -16,32 +16,25 @@ void game_reset(void) {
     state_create();
     admin_cmd_reset();
     state_ready = 1;
+    app_reset();
 }
 
 void game_update(void) {
-    update_azum_buff();
-    update_flash_sale();
-    logic_update();
+    app_update();
 }
 
 void game_draw(Buffer *buffer) {
     (void)buffer;
-    logic_draw();
+    app_draw();
 }
 
 int game_back(void) {
-    return logic_back() != 0;
+    return app_back();
 }
 
-/* Flush pending progress and roll exit notification on app stop. */
+/* No registration, cloud saves or notifications in the offline prototype. */
 void game_bye(void) {
-    if (state_ready) {
-        if (game_state == ST_SOLO || game_state == ST_ONLINE) {
-            save_progress();
-        }
-        net_progress_flush();
-    }
-    bye_notice_roll();
+    /* Offline mode does not create or flush a legacy account. */
 }
 
 void game_touch(float x, float y, int action, int pointer_id) {
@@ -50,5 +43,5 @@ void game_touch(float x, float y, int action, int pointer_id) {
         ds_mouse_x = x;
         ds_mouse_y = y;
     }
-    logic_touch((double)x, (double)y, (double)action, (double)pointer_id);
+    app_touch(x, y, action, pointer_id);
 }

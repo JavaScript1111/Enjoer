@@ -1,4 +1,4 @@
-/* Cubic Battle 4 game logic. */
+/* Enjoer game logic. */
 #define RGB(r,g,b) ((uint32_t)(r)<<16 | (uint32_t)(g)<<8 | (uint32_t)(b))
 #include "game/game.h"
 #include "engine/runtime.h"
@@ -105,6 +105,7 @@
 #include "core/transitions.inc"
 #include "core/engine.inc"
 #include "ui/chat_bubbles.inc"
+#include "app_ui.inc"
 #include "lifecycle.inc"
 
 #ifdef CB_PC

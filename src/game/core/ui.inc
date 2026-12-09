@@ -406,6 +406,9 @@ static void screen_fill(void) {
     }
     rect(0, 0, screen_w, screen_h, top);
     draw_bottom_gradient(top, bottom);
+    /* Enjoer horror corridor behind every menu: the lobby and all screens
+     * share the same dark corridor the fights happen in. */
+    draw_corridor_lobby();
     /* Draw New Year snow beneath UI controls and modals. */
     draw_christmas_under_notices();
 }

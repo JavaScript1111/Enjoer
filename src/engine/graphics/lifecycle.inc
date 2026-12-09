@@ -198,6 +198,12 @@ int tex_ready(const char *name) {
     return 0;
 }
 
+void ds_gfx_corridor(float x, float z, float yaw, float pitch, int level, float cabinet, int wire) {
+    DSCmd *p = push(DS_CMD_CORRIDOR);
+    if (!p) return;
+    p->v.corridor.x = x; p->v.corridor.z = z;
+    p->v.corridor.yaw = yaw; p->v.corridor.pitch = pitch; p->v.corridor.level = level; p->v.corridor.cabinet = cabinet; p->v.corridor.wire = wire;
+}
 void rect(float x, float y, float w, float h, uint32_t c) {
     DSCmd *p = push(DS_CMD_RECT);
     if (!p)
@@ -379,7 +385,7 @@ static uint32_t text_force_white(uint32_t c) {
         return c;
     return (c & 0xff000000u) | 0x00ffffffu;
 }
-void text_scaled(const char *s, float x, float y, uint32_t c, float sc) {
+void text_scaled_color(const char *s, float x, float y, uint32_t c, float sc) {
     if (!frame_open || !s || !ensure_font())
         return;
     DSCmd *p = push(DS_CMD_TEXT);
@@ -396,7 +402,10 @@ void text_scaled(const char *s, float x, float y, uint32_t c, float sc) {
     p->v.tt.x = x + gfx_world_dx;
     p->v.tt.y = y + gfx_world_dy;
     p->v.tt.sc = sc;
-    p->v.tt.c = pack_c(text_force_white(c));
+    p->v.tt.c = pack_c(c);
+}
+void text_scaled(const char *s, float x, float y, uint32_t c, float sc) {
+    text_scaled_color(s, x, y, text_force_white(c), sc);
 }
 void text(const char *s, float x, float y, uint32_t c) {
     text_scaled(s, x, y, c, 1.0f);

@@ -132,11 +132,11 @@ static int geo_rect(float x, float y, float w, float h, uint32_t c) {
 static int geo_circle_segs(float r) {
     if (r < 0)
         r = -r;
-    int n = (int)(r * 0.6f);
-    if (n < 12)
-        n = 12;
-    if (n > 64)
-        n = 64;
+    int n = (int)ceilf(r * 1.0f);
+    if (n < 32)
+        n = 32;
+    if (n > 128)
+        n = 128;
     return n;
 }
 
@@ -288,10 +288,10 @@ static int geo_roundrect(float x, float y, float w, float h, float rad, uint32_t
         return 0;
 
     int n = (int)ceilf(rad * 0.35f);
-    if (n < 6)
-        n = 6;
-    if (n > 20)
-        n = 20;
+    if (n < 12)
+        n = 12;
+    if (n > 32)
+        n = 32;
     static const float cxs[4] = {1, 0, 0, 1}, cys[4] = {1, 1, 0, 0};
     static const float a0s[4] = {0, (float)M_PI * 0.5f, (float)M_PI, (float)M_PI * 1.5f};
     for (int k = 0; k < 4; k++) {
@@ -483,10 +483,10 @@ static int geo_tex_uv_round(float x, float y, float w, float h, float rad, float
         return 0;
 
     int n = (int)ceilf(rad * 0.35f);
-    if (n < 6)
-        n = 6;
-    if (n > 20)
-        n = 20;
+    if (n < 12)
+        n = 12;
+    if (n > 32)
+        n = 32;
     static const float cxs[4] = {1, 0, 0, 1}, cys[4] = {1, 1, 0, 0};
     static const float a0s[4] = {0, (float)M_PI * 0.5f, (float)M_PI, (float)M_PI * 1.5f};
     for (int k = 0; k < 4; k++) {

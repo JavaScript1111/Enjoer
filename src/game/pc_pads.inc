@@ -1,8 +1,8 @@
 /* Read-only UI geometry and test hooks for PC controls and headless runs. */
 
-double game_pc_state(void) { return game_state; }
+double game_pc_state(void) { return app_page; }
 
-int game_pc_in_battle(void) { return game_state == ST_SOLO || game_state == ST_ONLINE || game_state == ST_BOSS; }
+int game_pc_in_battle(void) { return 0; }
 
 int game_pc_battle_mouse_ui(float x, float y) {
     if (game_state != ST_ONLINE)
@@ -84,9 +84,9 @@ void game_pc_login_fields(float *nick_x, float *nick_y, float *pass_x, float *pa
 
 void game_pc_player_xy(double *x, double *y) {
     if (x)
-        *x = player ? player->x : 0.0;
+        *x = 0;
     if (y)
-        *y = player ? player->y : 0.0;
+        *y = 0;
 }
 
 double game_pc_enemy_hp(void) { return enemy ? enemy->hp : 0.0; }
