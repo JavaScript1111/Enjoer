@@ -23,7 +23,7 @@
         <activity
             android:name="com.enjoer.GameActivity"
             android:configChanges="orientation|keyboard|keyboardHidden|screenSize|smallestScreenSize|screenLayout|navigation|uiMode|density|fontScale|layoutDirection|locale"
-            android:screenOrientation="landscape"
+            android:screenOrientation="unspecified"
             android:windowLayoutInDisplayCutoutMode="shortEdges"
             android:windowSoftInputMode="adjustResize"
             android:exported="true">

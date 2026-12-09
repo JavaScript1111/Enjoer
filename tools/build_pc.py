@@ -146,34 +146,44 @@ def compile_windows(extra: list[str]) -> tuple[Path, list[str]]:
 
 
 def smoke(binary: Path) -> None:
-    """Check the 2D story, both controls, the arrest and replay."""
+    """Check app navigation, touch feedback and grayscale rendering."""
     data = BUILD / "smoke_data"
     shots = BUILD / "smoke"
     for directory in (data, shots):
         shutil.rmtree(directory, ignore_errors=True)
         directory.mkdir(parents=True, exist_ok=True)
-    frames = {n: shots / f"hideout-{n}.bmp" for n in (2, 10, 20, 30, 40, 196, 210)}
-    command = [str(binary), "--headless", "--size", "800x450", "--assets", str(BUILD / "assets"),
-               "--data", str(data), "--frames", "215",
-               "--touch", "5:400:400:0:1", "--touch", "6:400:400:1:1",
-               "--touch", "12:580:400:0:2", "--touch", "13:580:400:1:2",
-               "--touch", "25:210:400:0:3", "--touch", "26:210:400:1:3",
-               "--touch", "35:580:400:0:4", "--touch", "36:580:400:1:4",
-               "--touch", "205:400:400:0:5", "--touch", "206:400:400:1:5"]
+    frames = {n: shots / f"app-{n}.bmp" for n in (2, 5, 25, 30, 45, 65)}
+    command = [str(binary), "--headless", "--size", "600x480", "--assets", str(BUILD / "assets"),
+               "--data", str(data), "--frames", "70",
+               "--touch", "4:200:280:0:1", "--touch", "7:200:280:1:1",
+               "--touch", "28:200:265:0:2", "--touch", "30:200:265:1:2",
+               "--touch", "50:60:50:0:3", "--touch", "51:60:50:1:3"]
     for frame, path in frames.items():
         command += ["--report", str(frame), "--dump", f"{frame}:{path}"]
     result = subprocess.run(command, cwd=ROOT, capture_output=True, text=True)
     if result.returncode:
-        fail(f"2D smoke test failed: {result.stderr[-1000:]}")
-    expected = {2: 0, 10: 1, 20: 1, 30: 1, 40: 2, 196: 3, 210: 0}
-    for frame, state in expected.items():
+        fail(f"UI smoke test failed: {result.stderr[-1000:]}")
+    for frame, state in {2: 0, 5: 0, 25: 1, 30: 1, 45: 1, 65: 0}.items():
         line = next((line for line in result.stdout.splitlines() if line.startswith(f"frame {frame}:")), "")
         if f"state={state} " not in line or "error=0" not in line or not frames[frame].is_file():
-            fail(f"2D story state failed: {line!r}")
-    if frames[20].read_bytes() == frames[30].read_bytes() or frames[30].read_bytes() == frames[40].read_bytes():
-        fail("Light or arrest did not change the frame")
-    log("2D story, light, shout, arrest and replay: OK")
-    log(f"frame: {frames[30].relative_to(ROOT)}")
+            fail(f"UI state failed: {line!r}")
+    if frames[2].read_bytes() == frames[5].read_bytes() or frames[25].read_bytes() == frames[45].read_bytes():
+        fail("Button feedback or animation switch did not change the frame")
+    import struct
+    for image in (frames[2], frames[5], frames[45]):
+        bmp = image.read_bytes()
+        offset = struct.unpack_from("<I", bmp, 10)[0]
+        width, height = struct.unpack_from("<ii", bmp, 18)
+        bits = struct.unpack_from("<H", bmp, 28)[0]
+        if bits != 24 or width <= 0:
+            fail("Unexpected smoke-test bitmap format")
+        stride = ((width * 3 + 3) // 4) * 4
+        for y in range(abs(height)):
+            row = bmp[offset + y * stride:offset + y * stride + width * 3]
+            if len(row) != width * 3 or any(row[i] != row[i+1] or row[i+1] != row[i+2] for i in range(0, len(row), 3)):
+                fail(f"Non-monochrome pixels in {image.name}")
+    log("App navigation, ripple, animation setting and grayscale: OK")
+    log(f"frame: {frames[2].relative_to(ROOT)}")
 
 
 def main() -> int:

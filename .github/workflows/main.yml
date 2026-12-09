@@ -37,6 +37,8 @@ jobs:
           /tmp/test-first-person
           cc -std=c99 -Wall -Wextra -Werror -pedantic -Isrc tools/test_hideout.c -lm -o /tmp/test-hideout
           /tmp/test-hideout
+          cc -std=c99 -Wall -Wextra -Werror -pedantic -Isrc tools/test_app_ui.c -lm -o /tmp/test-app-ui
+          /tmp/test-app-ui
           python3 tools/test_android_identity.py
 
       - name: Install Zig

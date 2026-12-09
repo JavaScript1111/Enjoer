@@ -1,8 +1,8 @@
 /* Read-only UI geometry and test hooks for PC controls and headless runs. */
 
-double game_pc_state(void) { return hide_state; }
+double game_pc_state(void) { return app_page; }
 
-int game_pc_in_battle(void) { return 1; }
+int game_pc_in_battle(void) { return 0; }
 
 int game_pc_battle_mouse_ui(float x, float y) {
     if (game_state != ST_ONLINE)

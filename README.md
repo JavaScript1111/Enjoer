@@ -1,17 +1,13 @@
 # Enjoer 0.1
 
-An offline, fixed-view 2D horror prototype in C. A man attacked you; you ran
-and hid in a wardrobe. An investigator is nearby. Turn on the light and shout
-for help so the investigator can arrest the attacker.
+An offline Android-style application interface written in C. Android draws the
+interface with Vulkan; PC uses the software renderer. The current entry screen
+replaces the previous game prototype.
 
-## Controls
-
-- Android: tap the on-screen buttons.
-- PC: click the buttons, or press Enter to start and replay, L for light, and
-  Space to shout.
-
-The scene uses 2D drawing on Android's Vulkan renderer and the PC renderer.
-This short prototype has one story and no saved progress or voiced dialogue.
+Tap a button to see its ripple feedback. Open Settings to enable or disable
+press animations, or open About to see the version. Android's Back button
+returns to the home screen. The interface uses strictly grayscale colors.
+Animation settings last until the app restarts.
 
 ## Build
 

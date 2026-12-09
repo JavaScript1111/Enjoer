@@ -105,7 +105,7 @@
 #include "core/transitions.inc"
 #include "core/engine.inc"
 #include "ui/chat_bubbles.inc"
-#include "hideout.inc"
+#include "app_ui.inc"
 #include "lifecycle.inc"
 
 #ifdef CB_PC
