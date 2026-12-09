@@ -343,8 +343,12 @@ def check_assets() -> None:
         "The Android package should advertise version 0.1 (version code 4)"
     assert "versionCode 4" in bundle_gradle and "versionName '0.1'" in bundle_gradle, \
         "The app bundle version must match the Android manifest"
-    assert ":app:bundleRelease" in workflow and "Enjoer.aab" in workflow, \
-        "The Android workflow should build and publish the App Bundle"
+    assert "Package and sign APK" in workflow and 'gh release upload "$TAG" "$APK_NAME" "$APK_CHECKSUM"' in workflow, \
+        "The Android workflow must build and publish the APK"
+    assert ":app:bundleRelease" not in workflow and "Enjoer.aab" not in workflow, \
+        "The workflow must not build or publish an App Bundle"
+    assert "--windows" not in workflow and "Enjoer.exe" not in workflow, \
+        "The workflow must not build or publish a Windows executable"
     assert 'android:windowLayoutInDisplayCutoutMode="shortEdges"' in manifest, \
         "The Android activity must draw through a front-camera cutout"
     assert "LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES" in activity and "allowDisplayCutout();" in activity, \

@@ -11,8 +11,7 @@ Animation settings last until the app restarts.
 
 ## Build
 
-- Android: GitHub Actions builds the APK and AAB. Vulkan 1.0 is required.
-- Windows: `pip install ziglang && python3 tools/build_pc.py --windows`.
+- Android: GitHub Actions builds the APK. Vulkan 1.0 is required.
 - Linux test: `python3 tools/build_pc.py --linux --check`.
 
 The Android package `com.enjoer` installs separately from the old app; old
