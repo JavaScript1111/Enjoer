@@ -66,6 +66,7 @@ def stage_assets(source: Path, destination: Path) -> list[Path]:
     for relative in (
         Path("THIRD_PARTY_NOTICES.md"),
         Path("third_party/MONOCYPHER_LICENSE.md"),
+        Path("assets/fonts/Roboto-LICENSE.txt"),
         Path("assets/fonts/ComicRelief-OFL.txt"),
         Path("assets/fonts/ComicRelief-FONTLOG.txt"),
     ):

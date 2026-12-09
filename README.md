@@ -1,13 +1,14 @@
 # Enjoer 0.1
 
-An offline Android-style application interface written in C. Android draws the
-interface with Vulkan; PC uses the software renderer. The current entry screen
-replaces the previous game prototype.
+An offline Material-style demo implemented in C. Android draws the interface
+with Vulkan; PC uses a software renderer. It follows the supplied Material You
+example with light and dark themes, ripple feedback, scrolling, chips, buttons,
+switches, progress, contacts, undo, dialogs, a text field and an event log.
 
-Tap a button to see its ripple feedback. Open Settings to enable or disable
-press animations, or open About to see the version. Android's Back button
-returns to the home screen. The interface uses strictly grayscale colors.
-Animation settings last until the app restarts.
+Tap and drag to scroll. Tap the theme icon to switch themes; tap a text field
+to open the keyboard. Navigation and notification/autosave switches are demo
+controls only. State is kept in memory and resets on restart. The interface
+uses Roboto and keeps neutral surfaces strictly grayscale.
 
 ## Build
 

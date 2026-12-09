@@ -155,10 +155,11 @@ void ds_sound_pause(void);
 void ds_sound_resume(void);
 void ds_sound_set_java_vm(void *vm);
 
-#define DS_FONT_ASSET "fonts/ComicRelief-Regular.ttf"
+#define DS_FONT_ASSET "fonts/Roboto-Regular.ttf"
 #define DS_FONT_PIXEL_HEIGHT 32
 void text(const char *string, float x, float y, uint32_t color);
 void text_scaled(const char *string, float x, float y, uint32_t color, float scale);
+void text_scaled_color(const char *string, float x, float y, uint32_t color, float scale);
 /* Draw scaled text with per-glyph rainbow hue starting at `hue` in [0, 1). */
 void text_rainbow(const char *string, float x, float y, float scale, float hue);
 /* Draw scaled text with subtle per-glyph shimmer around `color`. */

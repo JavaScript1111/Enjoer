@@ -27,9 +27,15 @@ for that component.
 - Файлы: `assets/fonts/ComicRelief-Regular.ttf`, `ComicRelief-OFL.txt`,
   `ComicRelief-FONTLOG.txt`
 - Лицензия: SIL Open Font License 1.1 (полный текст лежит рядом со шрифтом)
-- Назначение: весь текст интерфейса игры
+- Назначение: прежний игровой интерфейс
 - Условия OFL соблюдены: шрифт не продаётся отдельно, имя файла шрифта не
   изменено, лицензия поставляется вместе со шрифтом
+
+## Roboto
+
+- Font: `assets/fonts/Roboto-Regular.ttf` from googlefonts/roboto-2.
+- License: Apache License 2.0, in `assets/fonts/Roboto-LICENSE.txt`.
+- Use: application interface text.
 
 ## 4. Музыка и звуки
 

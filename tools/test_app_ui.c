@@ -3,36 +3,41 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
-static int screen_w = 600, screen_h = 480;
-static double dt = 0.05;
-static int shapes;
-static double clamp(double x, double lo, double hi) { return x < lo ? lo : x > hi ? hi : x; }
-static void gray(uint32_t c) { assert((c & 255) == ((c >> 8) & 255) && (c & 255) == ((c >> 16) & 255)); ++shapes; }
-static void rect(float x, float y, float w, float h, uint32_t c) { (void)x; (void)y; (void)w; (void)h; gray(c); }
-static void roundrect(float x, float y, float w, float h, float r, uint32_t c) { (void)x; (void)y; (void)w; (void)h; (void)r; gray(c); }
-static void circle(float x, float y, float r, uint32_t c) { (void)x; (void)y; (void)r; gray(c); }
-static void text_scaled(const char *s, float x, float y, uint32_t c, float z) { assert(s); (void)x; (void)y; (void)z; gray(c); }
-static void ds_gfx_scissor(double x, double y, double w, double h) { (void)x; (void)y; (void)w; (void)h; }
+static int screen_w=360, screen_h=800, keyboard_open;
+static double dt=.05;
+static char keyboard_text[384];
+static double clamp(double x,double a,double b) { return x<a?a:x>b?b:x; }
+static void rect(float x,float y,float w,float h,uint32_t c) {(void)x;(void)y;(void)w;(void)h;(void)c;}
+static void roundrect(float x,float y,float w,float h,float r,uint32_t c) {(void)x;(void)y;(void)w;(void)h;(void)r;(void)c;}
+static void circle(float x,float y,float r,uint32_t c) {(void)x;(void)y;(void)r;(void)c;}
+static void line(float x,float y,float a,float b,float w,uint32_t c) {(void)x;(void)y;(void)a;(void)b;(void)w;(void)c;}
+static void text_scaled_color(const char *str,float x,float y,uint32_t c,float size) {assert(str);(void)x;(void)y;(void)c;(void)size;}
+static int text_ink_width(const char *str) {return (int)strlen(str)*12;}
+static void ds_gfx_scissor(double x,double y,double w,double h) {(void)x;(void)y;(void)w;(void)h;}
+static void keyboard_clear(void) {keyboard_text[0]=0;}
+static void keyboard_type(const char *s) {snprintf(keyboard_text,sizeof(keyboard_text),"%s",s);}
+static void keyboard_show(void) {keyboard_open=1;}
+static void keyboard_hide(void) {keyboard_open=0;}
+static int keyboard_visible(void) {return keyboard_open;}
+static int keyboard_enter_pressed(void) {return 0;}
+static void keyboard_get_text_to(char *s,size_t n) {snprintf(s,n,"%s",keyboard_text);}
 #include "game/app_ui.inc"
-static void tick(void) { for (int i = 0; i < 5; ++i) app_update(); }
-static void touch_box(int button, int id) {
-    AppBox b = app_box(button); float s = app_scale();
-    float x = app_left()+(b.x+b.w/2)*s, y = app_top()+(b.y+b.h/2)*s;
-    app_touch(x,y,0,id); app_touch(x,y,1,id);
-}
+static void click(int id) { AppBox b=app_box(id); float s=app_scale(), y=b.y+b.h/2-(app_is_content(id)?app_scroll:0), x=b.x+b.w/2; app_touch(app_left()+x*s,y*s,0,1); app_touch(app_left()+x*s,y*s,1,1); }
 int main(void) {
-    app_reset(); app_draw(); assert(shapes > 0 && app_page == APP_HOME);
-    app_touch(100,270,0,1); assert(app_pressed == APP_OPEN_SETTINGS && app_ripple_button == APP_OPEN_SETTINGS);
-    app_draw(); app_touch(590,20,1,1); tick(); assert(app_page == APP_HOME);
-    app_touch(100,270,0,1); app_touch(0,0,3,1); tick(); assert(app_page == APP_HOME && app_pointer == -1);
-    touch_box(APP_OPEN_SETTINGS,1); assert(app_page == APP_HOME); tick(); assert(app_page == APP_SETTINGS);
-    touch_box(APP_TOGGLE_ANIMATION,1); tick(); assert(!app_animations);
-    touch_box(APP_TOGGLE_ANIMATION,1); assert(app_animations);
-    assert(app_back() && app_page == APP_HOME && !app_back());
-    touch_box(APP_OPEN_ABOUT,2); tick(); assert(app_page == APP_ABOUT);
-    assert(app_back() && app_page == APP_HOME);
-    screen_w = 360; screen_h = 720;
-    touch_box(APP_OPEN_SETTINGS,3); tick(); assert(app_page == APP_SETTINGS);
-    app_draw(); touch_box(APP_BACK,3); tick(); assert(app_page == APP_HOME);
-    puts("app UI controls, ripple and grayscale: OK");
+ app_reset(); app_draw(); assert(!app_dark && app_notif && app_category==0 && app_banner);
+ int progress = app_progress; for(int i=0;i<31;i++) app_update(); assert(app_progress==progress+1);
+ app_touch(40,350,0,1); app_touch(200,280,1,1); assert(app_category==0);
+ click(APP_THEME); assert(app_dark); click(APP_THEME); assert(!app_dark);
+ click(APP_CHIP1); assert(app_category==1 && app_undo==UNDO_CHIP); click(APP_SNACK_ACTION); assert(app_category==0);
+ click(APP_BANNER); assert(!app_banner); click(APP_SNACK_ACTION); assert(app_banner);
+ click(APP_INPUT); assert(keyboard_open); keyboard_type("hello"); app_update(); assert(!strcmp(app_input,"hello")); click(APP_TONAL); assert(!app_input[0] && app_undo==UNDO_TEXT); click(APP_SNACK_ACTION); assert(!strcmp(app_input,"hello"));
+ click(APP_OUTLINED); assert(app_dialog); click(APP_DIALOG_CANCEL); assert(!app_dialog); click(APP_OUTLINED); assert(app_dialog); assert(app_back() && !app_dialog);
+ click(APP_FAB); assert(app_count==1); click(APP_SNACK_ACTION); assert(app_count==0);
+ click(APP_NAV1); assert(app_nav==1); click(APP_NOTIF); assert(!app_notif);
+ app_touch(200,600,0,1); app_touch(200,200,2,1); app_touch(200,200,1,1); assert(app_scroll>0); app_draw();
+ app_scroll=0; app_touch(50,350,0,1); assert(app_ripple_button==APP_CHIP0); app_touch(0,0,3,1); assert(app_pointer==-1);
+ screen_w=1080; screen_h=1920; app_reset(); click(APP_THEME); assert(app_dark); app_draw();
+ app_scroll = app_max_scroll(); click(APP_LOG); assert(app_input_focus==2 && keyboard_open); keyboard_type("edited log"); app_update(); assert(!strcmp(app_log,"edited log")); assert(app_back());
+ assert((app_surface() & 255) == ((app_surface() >> 8)&255) && (app_surface() & 255)==((app_surface()>>16)&255));
+ puts("Material UI controls, undo, scrolling, keyboard and themes: OK");
 }

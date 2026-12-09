@@ -154,6 +154,8 @@ jobs:
             assets/sounds/tracks/lobby.wav \
             assets/sounds/tracks/Eclipse\ Of\ Two.wav \
             assets/fonts/ComicRelief-Regular.ttf \
+            assets/fonts/Roboto-Regular.ttf \
+            assets/licenses/Roboto-LICENSE.txt \
             assets/licenses/MONOCYPHER_LICENSE.md \
             classes.dex \
             lib/arm64-v8a/libcb_game.so \
