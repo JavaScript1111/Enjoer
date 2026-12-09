@@ -179,7 +179,36 @@ def smoke(binary: Path) -> None:
             switches[8].read_bytes() == switches[11].read_bytes() or
             switches[11].read_bytes() == switches[20].read_bytes()):
         fail("Switch animation did not produce intermediate frames")
-    log("Material UI ripple, animated switch, themes and dialog: OK")
+    wave = {n: shots / f"wave-{n}.bmp" for n in (2, 7, 40)}
+    wave_cmd = [str(binary), "--headless", "--size", "360x800", "--assets", str(BUILD / "assets"),
+                "--data", str(data), "--frames", "42", "--touch", "4:172:440:0:9", "--touch", "5:172:440:1:9"]
+    for frame, path in wave.items():
+        wave_cmd += ["--dump", f"{frame}:{path}"]
+    wave_result = subprocess.run(wave_cmd, cwd=ROOT, capture_output=True, text=True)
+    if wave_result.returncode or not all(p.is_file() for p in wave.values()):
+        fail("Ripple frame capture failed")
+    import struct
+    def bmp_pixel(blob: bytes, x: int, y: int) -> bytes:
+        offset = struct.unpack_from("<I", blob, 10)[0]
+        width, height = struct.unpack_from("<ii", blob, 18)
+        bits = struct.unpack_from("<H", blob, 28)[0]
+        if bits != 24 or width != 360 or abs(height) != 800:
+            fail("Unexpected ripple bitmap format")
+        stride = (width * 3 + 3) & ~3
+        row = y if height < 0 else height - 1 - y
+        at = offset + row * stride + x * 3
+        return blob[at:at+3]
+    before, released, faded = (wave[n].read_bytes() for n in (2, 7, 40))
+    inside = [(x,y) for y in range(421,459) for x in range(123,217)]
+    outside = [(x,y) for y in range(412,468) for x in range(115,225)
+               if not (122 <= x < 218 and 420 <= y < 460)]
+    if not any(bmp_pixel(before,x,y) != bmp_pixel(released,x,y) for x,y in inside):
+        fail("Ripple disappeared immediately after release")
+    if any(bmp_pixel(before,x,y) != bmp_pixel(released,x,y) for x,y in outside):
+        fail("Ripple escaped the button")
+    if any(bmp_pixel(before,x,y) != bmp_pixel(faded,x,y) for x,y in inside):
+        fail("Ripple failed to fade out")
+    log("Material UI ripple release, clipping, animated switch, themes and dialog: OK")
     log(f"frame: {frames[2].relative_to(ROOT)}")
 
 

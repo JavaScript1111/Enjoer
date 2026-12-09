@@ -4,10 +4,16 @@
 #include <stdio.h>
 #include <string.h>
 static int screen_w=360, screen_h=800, keyboard_open;
+static int check_wave, wave_rows;
 static double dt=.05;
 static char keyboard_text[384];
 static double clamp(double x,double a,double b) { return x<a?a:x>b?b:x; }
-static void rect(float x,float y,float w,float h,uint32_t c) {(void)x;(void)y;(void)w;(void)h;(void)c;}
+static void rect(float x,float y,float w,float h,uint32_t c) {
+ if(check_wave) {
+  assert(x >= 16 && x+w <= 114.01f && y >= 420 && y+h <= 460.01f);
+  assert(w>0 && h>0 && (c>>24)>0); ++wave_rows;
+ }
+}
 static void roundrect(float x,float y,float w,float h,float r,uint32_t c) {(void)x;(void)y;(void)w;(void)h;(void)r;(void)c;}
 static void circle(float x,float y,float r,uint32_t c) {(void)x;(void)y;(void)r;(void)c;}
 static void line(float x,float y,float a,float b,float w,uint32_t c) {(void)x;(void)y;(void)a;(void)b;(void)w;(void)c;}
@@ -25,6 +31,14 @@ static void keyboard_get_text_to(char *s,size_t n) {snprintf(s,n,"%s",keyboard_t
 static void click(int id) { AppBox b=app_box(id); float s=app_scale(), y=b.y+b.h/2-(app_is_content(id)?app_scroll:0), x=b.x+b.w/2; app_touch(app_left()+x*s,y*s,0,1); app_touch(app_left()+x*s,y*s,1,1); }
 int main(void) {
  app_reset(); app_draw(); assert(!app_dark && app_notif && app_category==0 && app_banner);
+ app_touch(65,440,0,42);
+ for(int i=0;i<14;i++) { app_update(); }
+ assert(app_ripple_button==APP_FILLED && app_ripple_release<0 && app_ripple_time>=0.54f);
+ app_touch(65,440,1,42); assert(app_ripple_button==APP_FILLED && app_ripple_release==0);
+ app_update(); assert(app_ripple_button==APP_FILLED && app_ripple_release>0);
+ check_wave=1; wave_rows=0; app_button(APP_FILLED,NULL,0,app_fg(),20); check_wave=0; assert(wave_rows>0);
+ for(int i=0;i<10;i++) { app_update(); } assert(app_ripple_button==0);
+ app_reset();
  int progress = app_progress; for(int i=0;i<31;i++) app_update(); assert(app_progress==progress+1);
  app_touch(40,350,0,1); app_touch(200,280,1,1); assert(app_category==0);
  click(APP_THEME); assert(app_dark); click(APP_THEME); assert(!app_dark);

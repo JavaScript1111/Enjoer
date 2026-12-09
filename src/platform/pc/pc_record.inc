@@ -137,6 +137,10 @@ static void pc_tri(int pipeline, const uint32_t *tex, int tw, int th, GeoVert a,
             } else if (rw0 < -1e-6 || rw1 < -1e-6 || (1.0 - rw0 - rw1) < -1e-6) {
                 covered = 0;
             }
+            /* Adjacent opaque triangles share a color, so fill center samples
+             * fully rather than blending each triangle edge independently. */
+            if (opaque_col && rw0 >= -1e-6 && rw1 >= -1e-6 && 1.0-rw0-rw1 >= -1e-6)
+                covered = 4;
             if (covered == 0) {
                 rw0 += dw0dx;
                 rw1 += dw1dx;

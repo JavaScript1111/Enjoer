@@ -9,7 +9,7 @@ static int app_page, app_dark, app_notif, app_autosave, app_category, app_previo
 static int app_pointer, app_pressed, app_scrolling, app_dialog, app_dialog_kind;
 static int app_ripple_button, app_nav, app_banner, app_count, app_undo, app_input_focus;
 static float app_down_x, app_down_y, app_down_scroll, app_scroll, app_ripple_x, app_ripple_y, app_ripple_time;
-static float app_snack_time, app_progress_time;
+static float app_snack_time, app_progress_time, app_ripple_release;
 static float app_switch_pos[3], app_theme_pos, app_progress_pos;
 static float app_dialog_anim, app_snack_anim;
 static float app_layer_opacity = 1;
@@ -59,7 +59,7 @@ static void app_reset(void) {
     app_page = app_dark = app_autosave = app_category = app_previous_category = 0;
     app_notif = app_banner = 1; app_nav = app_count = app_dialog = app_dialog_kind = 0;
     app_pointer=-1; app_pressed=app_scrolling=app_ripple_button=0; app_scroll=0; app_snack_time=0;
-    app_theme_pos=app_dialog_anim=app_snack_anim=0;
+    app_theme_pos=app_dialog_anim=app_snack_anim=0; app_ripple_release=-1;
     app_switch_pos[0]=0; app_switch_pos[1]=1; app_switch_pos[2]=0;
     app_progress=40; app_progress_pos=40; app_progress_time=0; app_input_focus=0; app_input[0]=app_old_input[0]=app_log[0]=0;
     app_log_add("Приложение запущено (Material You)");
@@ -128,7 +128,13 @@ static void app_activate(int id) {
 }
 static void app_update(void) {
     float step=(float)clamp(dt,0,0.05);
-    if(app_ripple_button && (app_ripple_time+=step)>0.55f) app_ripple_button=0;
+    if(app_ripple_button) {
+        app_ripple_time=fminf(0.55f,app_ripple_time+step);
+        if(app_ripple_release>=0) {
+            app_ripple_release+=step;
+            if(app_ripple_release>=0.45f) app_ripple_button=0;
+        }
+    }
     if(app_snack_time>0) app_snack_time=fmaxf(0,app_snack_time-step);
     app_progress_time+=step; if(app_progress_time>=1.5f) { app_progress_time-=1.5f; app_progress=(app_progress+1)%101; }
     app_theme_pos=app_approach(app_theme_pos,(float)app_dark,step,0.3f);
@@ -149,12 +155,16 @@ static void app_update(void) {
     }
 }
 static void app_touch(float px,float py,int action,int id) {
-    if(action==3) { app_pointer=-1; app_pressed=app_scrolling=0; return; }
+    if(action==3) { app_pointer=-1; app_pressed=app_scrolling=app_ripple_button=0; app_ripple_release=-1; return; }
     float s=app_scale(),x=(px-app_left())/s,y=py/s;
-    if(action==0 && app_pointer==-1) { app_pointer=id; app_down_x=x; app_down_y=y; app_down_scroll=app_scroll; app_scrolling=0; app_pressed=app_hit(x,y); app_ripple_button=app_pressed; app_ripple_time=0; app_ripple_x=x; app_ripple_y=y+(app_is_content(app_pressed)?app_scroll:0); }
+    if(action==0 && app_pointer==-1) { app_pointer=id; app_down_x=x; app_down_y=y; app_down_scroll=app_scroll; app_scrolling=0; app_pressed=app_hit(x,y); app_ripple_button=app_pressed; app_ripple_time=0; app_ripple_release=-1; app_ripple_x=x; app_ripple_y=y+(app_is_content(app_pressed)?app_scroll:0); }
     else if(id==app_pointer && action==2) {
         if(!app_dialog && app_down_y>=64 && app_down_y<app_height()-80 && fabsf(y-app_down_y)>6) { app_scrolling=1; app_pressed=0; app_ripple_button=0; app_scroll=(float)clamp(app_down_scroll+app_down_y-y,0,app_max_scroll()); }
-    } else if(id==app_pointer && action==1) { int hit=app_hit(x,y), prev=app_pressed; app_pointer=-1; app_pressed=0; if(!app_scrolling && prev && hit==prev) app_activate(prev); app_scrolling=0; }
+    } else if(id==app_pointer && action==1) { int hit=app_hit(x,y), prev=app_pressed; app_pointer=-1; app_pressed=0;
+        if(app_ripple_button) app_ripple_release=0;
+        if(!app_scrolling && prev && hit==prev) app_activate(prev);
+        app_scrolling=0;
+    }
 }
 static int app_back(void) { if(app_dialog) { app_dialog=0; return 1; } if(app_input_focus) { app_set_keyboard(0); return 1; } if(app_scroll>0) { app_scroll=0; return 1; } return 0; }
 static uint32_t app_opacity(uint32_t c) {
@@ -167,6 +177,34 @@ static void app_center(const char *str,float x,float y,float size,uint32_t c) { 
 static void app_circle(float x,float y,float r,uint32_t c) { float s=app_scale(); c=app_opacity(c); if(c>>24) circle(app_left()+x*s,y*s,r*s,c); }
 static void app_line(float x,float y,float x2,float y2,float w,uint32_t c) { float s=app_scale(); c=app_opacity(c); if(c>>24) line(app_left()+x*s,y*s,app_left()+x2*s,y2*s,w*s,c); }
 static void app_clip(float x,float y,float w,float h) { float s=app_scale(); ds_gfx_scissor(app_left()+x*s,y*s,w*s,h*s); }
+/* Rasterize one circular wave inside a rounded button in physical pixels. */
+static void app_draw_ripple(AppBox b,float corner,float cx,float cy,float radius,uint32_t color,int content) {
+    float s=app_scale(), left=app_left()+b.x*s, top=b.y*s;
+    float width=b.w*s, height=b.h*s, cr=fminf(corner*s,fminf(width,height)*0.5f);
+    float xc=app_left()+cx*s, yc=cy*s, rr=radius*s;
+    float y0=fmaxf(0,top), y1=fminf((float)screen_h,top+height);
+    if(content) { y0=fmaxf(y0,64*s); y1=fminf(y1,(app_height()-80)*s); }
+    if(rr<=0 || y1<=y0) return;
+    float step=fmaxf(1.0f,ceilf((y1-y0)/2048.0f));
+    float start=fmaxf(floorf(y0),floorf(yc-rr));
+    float end=fminf(ceilf(y1),ceilf(yc+rr));
+    color=app_opacity(color);
+    if(!(color>>24)) return;
+    for(float y=start;y<end;y+=step) {
+        float row_top=fmaxf(y,y0), row_bottom=fminf(y+step,y1);
+        if(row_bottom<=row_top) continue;
+        float sample=(row_top+row_bottom)*0.5f, dy=sample-yc;
+        if(fabsf(dy)>=rr) continue;
+        float wave=sqrtf(fmaxf(0,rr*rr-dy*dy));
+        float inset=0;
+        if(cr>0 && (sample<top+cr || sample>top+height-cr)) {
+            float edge=sample<top+cr ? top+cr-sample : sample-(top+height-cr);
+            inset=cr-sqrtf(fmaxf(0,cr*cr-edge*edge));
+        }
+        float x0=fmaxf(left+inset,xc-wave), x1=fminf(left+width-inset,xc+wave);
+        if(x1>x0) rect(x0,row_top,x1-x0,row_bottom-row_top,color);
+    }
+}
 static void app_button(int id,const char *label,uint32_t bg,uint32_t fg,float radius) {
     AppBox b=app_box(id); if(app_is_content(id)) b.y-=app_scroll;
     AppBox draw=b;
@@ -174,32 +212,16 @@ static void app_button(int id,const char *label,uint32_t bg,uint32_t fg,float ra
         draw.x+=b.w*0.015f; draw.y+=b.h*0.015f; draw.w*=0.97f; draw.h*=0.97f;
     }
     if((bg>>24)!=0) app_rect(draw.x,draw.y,draw.w,draw.h,radius,bg);
-    if(app_pressed==id) app_rect(draw.x,draw.y,draw.w,draw.h,radius,app_dark?0x14ffffffu:0x14000000u);
-    if(app_ripple_button==id && app_ripple_time<0.55f) {
+    if(app_ripple_button==id) {
         float p=app_ripple_time/0.55f, e=1-(1-p)*(1-p)*(1-p);
         float cx=app_ripple_x, cy=app_ripple_y-(app_is_content(id)?app_scroll:0);
         float dx=fmaxf(fabsf(cx-b.x),fabsf(cx-b.x-b.w));
         float dy=fmaxf(fabsf(cy-b.y),fabsf(cy-b.y-b.h));
-        float r=sqrtf(dx*dx+dy*dy)*e;
-        unsigned a=(unsigned)(56*(1-p));
-        float top=b.y, bottom=b.y+b.h;
-        if(app_is_content(id)) { top=fmaxf(top,64); bottom=fminf(bottom,app_height()-80); }
-        if(a>0 && r>0 && bottom>top) {
-            float corner=fminf(fminf(radius,b.w*0.5f),b.h*0.5f);
-            uint32_t ripple=(a<<24)|(app_dark?0xffffffu:0);
-            /* Three non-overlapping strips keep feedback inside rounded edges. */
-            if(b.w-2*corner>0) {
-                app_clip(b.x+corner,top,b.w-2*corner,bottom-top);
-                app_circle(cx,cy,r,ripple);
-            }
-            float side_top=fmaxf(top,b.y+corner), side_bottom=fminf(bottom,b.y+b.h-corner);
-            if(corner>0 && side_bottom>side_top) {
-                app_clip(b.x,side_top,corner,side_bottom-side_top); app_circle(cx,cy,r,ripple);
-                app_clip(b.x+b.w-corner,side_top,corner,side_bottom-side_top); app_circle(cx,cy,r,ripple);
-            }
-            ds_gfx_scissor(0,0,0,0);
-            if(app_is_content(id)) app_clip(0,64,360,app_height()-144);
-        }
+        float radius_wave=sqrtf(dx*dx+dy*dy)*e;
+        float fade=app_ripple_release<0 ? 1 : fmaxf(0,1-app_ripple_release/0.45f);
+        unsigned alpha=(unsigned)(56*fade);
+        if(alpha && radius_wave>0)
+            app_draw_ripple(draw,radius,cx,cy,radius_wave,(alpha<<24)|(app_dark?0xffffffu:0),app_is_content(id));
     }
     if(label) app_center(label,b.x+b.w/2,b.y+(b.h-16)/2,0.48f,fg);
 }
