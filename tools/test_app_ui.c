@@ -34,8 +34,14 @@ int main(void) {
  click(APP_OUTLINED); assert(app_dialog); click(APP_DIALOG_CANCEL); assert(!app_dialog); click(APP_OUTLINED); assert(app_dialog); assert(app_back() && !app_dialog);
  click(APP_FAB); assert(app_count==1); click(APP_SNACK_ACTION); assert(app_count==0);
  click(APP_NAV1); assert(app_nav==1); click(APP_NOTIF); assert(!app_notif);
+ assert(app_switch_pos[1]==1); app_update(); assert(app_switch_pos[1]>0 && app_switch_pos[1]<1);
+ float mid=app_switch_pos[1]; app_update(); assert(app_switch_pos[1]<mid);
+ for(int i=0;i<5;i++) { app_update(); } assert(app_switch_pos[1]==0);
+ click(APP_THEME); assert(app_dark && app_theme_pos==0); app_update(); assert(app_theme_pos>0 && app_theme_pos<1);
+ app_activate(APP_OUTLINED); assert(app_dialog && app_dialog_anim==0); app_update(); assert(app_dialog_anim>0 && app_dialog_anim<1); app_back(); app_update(); assert(app_dialog_anim==0);
  app_touch(200,600,0,1); app_touch(200,200,2,1); app_touch(200,200,1,1); assert(app_scroll>0); app_draw();
  app_scroll=0; app_touch(50,350,0,1); assert(app_ripple_button==APP_CHIP0); app_touch(0,0,3,1); assert(app_pointer==-1);
+ screen_w=800; screen_h=360; app_reset(); assert(fabsf(app_scale()-1.0f)<0.001f); app_draw(); click(APP_THEME); assert(app_dark);
  screen_w=1080; screen_h=1920; app_reset(); click(APP_THEME); assert(app_dark); app_draw();
  app_scroll = app_max_scroll(); click(APP_LOG); assert(app_input_focus==2 && keyboard_open); keyboard_type("edited log"); app_update(); assert(!strcmp(app_log,"edited log")); assert(app_back());
  assert((app_surface() & 255) == ((app_surface() >> 8)&255) && (app_surface() & 255)==((app_surface()>>16)&255));

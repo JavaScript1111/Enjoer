@@ -169,7 +169,17 @@ def smoke(binary: Path) -> None:
             fail(f"Material UI frame failed: {line!r}")
     if any(frames[a].read_bytes() == frames[b].read_bytes() for a,b in ((2,5),(2,12),(19,28),(28,38))):
         fail("Ripple, theme or dialog did not change the frame")
-    log("Material UI ripple, themes and dialog: OK")
+    switches = {n: shots / f"switch-{n}.bmp" for n in (2, 8, 11, 20)}
+    switch_cmd = [str(binary), "--headless", "--size", "360x800", "--assets", str(BUILD / "assets"),
+                  "--data", str(data), "--frames", "23", "--touch", "4:300:560:0:8", "--touch", "6:300:560:1:8"]
+    for frame, path in switches.items():
+        switch_cmd += ["--dump", f"{frame}:{path}"]
+    switch_result = subprocess.run(switch_cmd, cwd=ROOT, capture_output=True, text=True)
+    if (switch_result.returncode or not all(p.is_file() for p in switches.values()) or
+            switches[8].read_bytes() == switches[11].read_bytes() or
+            switches[11].read_bytes() == switches[20].read_bytes()):
+        fail("Switch animation did not produce intermediate frames")
+    log("Material UI ripple, animated switch, themes and dialog: OK")
     log(f"frame: {frames[2].relative_to(ROOT)}")
 
 

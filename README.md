@@ -4,6 +4,8 @@ An offline Material-style demo implemented in C. Android draws the interface
 with Vulkan; PC uses a software renderer. It follows the supplied Material You
 example with light and dark themes, ripple feedback, scrolling, chips, buttons,
 switches, progress, contacts, undo, dialogs, a text field and an event log.
+Switches, theme changes, dialogs and button feedback animate. Icons are replaced
+with text controls.
 
 Tap and drag to scroll. Tap the theme icon to switch themes; tap a text field
 to open the keyboard. Navigation and notification/autosave switches are demo
