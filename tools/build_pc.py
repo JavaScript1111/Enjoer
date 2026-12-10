@@ -146,69 +146,41 @@ def compile_windows(extra: list[str]) -> tuple[Path, list[str]]:
 
 
 def smoke(binary: Path) -> None:
-    """Check the Material interface, ripple, theme and dialog."""
+    """Check the two-tab interface: ping animation, speed chart, tab switch."""
     data = BUILD / "smoke_data"
     shots = BUILD / "smoke"
     for directory in (data, shots):
         shutil.rmtree(directory, ignore_errors=True)
         directory.mkdir(parents=True, exist_ok=True)
-    frames = {n: shots / f"material-{n}.bmp" for n in (2, 5, 12, 19, 28, 38)}
+    frames = {n: shots / f"ui-{n}.bmp" for n in (2, 10, 20, 30, 40)}
     command = [str(binary), "--headless", "--size", "360x800", "--assets", str(BUILD / "assets"),
-               "--data", str(data), "--frames", "40", "--touch", "4:280:32:0:1",
-               "--touch", "7:280:32:1:1", "--touch", "15:280:32:0:2", "--touch", "16:280:32:1:2",
-               "--touch", "23:280:440:0:3", "--touch", "24:280:440:1:3",
-               "--touch", "32:190:485:0:4", "--touch", "33:190:485:1:4"]
+               "--data", str(data), "--frames", "42"]
     for frame, path in frames.items():
         command += ["--report", str(frame), "--dump", f"{frame}:{path}"]
     result = subprocess.run(command, cwd=ROOT, capture_output=True, text=True)
     if result.returncode:
-        fail(f"Material UI smoke test failed: {result.stderr[-1000:]}")
+        fail(f"Two-tab UI smoke test failed: {result.stderr[-1000:]}")
     for frame in frames:
         line = next((line for line in result.stdout.splitlines() if line.startswith(f"frame {frame}:")), "")
         if "error=0" not in line or not frames[frame].is_file():
-            fail(f"Material UI frame failed: {line!r}")
-    if any(frames[a].read_bytes() == frames[b].read_bytes() for a,b in ((2,5),(2,12),(19,28),(28,38))):
-        fail("Ripple, theme or dialog did not change the frame")
-    switches = {n: shots / f"switch-{n}.bmp" for n in (2, 8, 11, 20)}
-    switch_cmd = [str(binary), "--headless", "--size", "360x800", "--assets", str(BUILD / "assets"),
-                  "--data", str(data), "--frames", "23", "--touch", "4:300:560:0:8", "--touch", "6:300:560:1:8"]
-    for frame, path in switches.items():
-        switch_cmd += ["--dump", f"{frame}:{path}"]
-    switch_result = subprocess.run(switch_cmd, cwd=ROOT, capture_output=True, text=True)
-    if (switch_result.returncode or not all(p.is_file() for p in switches.values()) or
-            switches[8].read_bytes() == switches[11].read_bytes() or
-            switches[11].read_bytes() == switches[20].read_bytes()):
-        fail("Switch animation did not produce intermediate frames")
-    wave = {n: shots / f"wave-{n}.bmp" for n in (2, 7, 100)}
-    wave_cmd = [str(binary), "--headless", "--size", "360x800", "--assets", str(BUILD / "assets"),
-                "--data", str(data), "--frames", "102", "--touch", "4:172:440:0:9", "--touch", "5:172:440:1:9"]
-    for frame, path in wave.items():
-        wave_cmd += ["--dump", f"{frame}:{path}"]
-    wave_result = subprocess.run(wave_cmd, cwd=ROOT, capture_output=True, text=True)
-    if wave_result.returncode or not all(p.is_file() for p in wave.values()):
-        fail("Ripple frame capture failed")
-    import struct
-    def bmp_pixel(blob: bytes, x: int, y: int) -> bytes:
-        offset = struct.unpack_from("<I", blob, 10)[0]
-        width, height = struct.unpack_from("<ii", blob, 18)
-        bits = struct.unpack_from("<H", blob, 28)[0]
-        if bits != 24 or width != 360 or abs(height) != 800:
-            fail("Unexpected ripple bitmap format")
-        stride = (width * 3 + 3) & ~3
-        row = y if height < 0 else height - 1 - y
-        at = offset + row * stride + x * 3
-        return blob[at:at+3]
-    before, released, faded = (wave[n].read_bytes() for n in (2, 7, 100))
-    inside = [(x,y) for y in range(421,459) for x in range(123,217)]
-    outside = [(x,y) for y in range(412,468) for x in range(115,225)
-               if not (122 <= x < 218 and 420 <= y < 460)]
-    if not any(bmp_pixel(before,x,y) != bmp_pixel(released,x,y) for x,y in inside):
-        fail("Ripple disappeared immediately after release")
-    if any(bmp_pixel(before,x,y) != bmp_pixel(released,x,y) for x,y in outside):
-        fail("Ripple escaped the button")
-    if any(bmp_pixel(before,x,y) != bmp_pixel(faded,x,y) for x,y in inside):
-        fail("Ripple failed to fade out")
-    log("Material UI ripple release, clipping, animated switch, themes and dialog: OK")
+            fail(f"UI frame failed: {line!r}")
+    # Animated values (ping and speed) must change the frame over time.
+    if any(frames[a].read_bytes() == frames[b].read_bytes() for a,b in ((2,10),(20,30),(30,40))):
+        fail("Animated ping or speed did not change the frame")
+    # Switching tabs must visibly change the screen.
+    tab_cmd = [str(binary), "--headless", "--size", "360x800", "--assets", str(BUILD / "assets"),
+               "--data", str(data), "--frames", "20",
+               "--touch", "4:90:770:0:1", "--touch", "5:90:770:1:1",
+               "--touch", "8:270:770:0:1", "--touch", "9:270:770:1:1"]
+    tab_shots = {n: shots / f"tab-{n}.bmp" for n in (2, 10, 19)}
+    for frame, path in tab_shots.items():
+        tab_cmd += ["--dump", f"{frame}:{path}"]
+    tab_result = subprocess.run(tab_cmd, cwd=ROOT, capture_output=True, text=True)
+    if tab_result.returncode or not all(p.is_file() for p in tab_shots.values()):
+        fail("Tab switch frame capture failed")
+    if tab_shots[2].read_bytes() == tab_shots[10].read_bytes():
+        fail("Tab switch did not change the screen")
+    log("Two-tab UI (ping, speed chart, tab switch): OK")
     log(f"frame: {frames[2].relative_to(ROOT)}")
 
 

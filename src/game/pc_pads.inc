@@ -1,6 +1,6 @@
 /* Read-only UI geometry and test hooks for PC controls and headless runs. */
 
-double game_pc_state(void) { return app_page; }
+double game_pc_state(void) { return (double)app_tab; }
 
 int game_pc_in_battle(void) { return 0; }
 
