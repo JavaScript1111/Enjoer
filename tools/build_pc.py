@@ -179,9 +179,9 @@ def smoke(binary: Path) -> None:
             switches[8].read_bytes() == switches[11].read_bytes() or
             switches[11].read_bytes() == switches[20].read_bytes()):
         fail("Switch animation did not produce intermediate frames")
-    wave = {n: shots / f"wave-{n}.bmp" for n in (2, 7, 40)}
+    wave = {n: shots / f"wave-{n}.bmp" for n in (2, 7, 100)}
     wave_cmd = [str(binary), "--headless", "--size", "360x800", "--assets", str(BUILD / "assets"),
-                "--data", str(data), "--frames", "42", "--touch", "4:172:440:0:9", "--touch", "5:172:440:1:9"]
+                "--data", str(data), "--frames", "102", "--touch", "4:172:440:0:9", "--touch", "5:172:440:1:9"]
     for frame, path in wave.items():
         wave_cmd += ["--dump", f"{frame}:{path}"]
     wave_result = subprocess.run(wave_cmd, cwd=ROOT, capture_output=True, text=True)
@@ -198,7 +198,7 @@ def smoke(binary: Path) -> None:
         row = y if height < 0 else height - 1 - y
         at = offset + row * stride + x * 3
         return blob[at:at+3]
-    before, released, faded = (wave[n].read_bytes() for n in (2, 7, 40))
+    before, released, faded = (wave[n].read_bytes() for n in (2, 7, 100))
     inside = [(x,y) for y in range(421,459) for x in range(123,217)]
     outside = [(x,y) for y in range(412,468) for x in range(115,225)
                if not (122 <= x < 218 and 420 <= y < 460)]

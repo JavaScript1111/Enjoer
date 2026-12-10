@@ -19,6 +19,8 @@ static void circle(float x,float y,float r,uint32_t c) {(void)x;(void)y;(void)r;
 static void line(float x,float y,float a,float b,float w,uint32_t c) {(void)x;(void)y;(void)a;(void)b;(void)w;(void)c;}
 static void text_scaled_color(const char *str,float x,float y,uint32_t c,float size) {assert(str);(void)x;(void)y;(void)c;(void)size;}
 static int text_ink_width(const char *str) {return (int)strlen(str)*12;}
+static int text_ink_height(const char *str) {(void)str; return 20;}
+static int text_ink_top(const char *str) {(void)str; return 0;}
 static void ds_gfx_scissor(double x,double y,double w,double h) {(void)x;(void)y;(void)w;(void)h;}
 static void keyboard_clear(void) {keyboard_text[0]=0;}
 static void keyboard_type(const char *s) {snprintf(keyboard_text,sizeof(keyboard_text),"%s",s);}
@@ -37,7 +39,13 @@ int main(void) {
  app_touch(65,440,1,42); assert(app_ripple_button==APP_FILLED && app_ripple_release==0);
  app_update(); assert(app_ripple_button==APP_FILLED && app_ripple_release>0);
  check_wave=1; wave_rows=0; app_button(APP_FILLED,NULL,0,app_fg(),20); check_wave=0; assert(wave_rows>0);
- for(int i=0;i<10;i++) { app_update(); } assert(app_ripple_button==0);
+ for(int i=0;i<8;i++) { app_update(); } assert(app_ripple_button==APP_FILLED);
+ for(int i=0;i<8;i++) { app_update(); } assert(app_ripple_button==0);
+ app_touch(65,440,0,42); app_update(); app_touch(65,440,1,42);
+ for(int i=0;i<10;i++) app_update();
+ assert(app_ripple_button==APP_FILLED && app_ripple_time>0.5f);
+ check_wave=1; wave_rows=0; app_button(APP_FILLED,NULL,0,app_fg(),20); check_wave=0; assert(wave_rows>0);
+ for(int i=0;i<9;i++) { app_update(); } assert(app_ripple_button==0);
  app_reset();
  int progress = app_progress; for(int i=0;i<31;i++) app_update(); assert(app_progress==progress+1);
  app_touch(40,350,0,1); app_touch(200,280,1,1); assert(app_category==0);
