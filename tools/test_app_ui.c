@@ -4,13 +4,15 @@
 #include <stdio.h>
 #include <string.h>
 static int screen_w=360, screen_h=800, keyboard_open;
-static int check_wave, wave_rows;
+static int check_wave, wave_rows, access_kind=-1;
+static float wave_min_x=16, wave_max_x=114, wave_min_y=420, wave_max_y=460;
+static int ds_open_access_settings(int kind) { access_kind=kind; return 1; }
 static double dt=.05;
 static char keyboard_text[384];
 static double clamp(double x,double a,double b) { return x<a?a:x>b?b:x; }
 static void rect(float x,float y,float w,float h,uint32_t c) {
  if(check_wave) {
-  assert(x >= 16 && x+w <= 114.01f && y >= 420 && y+h <= 460.01f);
+  assert(x >= wave_min_x && x+w <= wave_max_x+0.01f && y >= wave_min_y && y+h <= wave_max_y+0.01f);
   assert(w>0 && h>0 && (c>>24)>0); ++wave_rows;
  }
 }
@@ -35,15 +37,15 @@ int main(void) {
  app_reset(); app_draw(); assert(!app_dark && app_notif && app_category==0 && app_banner);
  app_touch(65,440,0,42);
  for(int i=0;i<14;i++) { app_update(); }
- assert(app_ripple_button==APP_FILLED && app_ripple_release<0 && app_ripple_time>=0.54f);
+ assert(app_ripple_button==APP_FILLED && app_ripple_release<0 && app_ripple_time>=0.249f);
  app_touch(65,440,1,42); assert(app_ripple_button==APP_FILLED && app_ripple_release==0);
  app_update(); assert(app_ripple_button==APP_FILLED && app_ripple_release>0);
  check_wave=1; wave_rows=0; app_button(APP_FILLED,NULL,0,app_fg(),20); check_wave=0; assert(wave_rows>0);
- for(int i=0;i<8;i++) { app_update(); } assert(app_ripple_button==APP_FILLED);
- for(int i=0;i<8;i++) { app_update(); } assert(app_ripple_button==0);
+ for(int i=0;i<4;i++) { app_update(); } assert(app_ripple_button==APP_FILLED);
+ for(int i=0;i<5;i++) { app_update(); } assert(app_ripple_button==0);
  app_touch(65,440,0,42); app_update(); app_touch(65,440,1,42);
- for(int i=0;i<10;i++) app_update();
- assert(app_ripple_button==APP_FILLED && app_ripple_time>0.5f);
+ for(int i=0;i<5;i++) app_update();
+ assert(app_ripple_button==APP_FILLED && app_ripple_time>=0.249f);
  check_wave=1; wave_rows=0; app_button(APP_FILLED,NULL,0,app_fg(),20); check_wave=0; assert(wave_rows>0);
  for(int i=0;i<9;i++) { app_update(); } assert(app_ripple_button==0);
  app_reset();
@@ -54,8 +56,12 @@ int main(void) {
  click(APP_BANNER); assert(!app_banner); click(APP_SNACK_ACTION); assert(app_banner);
  click(APP_INPUT); assert(keyboard_open); keyboard_type("hello"); app_update(); assert(!strcmp(app_input,"hello")); click(APP_TONAL); assert(!app_input[0] && app_undo==UNDO_TEXT); click(APP_SNACK_ACTION); assert(!strcmp(app_input,"hello"));
  click(APP_OUTLINED); assert(app_dialog); click(APP_DIALOG_CANCEL); assert(!app_dialog); click(APP_OUTLINED); assert(app_dialog); assert(app_back() && !app_dialog);
- click(APP_FAB); assert(app_count==1); click(APP_SNACK_ACTION); assert(app_count==0);
- click(APP_NAV1); assert(app_nav==1); click(APP_NOTIF); assert(!app_notif);
+ app_touch(180,760,0,17); app_update(); app_touch(180,760,1,17);
+ wave_min_x=128; wave_max_x=232; wave_min_y=736; wave_max_y=776;
+ check_wave=1; wave_rows=0; app_button(APP_NAV1,NULL,0,app_fg(),16); check_wave=0; assert(wave_rows>0);
+ assert(app_nav==1); app_draw();
+ click(APP_ACCESS_APPS); assert(access_kind==0); click(APP_ACCESS_SPECIAL); assert(access_kind==1); click(APP_ACCESS_ADMIN); assert(access_kind==2);
+ click(APP_NAV0); assert(app_nav==0); click(APP_NOTIF); assert(!app_notif);
  assert(app_switch_pos[1]==1); app_update(); assert(app_switch_pos[1]>0 && app_switch_pos[1]<1);
  float mid=app_switch_pos[1]; app_update(); assert(app_switch_pos[1]<mid);
  for(int i=0;i<5;i++) { app_update(); } assert(app_switch_pos[1]==0);

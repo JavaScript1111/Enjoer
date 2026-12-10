@@ -4,6 +4,8 @@ import android.app.NativeActivity;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.provider.Settings;
+import android.widget.Toast;
 import android.graphics.Color;
 import android.graphics.Rect;
 import android.os.Build;
@@ -63,6 +65,28 @@ public final class GameActivity extends NativeActivity {
     }
     private void keyboardHiddenNative() {
         if (nativeReady) try { nativeKeyboardHidden(); } catch (UnsatisfiedLinkError ignored) { }
+    }
+
+    private void openSystemSettings(String action) {
+        runOnUiThread(() -> {
+            try {
+                startActivity(new Intent(action));
+            } catch (RuntimeException e) {
+                Toast.makeText(this, "Этот раздел настроек недоступен", Toast.LENGTH_LONG).show();
+            }
+        });
+    }
+
+    public void openAppSettings() {
+        openSystemSettings(Settings.ACTION_MANAGE_APPLICATIONS_SETTINGS);
+    }
+
+    public void openSpecialAccessSettings() {
+        openSystemSettings("android.settings.MANAGE_SPECIAL_APP_ACCESSES");
+    }
+
+    public void openAdminSettings() {
+        openSystemSettings("android.settings.MANAGE_DEVICE_ADMINS");
     }
 
     private static final int REQUEST_PICK_ZIP = 4203;

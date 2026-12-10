@@ -2,7 +2,8 @@
 enum { APP_NONE, APP_MENU, APP_THEME, APP_MORE, APP_BANNER, APP_INPUT,
        APP_CHIP0, APP_CHIP1, APP_CHIP2, APP_CHIP3, APP_FILLED, APP_TONAL, APP_OUTLINED,
        APP_DARK, APP_NOTIF, APP_AUTOSAVE, APP_LOG, APP_FAB, APP_NAV0, APP_NAV1, APP_NAV2,
-       APP_SNACK_ACTION, APP_DIALOG_CANCEL, APP_DIALOG_OK, APP_SCRIM };
+       APP_SNACK_ACTION, APP_DIALOG_CANCEL, APP_DIALOG_OK, APP_SCRIM,
+       APP_ACCESS_APPS, APP_ACCESS_SPECIAL, APP_ACCESS_ADMIN };
 enum { UNDO_NONE, UNDO_CHIP, UNDO_BANNER, UNDO_TEXT, UNDO_FAB, UNDO_FILLED, UNDO_DISMISS };
 typedef struct { float x,y,w,h; } AppBox;
 static int app_page, app_dark, app_notif, app_autosave, app_category, app_previous_category;
@@ -21,7 +22,7 @@ static const char *app_categories[] = {"Java", "Kotlin", "Compose", "Flutter"};
 static float app_scale(void) { return fmaxf(0.1f, fminf(screen_w/360.0f, screen_h/360.0f)); }
 static float app_left(void) { return (screen_w-360.0f*app_scale())*0.5f; }
 static float app_height(void) { return screen_h/app_scale(); }
-static float app_max_scroll(void) { return fmaxf(0, (1370.0f+app_count*60)-(app_height()-80)); }
+static float app_max_scroll(void) { return fmaxf(0, (app_nav==1 ? 480.0f : 1370.0f+app_count*60)-(app_height()-80)); }
 static uint32_t app_gray(unsigned v) { return 0xff000000u | v | (v<<8) | (v<<16); }
 static uint32_t app_mix(uint32_t a,uint32_t b,float t) {
     unsigned r=(unsigned)(((a>>16)&255)*(1-t)+((b>>16)&255)*t+0.5f);
@@ -67,6 +68,9 @@ static void app_reset(void) {
 static AppBox app_box(int id) {
     float h=app_height();
     switch(id) {
+    case APP_ACCESS_APPS:return (AppBox){24,148,312,48};
+    case APP_ACCESS_SPECIAL:return (AppBox){24,260,312,48};
+    case APP_ACCESS_ADMIN:return (AppBox){24,372,312,48};
     case APP_MENU:return (AppBox){8,8,70,48}; case APP_THEME:return (AppBox){216,8,70,48}; case APP_MORE:return (AppBox){288,8,64,48};
     case APP_BANNER:return (AppBox){284,150,60,56}; case APP_INPUT:return (AppBox){16,232,328,56};
     case APP_CHIP0:return (AppBox){16,334,64,32}; case APP_CHIP1:return (AppBox){88,334,70,32};
@@ -82,7 +86,7 @@ static AppBox app_box(int id) {
     }
 }
 static int app_inside(AppBox b,float x,float y) { return x>=b.x && x<b.x+b.w && y>=b.y && y<b.y+b.h; }
-static int app_is_content(int id) { return id >= APP_BANNER && id <= APP_LOG; }
+static int app_is_content(int id) { return (id >= APP_BANNER && id <= APP_LOG) || (id >= APP_ACCESS_APPS && id <= APP_ACCESS_ADMIN); }
 static int app_hit(float x,float y) {
     if (app_dialog) {
         if(app_inside(app_box(APP_DIALOG_CANCEL),x,y)) return APP_DIALOG_CANCEL;
@@ -90,6 +94,12 @@ static int app_hit(float x,float y) {
         return APP_SCRIM;
     }
     if (app_snack_time>0 && app_undo && app_inside(app_box(APP_SNACK_ACTION),x,y)) return APP_SNACK_ACTION;
+    if(app_nav==1) {
+        if(app_inside(app_box(APP_THEME),x,y)) return APP_THEME;
+        for(int i=APP_NAV0;i<=APP_NAV2;i++) if(app_inside(app_box(i),x,y)) return i;
+        for(int i=APP_ACCESS_APPS;i<=APP_ACCESS_ADMIN;i++) if(y>=64 && y<app_height()-80 && app_inside(app_box(i),x,y+app_scroll)) return i;
+        return APP_NONE;
+    }
     for(int i=APP_MENU;i<=APP_MORE;i++) if(app_inside(app_box(i),x,y)) return i;
     if(app_inside(app_box(APP_FAB),x,y)) return APP_FAB;
     for(int i=APP_NAV0;i<=APP_NAV2;i++) if(app_inside(app_box(i),x,y)) return i;
@@ -110,7 +120,10 @@ static void app_submit(void) {
     app_log_add("Сообщение отправлено"); app_show_snack("Сообщение отправлено",UNDO_TEXT);
 }
 static void app_activate(int id) {
-    if (id==APP_THEME || id==APP_DARK) { app_dark=!app_dark; app_log_add(app_dark?"Тема: тёмная":"Тема: светлая"); }
+    if(id>=APP_ACCESS_APPS && id<=APP_ACCESS_ADMIN) {
+        if(!ds_open_access_settings(id-APP_ACCESS_APPS)) app_show_snack("Доступно только на Android",UNDO_NONE);
+    }
+    else if (id==APP_THEME || id==APP_DARK) { app_dark=!app_dark; app_log_add(app_dark?"Тема: тёмная":"Тема: светлая"); }
     else if(id==APP_MENU) { app_dialog=1; app_dialog_kind=0; }
     else if(id==APP_MORE) app_show_snack("Дополнительные опции",UNDO_DISMISS);
     else if(id==APP_BANNER) { app_banner=0; app_log_add("Баннер скрыт"); app_show_snack("Баннер скрыт",UNDO_BANNER); }
@@ -121,18 +134,18 @@ static void app_activate(int id) {
     else if(id==APP_OUTLINED) { app_dialog=1; app_dialog_kind=1; }
     else if(id==APP_NOTIF) { app_notif=!app_notif; app_show_snack(app_notif?"Уведомления включены":"Уведомления выключены",UNDO_NONE); }
     else if(id==APP_AUTOSAVE) { app_autosave=!app_autosave; app_show_snack(app_autosave?"Автосохранение включено":"Автосохранение выключено",UNDO_NONE); }
-    else if(id==APP_FAB) { if(app_count<8) app_count++; app_log_add("Добавлен контакт"); app_show_snack("Контакт добавлен",UNDO_FAB); }
-    else if(id>=APP_NAV0 && id<=APP_NAV2) { app_nav=id-APP_NAV0; app_log_add("Навигация изменена"); }
+    else if(id==APP_FAB) { app_nav=1; app_scroll=0; }
+    else if(id>=APP_NAV0 && id<=APP_NAV2) { app_nav=id-APP_NAV0; app_scroll=0; app_log_add("Навигация изменена"); }
     else if(id==APP_SNACK_ACTION) { int undo=app_undo; app_undo=UNDO_NONE; if(undo==UNDO_DISMISS) { app_snack_time=0; return; } if(undo==UNDO_CHIP) app_category=app_previous_category; else if(undo==UNDO_BANNER) app_banner=1; else if(undo==UNDO_TEXT) snprintf(app_input,sizeof(app_input),"%s",app_old_input); else if(undo==UNDO_FAB && app_count>0) app_count--; app_log_add("Действие отменено"); app_show_snack("Действие отменено",UNDO_NONE); }
     else if(id==APP_DIALOG_CANCEL || id==APP_DIALOG_OK || id==APP_SCRIM) { app_dialog=0; app_show_snack(id==APP_DIALOG_OK?"Действие выполнено":"Отменено пользователем",UNDO_NONE); }
 }
 static void app_update(void) {
     float step=(float)clamp(dt,0,0.05);
     if(app_ripple_button) {
-        app_ripple_time=fminf(0.65f,app_ripple_time+step);
+        app_ripple_time=fminf(0.25f,app_ripple_time+step);
         if(app_ripple_release>=0) {
             app_ripple_release+=step;
-            if(app_ripple_time>=0.65f && app_ripple_release>=0.80f) app_ripple_button=0;
+            if(app_ripple_time>=0.25f && app_ripple_release>=0.40f) app_ripple_button=0;
         }
     }
     if(app_snack_time>0) app_snack_time=fmaxf(0,app_snack_time-step);
@@ -208,17 +221,18 @@ static void app_draw_ripple(AppBox b,float corner,float cx,float cy,float radius
 static void app_button(int id,const char *label,uint32_t bg,uint32_t fg,float radius) {
     AppBox b=app_box(id); if(app_is_content(id)) b.y-=app_scroll;
     AppBox draw=b;
+    if(id>=APP_NAV0 && id<=APP_NAV2) { draw.x+=8; draw.y+=16; draw.w-=16; draw.h=40; radius=20; }
     if(app_pressed==id && (id==APP_FILLED || id==APP_TONAL || id==APP_OUTLINED || id==APP_FAB)) {
         draw.x+=b.w*0.015f; draw.y+=b.h*0.015f; draw.w*=0.97f; draw.h*=0.97f;
     }
     if((bg>>24)!=0) app_rect(draw.x,draw.y,draw.w,draw.h,radius,bg);
     if(app_ripple_button==id) {
-        float p=fminf(1,app_ripple_time/0.65f);
+        float p=fminf(1,app_ripple_time/0.25f);
         float cx=app_ripple_x, cy=app_ripple_y-(app_is_content(id)?app_scroll:0);
         float dx=fmaxf(fabsf(cx-b.x),fabsf(cx-b.x-b.w));
         float dy=fmaxf(fabsf(cy-b.y),fabsf(cy-b.y-b.h));
         float radius_wave=sqrtf(dx*dx+dy*dy)*p;
-        float fade=app_ripple_release<0 ? 1 : fminf(1,fmaxf(0,(0.80f-app_ripple_release)/0.55f));
+        float fade=app_ripple_release<0 ? 1 : fminf(1,fmaxf(0,(0.40f-app_ripple_release)/0.28f));
         unsigned alpha=(unsigned)(72*fade);
         unsigned luminance=(((fg>>16)&255)*3+((fg>>8)&255)*6+(fg&255))/10;
         if(alpha && radius_wave>0)
@@ -244,7 +258,41 @@ static void app_switch(int id,const char *label,int checked) {
     app_rect(276,b.y+14,48,28,14,fill);
     app_circle(290+20*t,b.y+28,8+4*t,thumb);
 }
+static void app_draw_access(void) {
+    float h=app_height(), sc=app_scroll;
+    rect(0,0,(float)screen_w,(float)screen_h,app_surface());
+    rect(0,0,(float)screen_w,64*app_scale(),app_container());
+    app_text("Доступ приложений",16,20,0.58f,app_fg());
+    app_button(APP_THEME,"Тема",0,app_muted(),24);
+    app_clip(0,64,360,h-144);
+    app_text("Управление доступом",24,82-sc,0.62f,app_fg());
+    app_text("Настройки открываются в Android.",24,112-sc,0.42f,app_muted());
+    app_button(APP_ACCESS_APPS,"Выбрать приложение",app_primary(),app_onprimary(),24);
+    app_text("Выберите приложение в списке, затем",24,207-sc,0.40f,app_muted());
+    app_text("откройте его разрешения.",24,225-sc,0.40f,app_muted());
+    app_button(APP_ACCESS_SPECIAL,"Специальный доступ",app_tonal(),app_ontonal(),24);
+    app_text("Дополнительные доступы настраиваются",24,318-sc,0.40f,app_muted());
+    app_text("отдельно для каждого приложения.",24,336-sc,0.40f,app_muted());
+    app_button(APP_ACCESS_ADMIN,"Администраторы устройства",app_tonal(),app_ontonal(),24);
+    app_text("Android сам подтверждает доступ.",24,431-sc,0.40f,app_muted());
+    app_text("Выдать все права автоматически нельзя.",24,449-sc,0.40f,app_muted());
+    ds_gfx_scissor(0,0,0,0);
+    rect(0,(h-80)*app_scale(),(float)screen_w,80*app_scale(),app_container());
+    const char *nav[]={"Главная","Права","Профиль"};
+    for(int i=0;i<3;i++) {
+        float x=60+i*120;
+        if(i==app_nav) app_rect(x-52,h-64,104,40,20,app_tonal());
+        app_button(APP_NAV0+i,NULL,0,app_fg(),20);
+        app_center(nav[i],x,h-54,0.43f,i==app_nav?app_ontonal():app_muted());
+    }
+    if(app_snack_anim>0) {
+        float sy=(1-app_ease(app_snack_anim))*70;
+        app_rect(16,h-144+sy,328,50,4,app_gray(48));
+        app_text(app_snack,28,h-130+sy,0.42f,app_gray(245));
+    }
+}
 static void app_draw(void) {
+    if(app_nav==1) { app_draw_access(); return; }
     float h=app_height(), sc=app_scroll;
     rect(0,0,(float)screen_w,(float)screen_h,app_surface());
     app_clip(0,64,360,h-144);
@@ -295,9 +343,9 @@ static void app_draw(void) {
     app_text("My App",88,18,0.70f,app_fg());
     app_button(APP_THEME,"Тема",0,app_muted(),24);
     app_button(APP_MORE,"Ещё",0,app_muted(),24);
-    app_button(APP_FAB,"Добавить",app_hero(),app_onhero(),16);
+    app_button(APP_FAB,"Права",app_hero(),app_onhero(),16);
     rect(0,(h-80)*app_scale(),(float)screen_w,80*app_scale(),app_container());
-    const char *nav[]={"Главная","Поиск","Профиль"};
+    const char *nav[]={"Главная","Права","Профиль"};
     for(int i=0;i<3;i++) {
         float x=60+i*120;
         if(i==app_nav) app_rect(x-52,h-64,104,40,20,app_tonal());

@@ -1,5 +1,11 @@
 # Enjoer 0.1
 
+
+The **Права** tab opens Android's application, special access, and device
+administrator settings. Choose each app and approve permissions in Android.
+Enjoer cannot grant permissions or administrator status to other apps itself.
+Settings availability depends on the device.
+
 An offline Material-style demo implemented in C. Android draws the interface
 with Vulkan; PC uses a software renderer. It follows the supplied Material You
 example with light and dark themes, ripple feedback, scrolling, chips, buttons,

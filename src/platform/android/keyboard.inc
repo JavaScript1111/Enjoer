@@ -140,6 +140,9 @@ static int kb_call_void_method(const char *name) {
 }
 
 void ds_set_activity(void *act) { kb_activity = (ANativeActivity *)act; }
+int ds_open_access_settings(int kind) {
+    return kb_call_void_method(kind == 0 ? "openAppSettings" : kind == 1 ? "openSpecialAccessSettings" : "openAdminSettings");
+}
 
 /* Wall clock for the New Year countdown: the Java bridge hands over the device
  * time in milliseconds, in seconds here. A missing bridge returns 0 and the

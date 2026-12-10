@@ -73,6 +73,7 @@ const char *str_sub(const char *s, double start, double len);
 const char *str_trim(const char *s);
 const char *str_upper(const char *s);
 void ds_set_activity(void *activity);
+int ds_open_access_settings(int kind);
 /* Local wall clock in seconds since 1970, for the New Year countdown badge.
  * 0 means the platform cannot read a clock. */
 long ds_wall_clock(void);
