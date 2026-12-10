@@ -68,11 +68,14 @@ public final class GameActivity extends NativeActivity {
     }
 
     private void openSystemSettings(String action) {
-        runOnUiThread(() -> {
-            try {
-                startActivity(new Intent(action));
-            } catch (RuntimeException e) {
-                Toast.makeText(this, "Этот раздел настроек недоступен", Toast.LENGTH_LONG).show();
+        runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    startActivity(new Intent(action));
+                } catch (RuntimeException e) {
+                    Toast.makeText(GameActivity.this, "Этот раздел настроек недоступен", Toast.LENGTH_LONG).show();
+                }
             }
         });
     }
