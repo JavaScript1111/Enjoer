@@ -146,15 +146,15 @@ def compile_windows(extra: list[str]) -> tuple[Path, list[str]]:
 
 
 def smoke(binary: Path) -> None:
-    """Check the plague game: portrait map, disease screen, time controls, animation."""
+    """Check the plague game: landscape map, disease screen, time controls, animation."""
     data = BUILD / "smoke_data"
     shots = BUILD / "smoke"
     for directory in (data, shots):
         shutil.rmtree(directory, ignore_errors=True)
         directory.mkdir(parents=True, exist_ok=True)
-    # Portrait 1080x1920. Game starts running immediately after app_reset().
+    # Landscape 1920x1080. Game starts running immediately after app_reset().
     frames = {n: shots / f"plague-{n}.bmp" for n in (2, 200, 600, 1200, 2000)}
-    command = [str(binary), "--headless", "--size", "1080x1920", "--assets", str(BUILD / "assets"),
+    command = [str(binary), "--headless", "--size", "1920x1080", "--assets", str(BUILD / "assets"),
                "--data", str(data), "--frames", "2002"]
     for frame, path in frames.items():
         command += ["--report", str(frame), "--dump", f"{frame}:{path}"]
@@ -168,32 +168,32 @@ def smoke(binary: Path) -> None:
     # Frames must diverge over time (day advances, infection spreads).
     if any(frames[a].read_bytes() == frames[b].read_bytes() for a,b in ((2,200),(200,600),(600,1200),(1200,2000))):
         fail("Plague game animation did not change the frame")
-    # Switch to disease screen (bottom-left button: x=120, y=1845).
-    disease_cmd = [str(binary), "--headless", "--size", "1080x1920", "--assets", str(BUILD / "assets"),
-                   "--data", str(data), "--frames", "120",
-                   "--touch", "4:120:1845:0:1", "--touch", "5:120:1845:1:1"]
-    disease_shots = {n: shots / f"disease-{n}.bmp" for n in (2, 60, 118)}
+    # Switch to disease screen (bottom-left button: x=150, y=960).
+    disease_cmd = [str(binary), "--headless", "--size", "1920x1080", "--assets", str(BUILD / "assets"),
+                   "--data", str(data), "--frames", "60",
+                   "--touch", "4:150:960:0:1", "--touch", "5:150:960:1:1"]
+    disease_shots = {n: shots / f"disease-{n}.bmp" for n in (2, 30, 58)}
     for frame, path in disease_shots.items():
         disease_cmd += ["--dump", f"{frame}:{path}"]
     disease_result = subprocess.run(disease_cmd, cwd=ROOT, capture_output=True, text=True)
     if disease_result.returncode or not all(p.is_file() for p in disease_shots.values()):
         fail("Disease screen frame capture failed")
-    if disease_shots[2].read_bytes() == disease_shots[60].read_bytes():
+    if disease_shots[2].read_bytes() == disease_shots[30].read_bytes():
         fail("Disease screen did not change from map")
-    # Back to map (bottom-left back button: x=110, y=1830).
-    back_cmd = [str(binary), "--headless", "--size", "1080x1920", "--assets", str(BUILD / "assets"),
-                "--data", str(data), "--frames", "120",
-                "--touch", "4:120:1845:0:1", "--touch", "5:120:1845:1:1",
-                "--touch", "20:110:1830:0:1", "--touch", "21:110:1830:1:1"]
-    back_shots = {n: shots / f"back-{n}.bmp" for n in (2, 60, 118)}
+    # Back to map (back button: x=140, y=1030).
+    back_cmd = [str(binary), "--headless", "--size", "1920x1080", "--assets", str(BUILD / "assets"),
+                "--data", str(data), "--frames", "200",
+                "--touch", "4:150:960:0:1", "--touch", "5:150:960:1:1",
+                "--touch", "20:140:1030:0:1", "--touch", "21:140:1030:1:1"]
+    back_shots = {n: shots / f"back-{n}.bmp" for n in (2, 80, 198)}
     for frame, path in back_shots.items():
         back_cmd += ["--dump", f"{frame}:{path}"]
     back_result = subprocess.run(back_cmd, cwd=ROOT, capture_output=True, text=True)
     if back_result.returncode or not all(p.is_file() for p in back_shots.values()):
         fail("Back-to-map frame capture failed")
-    if back_shots[60].read_bytes() == back_shots[118].read_bytes():
+    if back_shots[80].read_bytes() == back_shots[198].read_bytes():
         fail("Map did not animate after returning from disease screen")
-    log("Plague game (map, disease screen, animation): OK")
+    log("Plague game (landscape map, disease screen, animation): OK")
     log(f"frame: {frames[2].relative_to(ROOT)}")
 
 
