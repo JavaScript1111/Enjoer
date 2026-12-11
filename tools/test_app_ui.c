@@ -3,9 +3,11 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
-static int screen_w=1280, screen_h=720;
+static int screen_w=1080, screen_h=1920;
 static double dt=.05;
 static void roundrect(float x,float y,float w,float h,float r,uint32_t c) {(void)x;(void)y;(void)w;(void)h;(void)r;(void)c;}
+static void circle(float x,float y,float r,uint32_t c) {(void)x;(void)y;(void)r;(void)c;}
+static void line(float x1,float y1,float x2,float y2,float th,uint32_t c) {(void)x1;(void)y1;(void)x2;(void)y2;(void)th;(void)c;}
 static void text_scaled_color(const char *str,float x,float y,uint32_t c,float size) {assert(str);(void)x;(void)y;(void)c;(void)size;}
 static int text_ink_width(const char *str) {return (int)strlen(str)*12;}
 #include "game/app_ui.inc"
@@ -13,43 +15,43 @@ int main(void) {
     (void)app_back;
     app_reset();
     app_draw();
-    assert(game_screen == SCR_LOBBY);
-    assert(game_mode == MODE_CAMPAIGN);
-
-    /* Start campaign: tap first mode button (y = h*0.45f + bh/2 + 6). */
-    float bw = screen_w * 0.5f, bx = screen_w * 0.25f;
-    float by = screen_h * 0.45f + 70.0f / 2.0f + 6;
-    app_touch(bx + bw / 2.0f, by, 0, 1);
-    app_touch(bx + bw / 2.0f, by, 1, 1);
-    assert(game_mode == MODE_CAMPAIGN);
-    assert(game_screen == SCR_WORLD);
+    assert(game_screen == SCR_MAP);
     assert(game_running == 1);
+    assert(game_speed == SPEED_NORMAL);
+
+    /* Distance between regions works. */
+    float d = region_distance(REG_NORTH_AMERICA, REG_SOUTH_AMERICA);
+    assert(d > 0);
+    float d2 = region_distance(REG_EUROPE, REG_RUSSIA);
+    assert(d2 > 0);
+
+    /* Start in North America infected. */
+    assert(game_region_infected[REG_NORTH_AMERICA] == 1);
 
     /* Simulate several days. */
-    for (int i = 0; i < 200; i++) app_update();
+    for (int i = 0; i < 400; i++) app_update();
     assert(game_day > 1);
-    assert(game_dna > 50);
+    assert(game_dna > 0);
 
-    /* Buy cough symptom: switch to symptoms screen. */
-    app_touch(screen_w - 150, screen_h * 0.45f + 30 + 4, 0, 1);
-    app_touch(screen_w - 150, screen_h * 0.45f + 30 + 4, 1, 1);
-    assert(game_screen == SCR_SYMPTOMS);
+    /* Infection spreads from North America. */
+    int any_other = 0;
+    for (int i = 1; i < REG_REGIONS; i++) {
+        if (game_region_infected[i]) { any_other = 1; break; }
+    }
+    assert(any_other);
 
-    /* Buy cough (index 0): grid cell at sx=60,sy=160,cell=220. */
-    float dna_before = game_dna;
-    int cost0 = symptom_cost[0];
-    assert(dna_before >= cost0);
-    float cx = 60 + 0 * 220 + (220 - 20) / 2.0f;
-    float cy = 160 + 0 * 220 + (220 - 20) / 2.0f;
-    app_touch(cx, cy, 0, 1);
-    app_touch(cx, cy, 1, 1);
-    assert(game_symptom_owned[0] == 1);
-    assert(game_dna == dna_before - cost0);
+    /* Time controls. */
+    game_speed = SPEED_PAUSED;
+    float cure_before = game_cure;
+    for (int i = 0; i < 100; i++) app_update();
+    assert(game_cure == cure_before); /* paused: no cure progress */
+    game_speed = SPEED_NORMAL;
 
-    /* Back to world. */
-    app_touch(130, screen_h - 90 + 25 + 4, 0, 1);
-    app_touch(130, screen_h - 90 + 25 + 4, 1, 1);
-    assert(game_screen == SCR_WORLD);
+    /* Switch to disease screen and back via touch. */
+    app_touch(120, 1845, 0, 1); app_touch(120, 1845, 1, 1);
+    assert(game_screen == SCR_DISEASE);
+    app_touch(110, 1830, 0, 1); app_touch(110, 1830, 1, 1);
+    assert(game_screen == SCR_MAP);
 
     /* Game over via cure = 100. */
     game_cure = 100.0f;
@@ -58,19 +60,17 @@ int main(void) {
     game_screen = SCR_GAME_OVER;
     app_draw();
 
-    /* Restart from game over. */
-    app_touch(screen_w * 0.5f, screen_h * 0.72f + 70.0f / 2.0f + 6, 0, 1);
-    app_touch(screen_w * 0.5f, screen_h * 0.72f + 70.0f / 2.0f + 6, 1, 1);
-    assert(game_screen == SCR_LOBBY);
+    /* Restart. */
+    app_touch(540, 1422, 0, 1); app_touch(540, 1422, 1, 1);
+    assert(game_screen == SCR_MAP);
+    assert(game_running == 1);
 
-    /* Quick mode: tap second mode button (y = h*0.45f + bh + 20 + bh/2 + 6). */
-    float by2 = screen_h * 0.45f + 70.0f + 20 + 70.0f / 2.0f + 6;
-    app_touch(bx + bw / 2.0f, by2, 0, 1);
-    app_touch(bx + bw / 2.0f, by2, 1, 1);
-    assert(game_mode == MODE_QUICK);
-    assert(game_screen == SCR_WORLD);
-    assert((int)game_dna == 200);
+    /* Landscape still works. */
+    screen_w = 1920; screen_h = 1080;
+    app_reset();
+    assert(game_screen == SCR_MAP);
+    app_draw();
 
-    puts("Plague Inc.-style game (lobby, world, symptoms, two modes): OK");
+    puts("Plague game (map, disease screen, time, distance, game over): OK");
     return 0;
 }

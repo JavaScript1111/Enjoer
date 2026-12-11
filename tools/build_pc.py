@@ -146,17 +146,16 @@ def compile_windows(extra: list[str]) -> tuple[Path, list[str]]:
 
 
 def smoke(binary: Path) -> None:
-    """Check the plague game: lobby animation, world map, symptom screen, mode switch."""
+    """Check the plague game: portrait map, disease screen, time controls, animation."""
     data = BUILD / "smoke_data"
     shots = BUILD / "smoke"
     for directory in (data, shots):
         shutil.rmtree(directory, ignore_errors=True)
         directory.mkdir(parents=True, exist_ok=True)
-    # Landscape 1280x720. Start game on frame 4 via campaign button (x=640, y=365).
-    frames = {n: shots / f"plague-{n}.bmp" for n in (2, 40, 100, 180, 260)}
-    command = [str(binary), "--headless", "--size", "1280x720", "--assets", str(BUILD / "assets"),
-               "--data", str(data), "--frames", "262",
-               "--touch", "4:640:365:0:1", "--touch", "5:640:365:1:1"]
+    # Portrait 1080x1920. Game starts running immediately after app_reset().
+    frames = {n: shots / f"plague-{n}.bmp" for n in (2, 200, 600, 1200, 2000)}
+    command = [str(binary), "--headless", "--size", "1080x1920", "--assets", str(BUILD / "assets"),
+               "--data", str(data), "--frames", "2002"]
     for frame, path in frames.items():
         command += ["--report", str(frame), "--dump", f"{frame}:{path}"]
     result = subprocess.run(command, cwd=ROOT, capture_output=True, text=True)
@@ -166,37 +165,35 @@ def smoke(binary: Path) -> None:
         line = next((line for line in result.stdout.splitlines() if line.startswith(f"frame {frame}:")), "")
         if "error=0" not in line or not frames[frame].is_file():
             fail(f"Plague frame failed: {line!r}")
-    # Lobby (frame 2) differs from in-game (frame 40), and in-game frames diverge over time.
-    if frames[2].read_bytes() == frames[40].read_bytes():
-        fail("Game did not start after lobby tap")
-    if any(frames[a].read_bytes() == frames[b].read_bytes() for a,b in ((40,100),(100,180),(180,260))):
+    # Frames must diverge over time (day advances, infection spreads).
+    if any(frames[a].read_bytes() == frames[b].read_bytes() for a,b in ((2,200),(200,600),(600,1200),(1200,2000))):
         fail("Plague game animation did not change the frame")
-    # Lobby -> world via campaign button.
-    world_cmd = [str(binary), "--headless", "--size", "1280x720", "--assets", str(BUILD / "assets"),
-                 "--data", str(data), "--frames", "60",
-                 "--touch", "4:640:365:0:1", "--touch", "5:640:365:1:1"]
-    world_shots = {n: shots / f"world-{n}.bmp" for n in (2, 25, 58)}
-    for frame, path in world_shots.items():
-        world_cmd += ["--dump", f"{frame}:{path}"]
-    world_result = subprocess.run(world_cmd, cwd=ROOT, capture_output=True, text=True)
-    if world_result.returncode or not all(p.is_file() for p in world_shots.values()):
-        fail("World map frame capture failed")
-    if world_shots[2].read_bytes() == world_shots[25].read_bytes():
-        fail("World map did not animate")
-    # World -> symptoms via side button (x=1170, y=374 approx).
-    sym_cmd = [str(binary), "--headless", "--size", "1280x720", "--assets", str(BUILD / "assets"),
-               "--data", str(data), "--frames", "60",
-               "--touch", "4:640:365:0:1", "--touch", "5:640:365:1:1",
-               "--touch", "15:1170:374:0:1", "--touch", "16:1170:374:1:1"]
-    sym_shots = {n: shots / f"symptom-{n}.bmp" for n in (2, 25, 58)}
-    for frame, path in sym_shots.items():
-        sym_cmd += ["--dump", f"{frame}:{path}"]
-    sym_result = subprocess.run(sym_cmd, cwd=ROOT, capture_output=True, text=True)
-    if sym_result.returncode or not all(p.is_file() for p in sym_shots.values()):
-        fail("Symptoms frame capture failed")
-    if sym_shots[2].read_bytes() == sym_shots[25].read_bytes():
-        fail("Symptoms screen did not change from world")
-    log("Plague game (lobby, world map, symptoms, animation): OK")
+    # Switch to disease screen (bottom-left button: x=120, y=1845).
+    disease_cmd = [str(binary), "--headless", "--size", "1080x1920", "--assets", str(BUILD / "assets"),
+                   "--data", str(data), "--frames", "120",
+                   "--touch", "4:120:1845:0:1", "--touch", "5:120:1845:1:1"]
+    disease_shots = {n: shots / f"disease-{n}.bmp" for n in (2, 60, 118)}
+    for frame, path in disease_shots.items():
+        disease_cmd += ["--dump", f"{frame}:{path}"]
+    disease_result = subprocess.run(disease_cmd, cwd=ROOT, capture_output=True, text=True)
+    if disease_result.returncode or not all(p.is_file() for p in disease_shots.values()):
+        fail("Disease screen frame capture failed")
+    if disease_shots[2].read_bytes() == disease_shots[60].read_bytes():
+        fail("Disease screen did not change from map")
+    # Back to map (bottom-left back button: x=110, y=1830).
+    back_cmd = [str(binary), "--headless", "--size", "1080x1920", "--assets", str(BUILD / "assets"),
+                "--data", str(data), "--frames", "120",
+                "--touch", "4:120:1845:0:1", "--touch", "5:120:1845:1:1",
+                "--touch", "20:110:1830:0:1", "--touch", "21:110:1830:1:1"]
+    back_shots = {n: shots / f"back-{n}.bmp" for n in (2, 60, 118)}
+    for frame, path in back_shots.items():
+        back_cmd += ["--dump", f"{frame}:{path}"]
+    back_result = subprocess.run(back_cmd, cwd=ROOT, capture_output=True, text=True)
+    if back_result.returncode or not all(p.is_file() for p in back_shots.values()):
+        fail("Back-to-map frame capture failed")
+    if back_shots[60].read_bytes() == back_shots[118].read_bytes():
+        fail("Map did not animate after returning from disease screen")
+    log("Plague game (map, disease screen, animation): OK")
     log(f"frame: {frames[2].relative_to(ROOT)}")
 
 
