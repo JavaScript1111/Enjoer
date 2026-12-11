@@ -146,41 +146,57 @@ def compile_windows(extra: list[str]) -> tuple[Path, list[str]]:
 
 
 def smoke(binary: Path) -> None:
-    """Check the two-tab interface: ping animation, speed chart, tab switch."""
+    """Check the plague game: lobby animation, world map, symptom screen, mode switch."""
     data = BUILD / "smoke_data"
     shots = BUILD / "smoke"
     for directory in (data, shots):
         shutil.rmtree(directory, ignore_errors=True)
         directory.mkdir(parents=True, exist_ok=True)
-    frames = {n: shots / f"ui-{n}.bmp" for n in (2, 10, 20, 30, 40)}
-    command = [str(binary), "--headless", "--size", "360x800", "--assets", str(BUILD / "assets"),
-               "--data", str(data), "--frames", "42"]
+    # Landscape 1280x720. Start game on frame 4 via campaign button (x=640, y=365).
+    frames = {n: shots / f"plague-{n}.bmp" for n in (2, 40, 100, 180, 260)}
+    command = [str(binary), "--headless", "--size", "1280x720", "--assets", str(BUILD / "assets"),
+               "--data", str(data), "--frames", "262",
+               "--touch", "4:640:365:0:1", "--touch", "5:640:365:1:1"]
     for frame, path in frames.items():
         command += ["--report", str(frame), "--dump", f"{frame}:{path}"]
     result = subprocess.run(command, cwd=ROOT, capture_output=True, text=True)
     if result.returncode:
-        fail(f"Two-tab UI smoke test failed: {result.stderr[-1000:]}")
+        fail(f"Plague game smoke test failed: {result.stderr[-1000:]}")
     for frame in frames:
         line = next((line for line in result.stdout.splitlines() if line.startswith(f"frame {frame}:")), "")
         if "error=0" not in line or not frames[frame].is_file():
-            fail(f"UI frame failed: {line!r}")
-    # Animated values (ping and speed) must change the frame over time.
-    if any(frames[a].read_bytes() == frames[b].read_bytes() for a,b in ((2,10),(20,30),(30,40))):
-        fail("Animated ping or speed did not change the frame")
-    # Switching tabs must visibly change the screen.
-    tab_cmd = [str(binary), "--headless", "--size", "360x800", "--assets", str(BUILD / "assets"),
-               "--data", str(data), "--frames", "20",
-               "--touch", "4:90:770:0:1", "--touch", "5:90:770:1:1",
-               "--touch", "8:270:770:0:1", "--touch", "9:270:770:1:1"]
-    tab_shots = {n: shots / f"tab-{n}.bmp" for n in (2, 10, 19)}
-    for frame, path in tab_shots.items():
-        tab_cmd += ["--dump", f"{frame}:{path}"]
-    tab_result = subprocess.run(tab_cmd, cwd=ROOT, capture_output=True, text=True)
-    if tab_result.returncode or not all(p.is_file() for p in tab_shots.values()):
-        fail("Tab switch frame capture failed")
-    if tab_shots[2].read_bytes() == tab_shots[10].read_bytes():
-        fail("Tab switch did not change the screen")
-    log("Two-tab UI (ping, speed chart, tab switch): OK")
+            fail(f"Plague frame failed: {line!r}")
+    # Lobby (frame 2) differs from in-game (frame 40), and in-game frames diverge over time.
+    if frames[2].read_bytes() == frames[40].read_bytes():
+        fail("Game did not start after lobby tap")
+    if any(frames[a].read_bytes() == frames[b].read_bytes() for a,b in ((40,100),(100,180),(180,260))):
+        fail("Plague game animation did not change the frame")
+    # Lobby -> world via campaign button.
+    world_cmd = [str(binary), "--headless", "--size", "1280x720", "--assets", str(BUILD / "assets"),
+                 "--data", str(data), "--frames", "60",
+                 "--touch", "4:640:365:0:1", "--touch", "5:640:365:1:1"]
+    world_shots = {n: shots / f"world-{n}.bmp" for n in (2, 25, 58)}
+    for frame, path in world_shots.items():
+        world_cmd += ["--dump", f"{frame}:{path}"]
+    world_result = subprocess.run(world_cmd, cwd=ROOT, capture_output=True, text=True)
+    if world_result.returncode or not all(p.is_file() for p in world_shots.values()):
+        fail("World map frame capture failed")
+    if world_shots[2].read_bytes() == world_shots[25].read_bytes():
+        fail("World map did not animate")
+    # World -> symptoms via side button (x=1170, y=374 approx).
+    sym_cmd = [str(binary), "--headless", "--size", "1280x720", "--assets", str(BUILD / "assets"),
+               "--data", str(data), "--frames", "60",
+               "--touch", "4:640:365:0:1", "--touch", "5:640:365:1:1",
+               "--touch", "15:1170:374:0:1", "--touch", "16:1170:374:1:1"]
+    sym_shots = {n: shots / f"symptom-{n}.bmp" for n in (2, 25, 58)}
+    for frame, path in sym_shots.items():
+        sym_cmd += ["--dump", f"{frame}:{path}"]
+    sym_result = subprocess.run(sym_cmd, cwd=ROOT, capture_output=True, text=True)
+    if sym_result.returncode or not all(p.is_file() for p in sym_shots.values()):
+        fail("Symptoms frame capture failed")
+    if sym_shots[2].read_bytes() == sym_shots[25].read_bytes():
+        fail("Symptoms screen did not change from world")
+    log("Plague game (lobby, world map, symptoms, animation): OK")
     log(f"frame: {frames[2].relative_to(ROOT)}")
 
 
