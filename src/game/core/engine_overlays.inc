@@ -76,6 +76,9 @@ static const char *achievement_toast_text(void) {
     if (ach_toast_bit == ACH_EAX229) {
         return tr_achievement_eax229();
     }
+    if (ach_toast_bit == ACH_TRUE_PUPPET) {
+        return tr_achievement_true_puppet();
+    }
     /* Achievement "Подарок буКа" removed from standard gameplay; restricted to Battle Pass only */
     /* if (ach_toast_bit == ACH_BUK_GIFT) { */
     /*     return tr_achievement_buk(); */

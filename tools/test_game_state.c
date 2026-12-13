@@ -894,9 +894,6 @@ void circle(float x, float y, float r, uint32_t color) {
 }
 /* The gradient buttons live in C++ (src/game/cpp/ui_fx.cpp); the state test
  * never draws them, so a stub keeps the host link self-contained. */
-void ds_gfx_glass(float x, float y, float w, float h, float rad, uint32_t tint) {
-    (void)x; (void)y; (void)w; (void)h; (void)rad; (void)tint;
-}
 void cb_button_gradient(float x, float y, float w, float h, float rad, uint32_t color) {
     (void)rad;
     if (stub_gradient_n < STUB_GRADIENT_MAX) {
@@ -1126,13 +1123,6 @@ static double stub_graphics_mode_saved;
 static int stub_graphics_quality = -1;
 double net_load_graphics_mode(void) { return stub_graphics_mode_load; }
 void net_save_graphics_mode(double mode) { stub_graphics_mode_saved = mode; }
-static double stub_glass_mode_load;
-static double stub_glass_mode_saved = -1;
-static int stub_glass_rendering = -1;
-double net_load_glass_mode(void) { return stub_glass_mode_load; }
-void net_save_glass_mode(double on) { stub_glass_mode_saved = on; }
-void ds_graphics_set_liquid_glass(int enabled) { stub_glass_rendering = enabled ? 1 : 0; }
-int ds_graphics_liquid_glass(void) { return stub_glass_rendering; }
 void ds_graphics_set_quality_mode(int mode) { stub_graphics_quality = mode; }
 int ds_graphics_quality_mode(void) { return stub_graphics_quality; }
 static int stub_recording_supported = 1;
@@ -3926,12 +3916,16 @@ static void test_battle_events(void) {
 
         /* Event 3: Santa shows up at once, no plates charge. */
     event_mode = 3;
+    achievement_mask = 0;
+    codecracker_skin = SKIN_NORMAL;
     plates_event_reset();
     plates_prev_mode = 0;
     plates_phase = 0;
     dt = 0.05;
     tick_plates_event();
     assert(plates_phase == 3);
+    assert(has_achievement(ACH_TRUE_PUPPET) == 1);
+    assert(skin_unlocked_for(CLASS_CODECRACKER, SKIN_PUPPET) == 1);
     assert(plates_thrown == 0);
     for (int i = 0; i < 40; i++) tick_plates_event();
     assert(plates_thrown > 0);
@@ -4248,10 +4242,13 @@ static void test_eax229_and_rooms(void) {
     game_reset();
     screen_w = 1280;
     screen_h = 720;
-    assert(achievement_count() == 5);
+    assert(achievement_count() == 6);
     assert(achievement_bit(4) == ACH_EAX229);
+    assert(achievement_bit(5) == ACH_TRUE_PUPPET);
     assert(strcmp(tr_achievement_eax229(), "mov eax, 0x229") == 0);
     assert(strcmp(tr_achievement_eax229_desc(), "???") == 0);
+    assert(strcmp(tr_achievement_true_puppet(), "opravdová marioneta") == 0);
+    assert(strstr(tr_achievement_true_puppet_desc(), "Ded Moroz") != NULL);
     language = 1;
     assert(strcmp(tr_class_ebuc(), "буК") == 0);
     assert(strcmp(tr_achievement_buk(), "Подарок буКа") == 0);
@@ -4496,7 +4493,7 @@ static void test_eax229_and_rooms(void) {
         adm_reset_log();
         draw_achievements();
         assert(adm_has_text("mov eax, 0x229") == 0);
-        assert(adm_has_text("Подарок буКа") == 1);
+        assert(adm_has_text("opravdová marioneta") == 1);
         logic_touch(ach_x() + 80, ach_view_top() + 260, 0, 91);
         logic_touch(ach_x() + 80, ach_view_top() + 120, 2, 91);
         logic_touch(ach_x() + 80, ach_view_top() + 120, 1, 91);
@@ -4554,7 +4551,7 @@ static void test_eax229_and_rooms(void) {
         adm_reset_log();
         draw_achievements();
         assert(stub_scissor_calls >= 2 && stub_scissor_active == 0);
-        assert(adm_has_text("Подарок буКа") == 1);
+        assert(adm_has_text("opravdová marioneta") == 1);
         screen_w = saved_w;
         screen_h = saved_h;
     }
@@ -7770,7 +7767,6 @@ int main(void) {
     /* English is the fresh-install language; Settings can cycle to Russian. */
     assert(language == 0);
     assert(graphics_mode == 1); /* Fresh settings begin with MSAA. */
-    assert(liquid_glass == 0);  /* Real backdrop blur is an opt-in preference. */
     assert(strcmp(tr_play(), "Play") == 0);
     language = 1;
     assert(strcmp(tr_play(), "Играть") == 0);
@@ -8496,7 +8492,7 @@ int main(void) {
         finish_game(1);
         assert(has_achievement(ACH_LAST_HP) == 0);
 
-        assert(achievement_count() == 5);
+        assert(achievement_count() == 6);
         assert(achievement_bit(3) == ACH_LAST_HP);
         assert(achievement_bit(4) == ACH_EAX229);
         finished = 0;
@@ -10097,24 +10093,6 @@ int main(void) {
         assert(adm_has_text("MSAA") == 0 && adm_has_text("Pixelation") == 0 &&
                adm_has_text("SMAA") == 0);
 
-        /* Liquid glass is a persistent seventh Settings row. Toggling it
-         * immediately changes the global renderer and saves the local mode. */
-        liquid_glass = 0;
-        stub_glass_mode_saved = -1;
-        stub_glass_rendering = 0;
-        adm_reset_log();
-        draw_settings();
-        assert(SETTINGS_ROWS == 7 && adm_has_text("Liquid glass: OFF") == 1);
-        logic_touch(menu_x() + menu_btn_w() / 2,
-                    settings_row_y(5) + settings_btn_h() / 2, 0, 25);
-        assert(liquid_glass == 0);
-        logic_touch(menu_x() + menu_btn_w() / 2,
-                    settings_row_y(5) + settings_btn_h() / 2, 1, 25);
-        assert(liquid_glass == 1 && stub_glass_rendering == 1 && stub_glass_mode_saved == 1);
-        adm_reset_log();
-        draw_settings();
-        assert(adm_has_text("Liquid glass: ON") == 1);
-
         /* Music +/- responds immediately on touch-down and saves one 10% step;
          * lifting the finger must not apply a duplicate step. */
         music_volume = 50;
@@ -10155,9 +10133,9 @@ int main(void) {
         draw_settings();
         assert(adm_has_text("Record video") == 1 && adm_has_text("UST") == 0);
         logic_touch(menu_x() + menu_btn_w() / 2,
-                    settings_row_y(6) + settings_btn_h() / 2, 0, 28);
+                    settings_row_y(5) + settings_btn_h() / 2, 0, 28);
         logic_touch(menu_x() + menu_btn_w() / 2,
-                    settings_row_y(6) + settings_btn_h() / 2, 1, 28);
+                    settings_row_y(5) + settings_btn_h() / 2, 1, 28);
         assert(recording_phase == RECORDING_PICKER);
         adm_reset_log();
         draw_recording_overlay();
@@ -11592,7 +11570,20 @@ int main(void) {
     language = 1;
     assert(strcmp(skin_name_for(CLASS_ORDINARY, SKIN_GARLAND), "Гирлянда") == 0);
     assert(skin_count_for(CLASS_AZUM) == 2 && skin_count_for(CLASS_ASTRA) == 3 &&
-           skin_count_for(CLASS_EBUC) == 2);
+           skin_count_for(CLASS_EBUC) == 2 && skin_count_for(CLASS_CODECRACKER) == 2);
+    achievement_mask = ACH_TRUE_PUPPET;
+    codecracker_skin = SKIN_NORMAL;
+    player_class = CLASS_CODECRACKER;
+    assert(class_has_skins(CLASS_CODECRACKER) == 1);
+    assert(strcmp(skin_name_for(CLASS_CODECRACKER, SKIN_PUPPET), "Loutka") == 0);
+    assert(skin_unlocked_for(CLASS_CODECRACKER, SKIN_PUPPET) == 1);
+    pick_skin(1);
+    assert(current_skin() == SKIN_PUPPET && ((int)skin_flags() & 2048) == 2048);
+    /* Loutka is intentionally visual-only metadata for now: CodeCracker keeps
+     * the same mimic resolver rather than replacing any sprite. */
+    assert(class_look(CLASS_CODECRACKER, SKIN_PUPPET) == class_look(CLASS_CODECRACKER, SKIN_NORMAL));
+    player_class = CLASS_ORDINARY;
+    codecracker_skin = SKIN_NORMAL;
     assert(skin_at_index(CLASS_ASTRA, 2) == SKIN_ASTRA_ARCTIC);
     {
         char saved_nick[sizeof(stub_login_nick)];

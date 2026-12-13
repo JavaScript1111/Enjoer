@@ -216,7 +216,7 @@ static Progress pg = {.lock = DS_MUTEX_INIT};
 #define BP_MAX 12
 #define SKIN_MAX 3
 
-#define SKIN_FLAGS_MAX 2047
+#define SKIN_FLAGS_MAX 4095
 
 static int skin_of_class_flags(int flags, int cls) {
     if (cls == 1) return ((flags >> 10) & 1) ? 3 : (((flags >> 8) & 1) ? 2 : (flags & 1));
@@ -224,7 +224,8 @@ static int skin_of_class_flags(int flags, int cls) {
     if (cls == 4) return (flags >> 2) & 1;
     if (cls == 2) return (flags >> 6) & 1;
     if (cls == 0) return ((flags >> 9) & 1) ? 2 : ((flags >> 5) & 1);
-    if (cls == 6 || cls == 7) return 0;
+    if (cls == 6) return (flags >> 11) & 1;
+    if (cls == 7) return 0;
     return flags & 1;
 }
 #define SKIN_OF_CLASS(flags, cls) skin_of_class_flags((flags), (cls))

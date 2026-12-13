@@ -7,7 +7,7 @@ static double ach_drag_y;
 static ScrollTrack ach_track;
 
 static double achievement_count(void) {
-    return 5;
+    return 6;
 }
 
 static double achievement_bit(double i) {
@@ -25,6 +25,9 @@ static double achievement_bit(double i) {
     }
     if (i == 4) {
         return ACH_EAX229;
+    }
+    if (i == 5) {
+        return ACH_TRUE_PUPPET;
     }
     /* Achievement "Подарок буКа" removed from standard gameplay; restricted to Battle Pass only */
     /* if (i == 5) { */
@@ -49,6 +52,9 @@ static const char *achievement_title(double i) {
     if (i == 4) {
         return tr_achievement_eax229();
     }
+    if (i == 5) {
+        return tr_achievement_true_puppet();
+    }
     /* Achievement "Подарок буКа" removed from standard gameplay; restricted to Battle Pass only */
     /* if (i == 5) { */
     /*     return tr_achievement_buk(); */
@@ -71,6 +77,9 @@ static const char *achievement_desc(double i) {
     }
     if (i == 4) {
         return tr_achievement_eax229_desc();
+    }
+    if (i == 5) {
+        return tr_achievement_true_puppet_desc();
     }
     /* Achievement "Подарок буКа" removed from standard gameplay; restricted to Battle Pass only */
     /* if (i == 5) { */
@@ -258,7 +267,7 @@ static double ach_draw_x(void) { return ui_button_draw_x(ach_x(), ach_top()); }
  * while still matching the same rounded, vertical light-to-dark finish. */
 static void draw_achievement_card_panel(double x, double y, double locked) {
     uint32_t face = locked == 1 ? (uint32_t)locked_bg() : (uint32_t)ui_purple;
-    button_face(x, y, ach_w(), ach_card_h, face);
+    cb_button_gradient(x, y, ach_w(), ach_card_h, btn_radius, face);
 }
 
 static void draw_achievement_card_at(double i, double y) {

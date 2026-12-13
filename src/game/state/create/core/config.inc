@@ -16,8 +16,6 @@ ST_BOSS_LEVELS = 18;
 ST_BOSS = 19;
 /* MSAA is the default graphics mode; the single Settings button cycles modes. */
 graphics_mode = 1;
-/* Liquid glass is opt-in because it performs a real backdrop copy and blur. */
-liquid_glass = 0;
 game_state = 0;
 /* English is the fresh-install language; Settings cycles to Russian. */
 language = 0;
@@ -83,6 +81,7 @@ ACH_LEGENDS = 16;
 ACH_LAST_HP = 32;
 ACH_EAX229 = 64;
 ACH_BUK_GIFT = 128;
+ACH_TRUE_PUPPET = 256;
 ACH_LEGENDS_NEED = 7;
 azum_revive_count = 0;
 ach_toast_bit = 0;
@@ -167,8 +166,11 @@ SKIN_ZOMBIE = 1;
 SKIN_ASTRA_ARCTIC = 2;
 SKIN_GARLAND = 2;
 SKIN_MEME = 3;
+/* Loutka is a reward placeholder and deliberately reuses CodeCracker visuals. */
+SKIN_PUPPET = 1;
 /* Azum has Normal, Zombie and the private Meme skin; Astra has an Arctic skin. */
 SKIN_COUNT = 4;
+codecracker_skin = 0;
 ordinary_gold_skin = 0;
 ordinary_gold_owned = 0;
 ordinary_garland_owned = 0;

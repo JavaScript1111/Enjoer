@@ -245,7 +245,7 @@ def check_assets() -> None:
     storage = (ROOT / "src" / "engine" / "network" / "state_storage.inc").read_text(encoding="utf-8")
     assert "#define BP_MAX 12" in storage, \
         "All twelve Battle Pass tiers must survive reloads"
-    assert "#define SKIN_FLAGS_MAX 2047" in storage and \
+    assert "#define SKIN_FLAGS_MAX 4095" in storage and \
         "if (cls == 0) return ((flags >> 9) & 1) ? 2" in storage, \
         "The equipped Garland skin must survive profile save/load"
     assert "((flags >> 10) & 1) ? 3" in storage, \

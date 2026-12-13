@@ -21,6 +21,8 @@ static void resolve_fighter_look(double slot, double cls, double skin) {
     wanted = nick && cls == CLASS_AZUM && skin == SKIN_MEME && meme_skin_nick(nick) == 1
                  ? LOOK_MEME
                  : (cls == CLASS_CODECRACKER
+                        /* Loutka is a placeholder skin for now and therefore
+                         * keeps the exact same random mimic resolver. */
                         ? (slot == FLOOK_BOT ? codecracker_enemy_match_look() : codecracker_match_look())
                         : class_look(cls, skin));
     double current = arr_get(fighter_looks, slot);

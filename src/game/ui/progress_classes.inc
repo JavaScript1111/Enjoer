@@ -227,6 +227,9 @@ static double class_skin_of(double cls) {
     if (cls == CLASS_ASTRA) {
         return astra_skin;
     }
+    if (cls == CLASS_CODECRACKER) {
+        return codecracker_skin;
+    }
     if (cls == CLASS_SANTA) {
         return santa_skin;
     }
@@ -244,6 +247,9 @@ static double skin_unlocked_for(double cls, double skin) {
     }
     if (cls == CLASS_AZUM && skin == SKIN_MEME) {
         return meme_skin_user();
+    }
+    if (cls == CLASS_CODECRACKER && skin == SKIN_PUPPET) {
+        return has_achievement(ACH_TRUE_PUPPET);
     }
     if (cls == CLASS_EBUC && skin == SKIN_SPECIAL) {
         return ebuc_elf_owned == 1 ? 1 : 0;
@@ -272,6 +278,9 @@ static double skin_unlocked_for(double cls, double skin) {
 static double skin_unlocked(double skin) { return skin_unlocked_for(player_class, skin); }
 
 static const char *skin_name_for(double cls, double skin) {
+    if (cls == CLASS_CODECRACKER && skin == SKIN_PUPPET) {
+        return "Loutka";
+    }
     if (cls == CLASS_AZUM && skin == SKIN_MEME) {
         return language == 1 ? "Мемный" : "Meme";
     }
@@ -305,6 +314,9 @@ static const char *skin_name_for(double cls, double skin) {
 static const char *skin_name_of(double skin) { return skin_name_for(player_class, skin); }
 
 static const char *skin_hint_for(double cls, double skin) {
+    if (cls == CLASS_CODECRACKER && skin == SKIN_PUPPET) {
+        return language == 1 ? "Награда за opravdová marioneta" : "opravdová marioneta reward";
+    }
     if (cls == CLASS_AZUM && skin == SKIN_MEME) {
         return language == 1 ? "Личный шуточный скин" : "Personal joke skin";
     }
@@ -351,6 +363,8 @@ static void pick_skin(double index) {
     }
     if (player_class == CLASS_EBUC) {
         ebuc_skin = skin;
+    } else if (player_class == CLASS_CODECRACKER) {
+        codecracker_skin = skin;
     } else if (player_class == CLASS_ASTRA) {
         astra_skin = skin;
     } else if (player_class == CLASS_SANTA) {

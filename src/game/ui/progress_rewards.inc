@@ -143,6 +143,9 @@ static double skin_flags(void) {
     if (meme_skin_selected == 1 && meme_skin_user() == 1) {
         f = f + 1024;
     }
+    if (codecracker_skin == SKIN_PUPPET) {
+        f = f + 2048;
+    }
     return f;
 }
 
@@ -186,6 +189,12 @@ static void progress_normalize(void) {
     }
     if (ebuc_skin != SKIN_NORMAL && ebuc_skin != SKIN_SPECIAL) {
         ebuc_skin = SKIN_NORMAL;
+    }
+    if (codecracker_skin != SKIN_NORMAL && codecracker_skin != SKIN_PUPPET) {
+        codecracker_skin = SKIN_NORMAL;
+    }
+    if (codecracker_skin == SKIN_PUPPET && has_achievement(ACH_TRUE_PUPPET) == 0) {
+        codecracker_skin = SKIN_NORMAL;
     }
     if (astra_skin < SKIN_NORMAL || astra_skin > SKIN_ASTRA_ARCTIC || class_owned_of(CLASS_ASTRA) == 0) {
         astra_skin = SKIN_NORMAL;
@@ -271,6 +280,7 @@ static void progress_from_storage(void) {
     double legacy_elf_equipped = floor(skins / 2) - floor(skins / 4) * 2;
     azum_skin = skins - floor(skins / 2) * 2;
     meme_skin_selected = floor(skins / 1024) - floor(skins / 2048) * 2;
+    codecracker_skin = floor(skins / 2048) - floor(skins / 4096) * 2;
     ebuc_skin = legacy_elf_equipped;
     astra_skin = floor(skins / 4) - floor(skins / 8) * 2;
     if (floor(skins / 256) - floor(skins / 512) * 2 == 1) {
@@ -319,6 +329,7 @@ static void progress_reset_on_signout(void) {
     levels_unlocked = 0;
     azum_skin = SKIN_NORMAL;
     meme_skin_selected = 0;
+    codecracker_skin = SKIN_NORMAL;
     ebuc_skin = SKIN_NORMAL;
     astra_skin = SKIN_NORMAL;
     santa_skin = SKIN_NORMAL;
@@ -362,8 +373,6 @@ static void settings_from_storage(void) {
     theme_chosen = net_load_theme_chosen();
     /* Rendering quality is fixed to MSAA; old saved selectors are ignored. */
     graphics_mode = 1;
-    liquid_glass = net_load_glass_mode() == 1 ? 1 : 0;
-    ds_graphics_set_liquid_glass((int)liquid_glass);
     ground_won = net_load_ground_won();
     if (ground_won < 0 || ground_won > 6)
         ground_won = 0;
@@ -379,5 +388,4 @@ static void save_settings(void) {
     net_save_theme_mode(theme_mode);
     net_save_theme_chosen(theme_chosen);
     net_save_graphics_mode(graphics_mode);
-    net_save_glass_mode(liquid_glass);
 }

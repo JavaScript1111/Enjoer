@@ -201,6 +201,15 @@ static const char *tr_achievement_eax229(void) { return "mov eax, 0x229"; }
 
 static const char *tr_achievement_eax229_desc(void) { return "???"; }
 
+static const char *tr_achievement_true_puppet(void) { return "opravdová marioneta"; }
+
+static const char *tr_achievement_true_puppet_desc(void) {
+    if (language == 1) {
+        return "Побывать на ивенте с Дедом Морозом, который швыряется конфетами";
+    }
+    return "Visit the candy-throwing Ded Moroz event";
+}
+
 static const char *tr_achievement_buk(void) {
     if (language == 1) {
         return "Подарок буКа";

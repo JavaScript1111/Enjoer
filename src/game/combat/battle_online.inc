@@ -60,7 +60,9 @@ static void read_remotes(void) {
                     max_skin = SKIN_MEME;
                 } else if (rcls == CLASS_ASTRA || rcls == CLASS_ORDINARY) {
                     max_skin = SKIN_ASTRA_ARCTIC;
-                } else if (rcls == CLASS_CODECRACKER || rcls == CLASS_IZUM) {
+                } else if (rcls == CLASS_CODECRACKER) {
+                    max_skin = SKIN_PUPPET;
+                } else if (rcls == CLASS_IZUM) {
                     max_skin = SKIN_NORMAL;
                 }
                 if (rskin < SKIN_NORMAL || rskin > max_skin || (rcls == CLASS_AZUM && rskin == 2)) {
