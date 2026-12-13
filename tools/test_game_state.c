@@ -2843,6 +2843,19 @@ static void test_battle_intro(void) {
     adm_reset_log();
     draw_battle_intro();
     assert(adm_has_text("Cubic Survival") == 1 && adm_has_text("3") == 1);
+    /* Countdown glyphs stay fully opaque from their first frame; only the
+     * curtain fades, preventing a perceived pre-battle flash. */
+    {
+        int stable_title = 0, stable_number = 0;
+        for (int ci = 0; ci < adm_color_n; ci++) {
+            uint32_t c = adm_colors[ci];
+            if ((c & 0x00FFFFFFu) == 0x00EAF5FFu && (c >> 24) == 0xFFu)
+                stable_title = 1;
+            if ((c & 0x00FFFFFFu) == 0x00FFFFFFu && (c >> 24) == 0xFFu)
+                stable_number = 1;
+        }
+        assert(stable_title == 1 && stable_number == 1);
+    }
     assert(battle_intro_tick() == 1 && battle_intro_active() == 1);
     assert(battle_intro_tick() == 1 && battle_intro_active() == 1);
     /* The last countdown tick immediately enters gameplay. Returning 1 here

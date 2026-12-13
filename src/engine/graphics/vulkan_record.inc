@@ -81,11 +81,19 @@ static int ds_vk_build_geometry(void) {
             desc = NULL;
             geo_roundrect(c->v.rr.x, c->v.rr.y, c->v.rr.w, c->v.rr.h, c->v.rr.r, c->v.rr.c);
             break;
-        case DS_CMD_GLASS:
+        case DS_CMD_GLASS: {
+            size_t first_vertex = geo_vn;
             pipeline = 3;
             desc = vk_glass_desc ? (const void *)(uintptr_t)vk_glass_desc : NULL;
             geo_roundrect(c->v.rr.x, c->v.rr.y, c->v.rr.w, c->v.rr.h, c->v.rr.r, c->v.rr.c);
+            /* Solid rounded geometry normally has no UVs. Glass uses a local
+             * 0..1 vertical coordinate for its stable bottom-purple gradient. */
+            for (size_t k = first_vertex; k < geo_vn; k++) {
+                geo_verts[k].u = c->v.rr.w > 0 ? (geo_verts[k].x - c->v.rr.x) / c->v.rr.w : 0;
+                geo_verts[k].v = c->v.rr.h > 0 ? (geo_verts[k].y - c->v.rr.y) / c->v.rr.h : 0;
+            }
             break;
+        }
         case DS_CMD_RECT_ROT:
 
             geo_rect_rot(c->v.rot.x, c->v.rot.y, c->v.rot.w, c->v.rot.h, c->v.rot.ang, c->v.rot.c);
@@ -440,7 +448,10 @@ static int ds_vk_create_renderpass(void) {
     dep.srcStageMask = VK_PIPELINE_STAGE_TRANSFER_BIT;
     dep.srcAccessMask = VK_ACCESS_TRANSFER_READ_BIT;
     dep.dstStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
-    dep.dstAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
+    /* LOAD resumes after the backdrop copy and must explicitly depend on
+     * colour reads as well as writes. Some tile GPUs otherwise expose stale
+     * attachment contents as one-frame countdown/button flicker. */
+    dep.dstAccessMask = VK_ACCESS_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
     ri.sType = VK_STRUCTURE_TYPE_RENDER_PASS_CREATE_INFO;
     ri.subpassCount = 1;
     ri.pSubpasses = &sub;

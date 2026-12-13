@@ -34,8 +34,11 @@ void main() {
      * a nearly colourless grey pane. Retain some per-button colour for status
      * cues, then apply the vivid accent over the real blurred backdrop. */
     vec3 purple_pink = vec3(0.86, 0.18, 0.72);
+    vec3 bottom_purple = vec3(0.34, 0.05, 0.90);
+    float bottom = smoothstep(0.35, 1.0, clamp(v_uv.y, 0.0, 1.0));
     vec3 glass_tint = mix(v_col.rgb, purple_pink, 0.70);
-    float tint_strength = 0.50 + 0.10 * v_col.a;
+    glass_tint = mix(glass_tint, bottom_purple, bottom * 0.85);
+    float tint_strength = 0.56 + 0.08 * v_col.a + 0.12 * bottom;
     vec3 glass = mix(blur.rgb, glass_tint, tint_strength);
-    out_color = vec4(glass, 0.86 * v_col.a);
+    out_color = vec4(glass, 0.90 * v_col.a);
 }

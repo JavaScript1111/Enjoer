@@ -66,8 +66,7 @@ static int pc_draw_glass(const DSCmd *c) {
     tr = (tr * 30u + 219u * 70u) / 100u;
     tg = (tg * 30u +  46u * 70u) / 100u;
     tb = (tb * 30u + 184u * 70u) / 100u;
-    unsigned tint_mix = 128u + ta * 26u / 255u;
-    unsigned pane_alpha = ta * 219u / 255u;
+    unsigned pane_alpha = ta * 230u / 255u;
     if (fw <= 0 || fh <= 0 || !pc_fb)
         return 1;
     if (x0 < 0) x0 = 0;
@@ -105,6 +104,19 @@ static int pc_draw_glass(const DSCmd *c) {
             static const float qs[4][2] = {{0.25f,0.25f},{0.75f,0.25f},{0.25f,0.75f},{0.75f,0.75f}};
             int covered = 0;
             unsigned rr = 0, gg = 0, bb = 0;
+            unsigned grad_r, grad_g, grad_b, tint_mix;
+            float bottom = ((float)y + 0.5f - fy) / fh;
+            bottom = (bottom - 0.35f) / 0.65f;
+            if (bottom < 0) bottom = 0;
+            if (bottom > 1) bottom = 1;
+            bottom = bottom * bottom * (3.0f - 2.0f * bottom);
+            {
+                unsigned bottom_mix = (unsigned)(bottom * 217.0f + 0.5f);
+                grad_r = (tr * (255u - bottom_mix) +  87u * bottom_mix) / 255u;
+                grad_g = (tg * (255u - bottom_mix) +  13u * bottom_mix) / 255u;
+                grad_b = (tb * (255u - bottom_mix) + 230u * bottom_mix) / 255u;
+                tint_mix = 143u + ta * 20u / 255u + (unsigned)(bottom * 31.0f + 0.5f);
+            }
             for (int q = 0; q < 4; q++)
                 covered += pc_glass_contains((float)x + qs[q][0], (float)y + qs[q][1], fx, fy, fw, fh, fr);
             if (!covered)
@@ -125,9 +137,9 @@ static int pc_draw_glass(const DSCmd *c) {
                 rr = (rr * 95u + (rp & 255u) * 5u) / 100u;
                 bb = (bb * 95u + ((bp >> 16) & 255u) * 5u) / 100u;
             }
-            rr = (rr * (255u - tint_mix) + tr * tint_mix) / 255u;
-            gg = (gg * (255u - tint_mix) + tg * tint_mix) / 255u;
-            bb = (bb * (255u - tint_mix) + tb * tint_mix) / 255u;
+            rr = (rr * (255u - tint_mix) + grad_r * tint_mix) / 255u;
+            gg = (gg * (255u - tint_mix) + grad_g * tint_mix) / 255u;
+            bb = (bb * (255u - tint_mix) + grad_b * tint_mix) / 255u;
             pc_blend_pixel(&row[x], rr, gg, bb, pane_alpha * (unsigned)covered / 4u);
         }
     }

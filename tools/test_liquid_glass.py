@@ -24,7 +24,9 @@ def main() -> int:
         "vec2( 4.0,  0.0)",
         "vec2(-4.0,  0.0)",
         "vec3 purple_pink = vec3(0.86, 0.18, 0.72)",
-        "out_color = vec4(glass, 0.86 * v_col.a)",
+        "vec3 bottom_purple = vec3(0.34, 0.05, 0.90)",
+        "smoothstep(0.35, 1.0",
+        "out_color = vec4(glass, 0.90 * v_col.a)",
     )
     require("src/engine/graphics/types.inc", "DS_CMD_GLASS")
     require("src/engine/graphics/lifecycle.inc", "push(DS_CMD_GLASS)")
@@ -37,6 +39,8 @@ def main() -> int:
         "vk_pipe_glass",
         "GeoBatch glass_union",
         "pipe == 3 && !glass_initialized",
+        "geo_verts[k].v",
+        "VK_ACCESS_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT",
     )
     require(
         "src/engine/graphics/vulkan_present.inc",
@@ -49,8 +53,16 @@ def main() -> int:
         "pc_draw_glass",
         "pc_glass_snapshot",
         "for (int s = 0; s < 9; s++)",
+        "bottom = bottom * bottom",
+        "grad_b",
         "pc_blend_pixel(&row[x]",
         "case DS_CMD_GLASS",
+    )
+    require(
+        "src/game/combat/battle_intro.inc",
+        "content_alpha = 1",
+        "ui_alpha_color(title_color, content_alpha)",
+        "ui_alpha_color(0x00FFFFFFu, content_alpha)",
     )
     require(
         "src/game/core/ui.inc",
@@ -78,7 +90,7 @@ def main() -> int:
         "net_load_glass_mode",
         "net_save_glass_mode",
     )
-    print("liquid glass: vivid purple-pink tint, shared Vulkan snapshot, 9-tap blur, optimized path and persistence present")
+    print("liquid glass: stable countdown, purple bottom gradient, shared Vulkan snapshot and optimized blur present")
     return 0
 
 

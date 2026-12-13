@@ -79,6 +79,7 @@ static void battle_intro_hold(void) {
 static void draw_battle_intro(void) {
     double elapsed;
     double fade;
+    double content_alpha;
     double curtain_alpha;
     const char *title;
     double title_scale;
@@ -92,13 +93,17 @@ static void draw_battle_intro(void) {
      * frame as a black rectangle: that was the one-frame Cubic Survival blink
      * at the beginning/end of the overlay. */
     curtain_alpha = fade * (150.0 / 255.0);
+    /* Keep the title and 3-2-1 fully stable while the curtain alone eases.
+     * Fading glyph alpha over a changing battle frame looked like a flash on
+     * mobile displays, especially with transparent glass controls present. */
+    content_alpha = 1;
     if (curtain_alpha > 0.001) {
         rect(0, 0, screen_w, screen_h, ui_alpha_color(0x0005070Du, curtain_alpha));
     }
     title = battle_intro_title();
     title_scale = fit_text_scale(title, screen_w - 32, clamp(screen_w / 1000.0, 0.72, 1.25));
     title_color = battle_intro_is_eclipse() == 1 ? 0x00E0B0FFu : 0x00EAF5FFu;
-    ctext_scaled(title, screen_h * 0.36, ui_alpha_color(title_color, fade), title_scale);
+    ctext_scaled(title, screen_h * 0.36, ui_alpha_color(title_color, content_alpha), title_scale);
     int count = (int)ceil(battle_intro_t - 0.000001);
     if (count < 1) {
         count = 1;
@@ -112,7 +117,7 @@ static void draw_battle_intro(void) {
     double number_scale = screen_w >= 900 ? 2 : 1;
     double number_x = floor((screen_w - text_ink_width(number) * number_scale) / 2 + 0.5);
     double number_y = floor(screen_h * 0.48 + 0.5);
-    text_scaled(number, number_x, number_y, ui_alpha_color(0x00FFFFFFu, fade), number_scale);
+    text_scaled(number, number_x, number_y, ui_alpha_color(0x00FFFFFFu, content_alpha), number_scale);
 }
 
 static double eclipse_should_play(void) {
