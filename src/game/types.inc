@@ -95,7 +95,15 @@ struct Enemy {
     double react;
     double speed_var;
     double aim_err;
-    double hesit;
+    /* Stateful Solo tactics.  These fields remember a decision long enough for
+     * the bot to act coherently instead of rerolling a direction every frame. */
+    double plan;
+    double plan_time;
+    double attack_pressure;
+    double player_attack_seen;
+    double player_attack_age;
+    double dodge_x;
+    double dodge_y;
 };
 struct Punch {
     double x;

@@ -48,7 +48,13 @@ static void reset_battle(void) {
     enemy->react = 0;
     enemy->speed_var = 1;
     enemy->aim_err = 0;
-    enemy->hesit = 0;
+    enemy->plan = 0;
+    enemy->plan_time = 0;
+    enemy->attack_pressure = 0;
+    enemy->player_attack_seen = 0;
+    enemy->player_attack_age = 0;
+    enemy->dodge_x = 0;
+    enemy->dodge_y = 0;
     enemy_reset_class_state();
     finished = 0;
     finish_t = 0;

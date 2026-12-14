@@ -36,6 +36,13 @@ static void enemy_reset_class_state(void) {
         enemy->pvx = 0;
         enemy->pvy = 0;
         enemy->seen = 0;
+        enemy->plan = 0;
+        enemy->plan_time = 0;
+        enemy->attack_pressure = 0;
+        enemy->player_attack_seen = 0;
+        enemy->player_attack_age = 0;
+        enemy->dodge_x = 0;
+        enemy->dodge_y = 0;
     }
     enemy_grab_clear();
     egrab_x = 0;

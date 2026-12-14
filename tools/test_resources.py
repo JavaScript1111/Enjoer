@@ -233,6 +233,25 @@ def check_assets() -> None:
         "enemy->state = 5; /* visible turning windup before the punch */" in ai_source and \
         "enemy->angle = ta;" not in ai_source, \
         "The enemy should turn visibly before its attack instead of snapping instantly"
+    dash_ai_source = (game / "combat" / "battle_enemy_dash.inc").read_text(encoding="utf-8")
+    move_ai_source = (game / "combat" / "battle_movement.inc").read_text(encoding="utf-8")
+    ball_source = (game / "combat" / "battle_ball.inc").read_text(encoding="utf-8")
+    assert "enemy_tactics_tick(d, reach);" in ai_source and \
+        "enemy_observed_punch_threat" in ai_source and \
+        "enemy_attack_lane_target(enemy->angle) < 0" in ai_source and \
+        "enemy->dodge_x * bot_dodge_speed" in ai_source, \
+        "Solo AI should remember player pressure, react fairly, abort stale swings and commit to a dodge route"
+    assert "enemy_evade_score" in dash_ai_source and "double cx[5]" in dash_ai_source and \
+        "enemy->plan == ENEMY_PLAN_PRESSURE" in dash_ai_source and \
+        "rand() % 100 < (player_class == CLASS_ORDINARY ? 3 : 8)" not in dash_ai_source, \
+        "Dodging and gap-closing should use scored tactical decisions instead of per-frame luck"
+    assert "enemy_flank_score" in move_ai_source and "ice_segment_hits" in move_ai_source and \
+        "player->pvx * lead" not in move_ai_source and \
+        "player->x + enemy->pvx * lead" in move_ai_source, \
+        "Pursuit should use stable observed velocity and obstacle-aware flanking"
+    assert "double lead = clamp(d / BALL_SPEED, 0, 0.35);" in ball_source and \
+        "player->y + enemy->pvy * lead" in ball_source, \
+        "The enemy ebuC projectile should lead observed player movement"
     render_source = (game / "combat" / "battle_render.inc").read_text(encoding="utf-8")
     ui_fx_source = (game / "cpp" / "ui_fx.cpp").read_text(encoding="utf-8")
     assert "kTopShade = 1.16f" in ui_fx_source and "kBottomShade = 0.84f" in ui_fx_source, \

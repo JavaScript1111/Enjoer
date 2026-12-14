@@ -134,7 +134,13 @@ static void enemy_ball_fire(void) {
     if (finished != 0 || enemy_ball.active == 1 || game_state != ST_SOLO) {
         return;
     }
-    a = atan2(player->y - enemy->y, player->x - enemy->x);
+    /* Lead with measured velocity just like the bot's snowflake and Azum dash.
+     * It predicts motion already seen; it never reads future input. */
+    double d = dist(enemy->x, enemy->y, player->x, player->y);
+    double lead = clamp(d / BALL_SPEED, 0, 0.35);
+    double tx = clamp(player->x + enemy->pvx * lead, player->size, battle_world_w() - player->size);
+    double ty = clamp(player->y + enemy->pvy * lead, player->size, battle_world_h() - player->size);
+    a = atan2(ty - enemy->y, tx - enemy->x);
     enemy->angle = a;
     enemy_ball.x = enemy->x;
     enemy_ball.y = enemy->y;

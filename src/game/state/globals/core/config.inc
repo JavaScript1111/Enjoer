@@ -288,7 +288,6 @@ double enemy_human_miss;
 double enemy_human_react_min;
 double enemy_human_react_max;
 double enemy_human_speed_var;
-double enemy_human_dodge_fail;
 double enemy_class_azum_chance;
 double enemy_class_ebuc_chance;
 double enemy_class_santa_chance;

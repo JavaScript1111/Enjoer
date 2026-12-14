@@ -234,39 +234,58 @@ static double enemy_threat_vector(double *out_tx, double *out_ty) {
     return 0;
 }
 
+static double enemy_evade_score(double dx, double dy, double tx, double ty) {
+    double ex = enemy->x + dx * 118;
+    double ey = enemy->y + dy * 118;
+    double margin = enemy->size + 22;
+    double room = fmin(fmin(ex - margin, battle_world_w() - margin - ex),
+                       fmin(ey - margin, battle_world_h() - margin - ey));
+    double side_clear = fabs(dx * ty - dy * tx);
+    double back_step = 0 - (dx * tx + dy * ty);
+    double player_gap = dist(ex, ey, player->x, player->y);
+    double score = room * 2.0 + side_clear * 110 + back_step * 34 + player_gap * 0.12;
+    if (ice_segment_hits(enemy->x, enemy->y, ex, ey, enemy_half()) == 1) {
+        score = score - 900;
+    }
+    if (enemy->dodge_x * dx + enemy->dodge_y * dy > 0.65) {
+        score = score + 8; /* stable tie-break after chained projectiles */
+    }
+    return score;
+}
+
 static void enemy_pick_evade_dir(double tx, double ty, double *out_dx, double *out_dy) {
-    double px1 = -ty, py1 = tx;
-    double px2 = ty, py2 = -tx;
-    double margin = enemy->size + 48;
-    double x1 = enemy->x + px1 * 110, y1 = enemy->y + py1 * 110;
-    double x2 = enemy->x + px2 * 110, y2 = enemy->y + py2 * 110;
-    double s1 = fmin(fmin(x1 - margin, battle_world_w() - margin - x1),
-                     fmin(y1 - margin, battle_world_h() - margin - y1));
-    double s2 = fmin(fmin(x2 - margin, battle_world_w() - margin - x2),
-                     fmin(y2 - margin, battle_world_h() - margin - y2));
-    double sx = px1, sy = py1;
-    if (s2 > s1 + 12 || (fabs(s2 - s1) <= 12 && enemy->strafe < 0)) {
-        sx = px2;
-        sy = py2;
+    double tm = sqrt(tx * tx + ty * ty);
+    if (tm < 0.001) {
+        tx = cos(player->angle);
+        ty = sin(player->angle);
+        tm = 1;
     }
-    double rx = sx * 0.85 + tx * 0.15;
-    double ry = sy * 0.85 + ty * 0.15;
-    /* Step slightly away from the player as well as perpendicular to the threat. */
-    double adx = enemy->x - player->x;
-    double ady = enemy->y - player->y;
-    double ad = sqrt(adx * adx + ady * ady);
-    if (ad > 0.001) {
-        rx = sx * 0.78 + (adx / ad) * 0.38;
-        ry = sy * 0.78 + (ady / ad) * 0.38;
+    tx = tx / tm;
+    ty = ty / tm;
+
+    /* Evaluate lateral, diagonal-back and straight-back routes.  All candidates
+     * use the same dodge speed; only the route is smarter. */
+    double cx[5] = {-ty, ty, -ty - tx * 0.52, ty - tx * 0.52, -tx};
+    double cy[5] = {tx, -tx, tx - ty * 0.52, -tx - ty * 0.52, -ty};
+    double best = -1e18;
+    double bx = -tx, by = -ty;
+    int i;
+    for (i = 0; i < 5; i++) {
+        double cm = sqrt(cx[i] * cx[i] + cy[i] * cy[i]);
+        if (cm < 0.001) {
+            continue;
+        }
+        double ndx = cx[i] / cm;
+        double ndy = cy[i] / cm;
+        double score = enemy_evade_score(ndx, ndy, tx, ty);
+        if (score > best) {
+            best = score;
+            bx = ndx;
+            by = ndy;
+        }
     }
-    double mag = sqrt(rx * rx + ry * ry);
-    if (mag < 0.001) {
-        rx = 1;
-        ry = 0;
-        mag = 1;
-    }
-    *out_dx = rx / mag;
-    *out_dy = ry / mag;
+    *out_dx = bx;
+    *out_dy = by;
 }
 
 static void enemy_start_quick_dash_custom(double dx, double dy, double duration, double cd, double suppress_boost,
@@ -531,7 +550,8 @@ static double enemy_tick_class_abilities(void) {
             enemy_activate_second_life();
             return 1;
         }
-        if (enemy_dash_cd <= 0 && d >= enemy_dash_min_range && d <= enemy_dash_max_range) {
+        if (enemy_dash_cd <= 0 && astra_parry_active() == 0 &&
+            d >= enemy_dash_min_range && d <= enemy_dash_max_range) {
             enemy->state = 0;
             enemy->state_time = 0;
             enemy_start_dash();
@@ -584,17 +604,22 @@ static double enemy_tick_class_abilities(void) {
     if (christmas_snowballs_on() == 1 && d >= 105 && d <= 470 && enemy_christmas_throw() == 1) {
         return 0;
     }
-    /* Offensive / gap-closing ordinary quick-dash when chasing or punishing. */
+    /* Offensive quick-dash is now a deliberate punish / chase decision rather
+     * than a low-probability dice roll.  Its speed, duration and cooldown are
+     * unchanged. */
     if (enemy_quick_dash_cd <= 0 && enemy->freeze <= 0 && astra_parry_active() == 0 &&
         codecracker_super_active() == 0 && d >= 220 && d <= 360 &&
-        ((player_class != CLASS_ORDINARY && enemy_free_window() == 1) || player_stun > 0 || player_santa_slow > 0 ||
-         rand() % 100 < (player_class == CLASS_ORDINARY ? 3 : 8))) {
+        (enemy->plan == ENEMY_PLAN_PRESSURE || enemy_free_window() == 1 || player_stun > 0 ||
+         player_santa_slow > 0)) {
+        enemy_predict(enemy_lead);
         double gdx = aim_tx - enemy->x;
         double gdy = aim_ty - enemy->y;
         double gm = sqrt(gdx * gdx + gdy * gdy);
         if (gm > 1) {
-            gdx = gdx / gm - (gdy / gm) * enemy->strafe * 0.22;
-            gdy = gdy / gm + (gdx / gm) * enemy->strafe * 0.22;
+            double ux = gdx / gm;
+            double uy = gdy / gm;
+            gdx = ux - uy * enemy->strafe * 0.22;
+            gdy = uy + ux * enemy->strafe * 0.22;
             enemy_start_quick_dash_custom(gdx, gdy, quick_dash_time, quick_dash_cd_time, 0, DASH_SOUND);
             return 1;
         }

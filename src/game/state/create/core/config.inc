@@ -301,7 +301,6 @@ enemy_human_miss = 0.05;
 enemy_human_react_min = 0.08;
 enemy_human_react_max = 0.18;
 enemy_human_speed_var = 0.12;
-enemy_human_dodge_fail = 0.38;
 /* Keep CLASS_ORDINARY at 65% in Solo (special classes sum to 35%). */
 enemy_class_azum_chance = 8;
 enemy_class_ebuc_chance = 4;

@@ -5390,6 +5390,177 @@ static void test_solo_enemy_attack(void) {
     puts("solo enemy: a valid punch range now starts and lands an attack");
 }
 
+/* The smarter bot changes decisions, never combat strength: it observes a
+ * punch for a human reaction interval, commits to the safest escape route,
+ * changes spacing with context, leads projectiles, and cancels a stale swing. */
+static void test_enemy_tactical_ai(void) {
+    Player saved_player = *player;
+    Enemy saved_enemy = *enemy;
+    Punch saved_punch = *punch;
+    Gift saved_gift = *gift;
+    Gift saved_enemy_gift = *enemy_gift;
+    UltBall saved_enemy_ball = enemy_ball;
+    IceBlock saved_ice[ICE_MAX];
+    memcpy(saved_ice, ice_blocks, sizeof(saved_ice));
+    double saved_ice_spawn_cd = ice_spawn_cd;
+    double saved_state = game_state, saved_finished = finished, saved_dt = dt;
+    double saved_player_class = player_class, saved_enemy_class = enemy_class, saved_enemy_level = enemy_level;
+    double saved_punch_left = punch_left, saved_punch_cd = punch_cd;
+    double saved_player_stun = player_stun, saved_player_freeze = player_freeze;
+    double saved_player_slow = player_santa_slow, saved_revive = revive_prot;
+    double saved_quick_t = enemy_quick_dash_t, saved_quick_cd = enemy_quick_dash_cd;
+    double saved_super_cd = enemy_super_cd, saved_xmas_cd = enemy_xmas_cd;
+    double saved_dash_active = dash_active, saved_astra_parry = astra_parry_t;
+    double saved_codecracker_t = codecracker_super_t;
+
+    game_state = ST_SOLO;
+    finished = 0;
+    dt = 0.02;
+    player_class = CLASS_ORDINARY;
+    enemy_class = CLASS_ORDINARY;
+    enemy_level = 0;
+    player->size = 25 * player_scale;
+    enemy->size = 25 * enemy_scale;
+    player->hp = player->max_hp = 20;
+    enemy->hp = enemy->max_hp = 20;
+    player_stun = 0;
+    player_freeze = 0;
+    player_santa_slow = 0;
+    revive_prot = 0;
+    dash_active = 0;
+    astra_parry_t = 0;
+    codecracker_super_t = 0;
+    gift->active = 0;
+    enemy_gift->active = 0;
+    enemy_ball.active = 0;
+    enemy_quick_dash_t = 0;
+    enemy_quick_dash_cd = 999;
+    enemy_super_cd = 999;
+    enemy_xmas_cd = 999;
+    ice_reset();
+
+    /* Raw balance values are intentionally untouched. */
+    assert(fabs(bot_speed - 190.0) < 1e-9 && fabs(bot_dodge_speed - 305.0) < 1e-9);
+    assert(fabs(enemy_cooldown_min - 0.42) < 1e-9 && fabs(enemy_cooldown_max - 0.62) < 1e-9);
+    assert(fabs(enemy_punch_reach - 72.0) < 1e-9 && fabs(enemy_punch_width - 72.0) < 1e-9);
+
+    /* Route scoring chooses open arena space instead of dodging into the top wall. */
+    player->x = 220;
+    player->y = enemy->size + 8;
+    player->angle = 0;
+    enemy->x = 380;
+    enemy->y = enemy->size + 8;
+    enemy->dodge_x = 0;
+    enemy->dodge_y = 0;
+    double edx = 0, edy = 0;
+    enemy_pick_evade_dir(1, 0, &edx, &edy);
+    assert(edy > 0.25 && fabs(sqrt(edx * edx + edy * edy) - 1.0) < 1e-9);
+
+    /* A fresh ordinary punch is not read on frame one.  Once the sampled
+     * reaction interval passes, the same threat produces a committed dodge. */
+    player->x = 300;
+    player->y = 300;
+    player->angle = 0;
+    enemy->x = 380;
+    enemy->y = 300;
+    enemy->state = 0;
+    enemy->cooldown = 0;
+    enemy->plan_time = 0;
+    enemy->player_attack_seen = 0;
+    enemy->attack_pressure = 0;
+    punch->active = 1;
+    punch_left = punch_time;
+    punch_cd = punch_cooldown;
+    enemy_tactics_tick(80, punch_forward_offset + enemy_punch_reach + player_half());
+    assert(enemy->player_attack_seen == 1 && enemy->player_attack_age == 0);
+    assert(enemy_observed_punch_threat() == 0);
+    enemy->player_attack_age = enemy->react + 0.01;
+    assert(enemy_observed_punch_threat() == 1);
+    enemy_begin_dodge(cos(player->angle), sin(player->angle));
+    assert(enemy->state == 4 && enemy->state_time == enemy_dodge_time);
+    assert(fabs(sqrt(enemy->dodge_x * enemy->dodge_x + enemy->dodge_y * enemy->dodge_y) - 1.0) < 1e-9);
+
+    /* Tactical intent closes on a disabled player and resets while the bot's
+     * own punch is cooling down at dangerous range. */
+    punch->active = 0;
+    punch_left = 0;
+    punch_cd = 0;
+    enemy->player_attack_seen = 0;
+    enemy->attack_pressure = 0;
+    enemy->plan_time = 0;
+    enemy->cooldown = 1;
+    player_stun = 0;
+    enemy->pvx = 0;
+    enemy->pvy = 0;
+    enemy_tactics_tick(90, 137);
+    assert(enemy->plan == ENEMY_PLAN_RESET && enemy_tactical_distance(137) > 137);
+    enemy->plan_time = 0;
+    player_stun = 0.5;
+    enemy_tactics_tick(90, 137);
+    assert(enemy->plan == ENEMY_PLAN_PRESSURE && enemy_tactical_distance(137) < 137);
+    player_stun = 0;
+
+    /* Moving out during the readable windup cancels an obsolete punch rather
+     * than letting the bot knowingly attack empty space. */
+    player->x = 370;
+    player->y = 300;
+    player->angle = pi;
+    enemy->x = 300;
+    enemy->y = 300;
+    enemy->angle = 0;
+    enemy->state = 0;
+    enemy->cooldown = 0;
+    enemy->think = 0;
+    enemy->seen = 0;
+    enemy->aim_err = 0;
+    assert(start_enemy_attack() == 1 && enemy->state == 5);
+    player->y = 620;
+    enemy->state_time = dt * 0.5;
+    update_enemy();
+    assert(enemy->state == 0 && enemy->hit == 0);
+
+    /* ebuC's projectile leads observed lateral movement without changing its speed. */
+    player->x = 600;
+    player->y = 300;
+    enemy->x = 250;
+    enemy->y = 300;
+    enemy->pvx = 0;
+    enemy->pvy = 120;
+    enemy_ball.active = 0;
+    enemy_ball_fire();
+    assert(enemy_ball.active == 1 && enemy_ball.vy > 0);
+    assert(fabs(sqrt(enemy_ball.vx * enemy_ball.vx + enemy_ball.vy * enemy_ball.vy) - BALL_SPEED) < 1e-6);
+
+    *player = saved_player;
+    *enemy = saved_enemy;
+    *punch = saved_punch;
+    *gift = saved_gift;
+    *enemy_gift = saved_enemy_gift;
+    enemy_ball = saved_enemy_ball;
+    memcpy(ice_blocks, saved_ice, sizeof(saved_ice));
+    ice_spawn_cd = saved_ice_spawn_cd;
+    game_state = saved_state;
+    finished = saved_finished;
+    dt = saved_dt;
+    player_class = saved_player_class;
+    enemy_class = saved_enemy_class;
+    enemy_level = saved_enemy_level;
+    punch_left = saved_punch_left;
+    punch_cd = saved_punch_cd;
+    player_stun = saved_player_stun;
+    player_freeze = saved_player_freeze;
+    player_santa_slow = saved_player_slow;
+    revive_prot = saved_revive;
+    enemy_quick_dash_t = saved_quick_t;
+    enemy_quick_dash_cd = saved_quick_cd;
+    enemy_super_cd = saved_super_cd;
+    enemy_xmas_cd = saved_xmas_cd;
+    dash_active = saved_dash_active;
+    astra_parry_t = saved_astra_parry;
+    codecracker_super_t = saved_codecracker_t;
+    puts("solo enemy tactics: fair reaction, safe dodge, spacing, attack abort and projectile lead OK");
+}
+
 /* New-class solo bots use their own ability state rather than the retired
  * generic guard.  CodeCracker's overclock must pick up speed/contact damage
  * without sharing the local player's timer. */
@@ -10286,6 +10457,7 @@ int main(void) {
     test_battle_events();
     test_hacker_event();
     test_solo_enemy_attack();
+    test_enemy_tactical_ai();
     test_instant_punch();
     test_remote_fixed_punch();
     test_death_animation();

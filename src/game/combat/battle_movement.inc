@@ -685,8 +685,9 @@ static void enemy_track_player(void) {
         vx = vx / sp * max_track;
         vy = vy / sp * max_track;
     }
-    vx = vx + (rand() % 100 - 50) / 100.0 * 7;
-    vy = vy + (rand() % 100 - 50) / 100.0 * 7;
+    /* Smooth the measured velocity instead of injecting fresh random noise on
+     * every frame.  Human aim error is applied once when an attack is chosen;
+     * keeping the observation stable lets pursuit and projectile lead agree. */
     enemy->pvx = lerp(enemy->pvx, vx, 0.34);
     enemy->pvy = lerp(enemy->pvy, vy, 0.34);
     enemy->px = player->x;
@@ -694,10 +695,10 @@ static void enemy_track_player(void) {
 }
 
 static void enemy_predict(double lead) {
-    double errx = (rand() % 100 - 50) / 100.0 * 10;
-    double erry = (rand() % 100 - 50) / 100.0 * 10;
-    aim_tx = clamp(player->x + enemy->pvx * lead + errx, player->size, battle_world_w() - player->size);
-    aim_ty = clamp(player->y + enemy->pvy * lead + erry, player->size, battle_world_h() - player->size);
+    /* The bot only extrapolates velocity it has already observed.  This is
+     * deliberate prediction, not access to future player input. */
+    aim_tx = clamp(player->x + enemy->pvx * lead, player->size, battle_world_w() - player->size);
+    aim_ty = clamp(player->y + enemy->pvy * lead, player->size, battle_world_h() - player->size);
 }
 
 static double enemy_would_hit(void) {
@@ -727,16 +728,40 @@ static double enemy_free_window(void) {
     return 0;
 }
 
+static double enemy_flank_score(double side) {
+    double dx = player->x - enemy->x;
+    double dy = player->y - enemy->y;
+    double d = sqrt(dx * dx + dy * dy);
+    if (d < 1) {
+        d = 1;
+    }
+    double tx = 0 - dy / d * side;
+    double ty = dx / d * side;
+    double cx = enemy->x + tx * 120 - dx / d * 18;
+    double cy = enemy->y + ty * 120 - dy / d * 18;
+    double margin = enemy->size + 18;
+    double room = fmin(fmin(cx - margin, battle_world_w() - margin - cx),
+                       fmin(cy - margin, battle_world_h() - margin - cy));
+    double score = room * 2.0;
+    /* Do not orbit into the lane the player is already covering. */
+    if (strip_hits_box(player->x, player->y, cos(player->angle), sin(player->angle), punch_forward_offset,
+                       punch_forward_offset + punch_reach, punch_width / 2, cx, cy, enemy->angle,
+                       enemy_half()) == 1) {
+        score = score - 320;
+    }
+    if (ice_segment_hits(enemy->x, enemy->y, cx, cy, enemy_half()) == 1) {
+        score = score - 600;
+    }
+    if ((side > 0 && enemy->strafe > 0) || (side < 0 && enemy->strafe < 0)) {
+        score = score + 10; /* avoid indecisive left/right flicker on ties */
+    }
+    return score;
+}
+
 static void enemy_pick_flank(void) {
-    double side = (enemy->y - player->y) * cos(player->angle) - (enemy->x - player->x) * sin(player->angle);
-    if (side >= 0) {
-        enemy->strafe = 1;
-    } else {
-        enemy->strafe = -1;
-    }
-    if (rand() % 100 < 22) {
-        enemy->strafe = 0 - enemy->strafe;
-    }
+    double left = enemy_flank_score(1);
+    double right = enemy_flank_score(-1);
+    enemy->strafe = left >= right ? 1 : -1;
 }
 
 static double enemy_roll_cooldown(void) {

@@ -1,5 +1,12 @@
 static double enemy_can_hit_player(void);
+static double enemy_attack_lane_target(double angle);
+static double enemy_observed_punch_threat(void);
+static void enemy_tactics_tick(double d, double reach);
+static double enemy_tactical_distance(double reach);
 static double start_enemy_attack(void);
+static void enemy_face_angle(double ta);
 static void enemy_face_player(void);
+static void enemy_face_attack(void);
 static void enemy_engage(double desired);
+static void enemy_begin_dodge(double threat_x, double threat_y);
 static void update_enemy(void);
