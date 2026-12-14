@@ -7851,6 +7851,7 @@ int main(void) {
     azum_zombie_tex_ok = azum_zombie_punch_tex_ok = 1;
     astra_arctic_tex_ok = astra_arctic_punch_tex_ok = 1;
     ordinary_garland_tex_ok = ordinary_garland_punch_tex_ok = 1;
+    codecracker_loutka_tex_ok = codecracker_loutka_punch_tex_ok = 1;
     assert(strcmp(fighter_sprite(CLASS_AZUM, 0, SKIN_NORMAL), AZUM_TEX) == 0);
     assert(strcmp(fighter_sprite(CLASS_AZUM, 1, SKIN_NORMAL), AZUM_PUNCH_TEX) == 0);
     assert(strcmp(fighter_sprite(CLASS_AZUM, 0, SKIN_ZOMBIE), AZUM_ZOMBIE_TEX) == 0);
@@ -7862,6 +7863,9 @@ int main(void) {
     FighterSpritePair zombie_pair = look_sprite_pair(LOOK_ZOMBIE);
     FighterSpritePair arctic_astra_pair = look_sprite_pair(LOOK_ASTRA_ARCTIC);
     FighterSpritePair garland_pair = look_sprite_pair(LOOK_ORDINARY_GARLAND);
+    FighterSpritePair loutka_pair = look_sprite_pair(LOOK_CODECRACKER_LOUTKA);
+    assert(strcmp(loutka_pair.idle, CODECRACKER_LOUTKA_TEX) == 0 &&
+           strcmp(loutka_pair.punch, CODECRACKER_LOUTKA_PUNCH_TEX) == 0);
     assert(strcmp(garland_pair.idle, ORDINARY_GARLAND_TEX) == 0 &&
            strcmp(garland_pair.punch, ORDINARY_GARLAND_PUNCH_TEX) == 0);
     assert(strcmp(azum_pair.idle, AZUM_TEX) == 0 && strcmp(azum_pair.punch, AZUM_PUNCH_TEX) == 0);
@@ -7887,6 +7891,12 @@ int main(void) {
     assert(fighter_look_of(FLOOK_REMOTE) == LOOK_MEME);
     assert(strcmp(look_tex(fighter_look_of(FLOOK_REMOTE), 0), AZUM_MEME_TEX) == 0);
     assert(strcmp(look_tex(fighter_look_of(FLOOK_REMOTE), 1), AZUM_MEME_PUNCH_TEX) == 0);
+    resolve_fighter_look(FLOOK_ME, CLASS_CODECRACKER, SKIN_PUPPET);
+    assert(fighter_look_of(FLOOK_ME) == LOOK_CODECRACKER_LOUTKA);
+    assert(strcmp(look_tex(fighter_look_of(FLOOK_ME), 0), CODECRACKER_LOUTKA_TEX) == 0);
+    assert(strcmp(look_tex(fighter_look_of(FLOOK_ME), 1), CODECRACKER_LOUTKA_PUNCH_TEX) == 0);
+    resolve_fighter_look(FLOOK_REMOTE, CLASS_CODECRACKER, SKIN_PUPPET);
+    assert(fighter_look_of(FLOOK_REMOTE) == LOOK_CODECRACKER_LOUTKA);
     stub_login_nick[0] = 0;
     stub_nicks[0][0] = 0;
     /* Local, solo-enemy and online fighters share one restrained light strength
@@ -11579,9 +11589,9 @@ int main(void) {
     assert(skin_unlocked_for(CLASS_CODECRACKER, SKIN_PUPPET) == 1);
     pick_skin(1);
     assert(current_skin() == SKIN_PUPPET && ((int)skin_flags() & 2048) == 2048);
-    /* Loutka is intentionally visual-only metadata for now: CodeCracker keeps
-     * the same mimic resolver rather than replacing any sprite. */
-    assert(class_look(CLASS_CODECRACKER, SKIN_PUPPET) == class_look(CLASS_CODECRACKER, SKIN_NORMAL));
+    assert(class_look(CLASS_CODECRACKER, SKIN_PUPPET) == LOOK_CODECRACKER_LOUTKA);
+    assert(strcmp(fighter_sprite(CLASS_CODECRACKER, 0, SKIN_PUPPET), CODECRACKER_LOUTKA_TEX) == 0);
+    assert(strcmp(fighter_sprite(CLASS_CODECRACKER, 1, SKIN_PUPPET), CODECRACKER_LOUTKA_PUNCH_TEX) == 0);
     player_class = CLASS_ORDINARY;
     codecracker_skin = SKIN_NORMAL;
     assert(skin_at_index(CLASS_ASTRA, 2) == SKIN_ASTRA_ARCTIC);

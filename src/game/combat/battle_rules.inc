@@ -11,6 +11,9 @@ static FighterSpritePair look_sprite_pair(double look) {
     } else if (look == LOOK_ZOMBIE) {
         pair.idle = AZUM_ZOMBIE_TEX;
         pair.punch = AZUM_ZOMBIE_PUNCH_TEX;
+    } else if (look == LOOK_CODECRACKER_LOUTKA) {
+        pair.idle = CODECRACKER_LOUTKA_TEX;
+        pair.punch = CODECRACKER_LOUTKA_PUNCH_TEX;
     } else if (look == LOOK_ASTRA_ARCTIC) {
         pair.idle = ASTRA_ARCTIC_TEX;
         pair.punch = ASTRA_ARCTIC_PUNCH_TEX;
@@ -81,6 +84,9 @@ static double look_ready(double look) {
 static double class_is_astra(double cls) { return cls == CLASS_ASTRA; }
 
 static double class_look(double cls, double skin) {
+    if (cls == CLASS_CODECRACKER && skin == SKIN_PUPPET) {
+        return LOOK_CODECRACKER_LOUTKA;
+    }
     if (cls == CLASS_AZUM && skin == SKIN_MEME) {
         return LOOK_MEME;
     }

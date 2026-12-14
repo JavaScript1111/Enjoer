@@ -134,6 +134,15 @@ def check_assets() -> None:
     bad_texture_names = [name for name in texture_names
                          if not name.isascii() or name != name.lower() or " " in name]
     assert not bad_texture_names, f"Invalid texture filenames: {bad_texture_names}"
+    loutka_names = ("codecracker_loutka.png", "codecracker_loutka_punch.png")
+    for name in loutka_names:
+        path = ROOT / "assets" / "textures" / name
+        header = path.read_bytes()[:24]
+        assert header[:8] == b"\x89PNG\r\n\x1a\n", f"{name} must be PNG"
+        assert (int.from_bytes(header[16:20], "big"), int.from_bytes(header[20:24], "big")) == (50, 50), \
+            f"{name} must be a 50x50 fighter sprite"
+    assert not list(ROOT.glob("Без названия889_*.png")), \
+        "The uploaded Loutka art must be moved out of the repository root"
     meme_source = ROOT / "artwork" / "source" / "azum_meme"
     for original in ("azum_meme_idle_original.png", "azum_meme_punch_original.png",
                      "azum_meme_avatar_original.jpg"):
@@ -174,6 +183,10 @@ def check_assets() -> None:
     assert '"Meme"' in skins_source, "The personal skin must be named Meme"
     assert "return AZUM_MEME_AVATAR_TEX;" in look_rules, \
         "The Meme Azum portrait must appear in the Azum joke-skin card"
+    assert "LOOK_CODECRACKER_LOUTKA" in look_source and \
+        "pair.idle = CODECRACKER_LOUTKA_TEX" in look_rules and \
+        "pair.punch = CODECRACKER_LOUTKA_PUNCH_TEX" in look_rules, \
+        "The selected Loutka skin must use both uploaded CodeCracker sprites"
     layout = (game / "ui" / "layout.inc").read_text(encoding="utf-8")
     assert "skins_card_w_fit" in layout, "All four Azum skins must fit the available screen width"
     assert "skin == SKIN_MEME ? 0.9 : 1.0" in layout, "The Meme skin card must be about 10% smaller"

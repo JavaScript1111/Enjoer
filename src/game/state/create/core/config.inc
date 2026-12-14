@@ -166,7 +166,7 @@ SKIN_ZOMBIE = 1;
 SKIN_ASTRA_ARCTIC = 2;
 SKIN_GARLAND = 2;
 SKIN_MEME = 3;
-/* Loutka is a reward placeholder and deliberately reuses CodeCracker visuals. */
+/* Loutka is the CodeCracker appearance rewarded by opravdová marioneta. */
 SKIN_PUPPET = 1;
 /* Azum has Normal, Zombie and the private Meme skin; Astra has an Arctic skin. */
 SKIN_COUNT = 4;
@@ -190,6 +190,7 @@ LOOK_ASTRA_BASE = 11;
 LOOK_MEME = 12;
 LOOK_ASTRA_ARCTIC = 13;
 LOOK_ORDINARY_GARLAND = 14;
+LOOK_CODECRACKER_LOUTKA = 15;
 azum_tex_ok = 0;
 azum_zombie_tex_ok = 0;
 azum_zombie_punch_tex_ok = 0;
@@ -210,6 +211,8 @@ santa_punch_tex_ok = 0;
 ebuc_punch_tex_ok = 0;
 ebuc_elf_tex_ok = 0;
 ebuc_elf_punch_tex_ok = 0;
+codecracker_loutka_tex_ok = 0;
+codecracker_loutka_punch_tex_ok = 0;
 astra_tex_ok = 0;
 astra_punch_tex_ok = 0;
 astra_base_tex_ok = 0;

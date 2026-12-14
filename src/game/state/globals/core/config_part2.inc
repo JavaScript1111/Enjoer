@@ -134,6 +134,8 @@ const char *EBUC_ELF_CARD_TEX;
 const char *ASTRA_CARD_TEX;
 const char *ASTRA_XASTRA_CARD_TEX;
 const char *CODECRACKER_CARD_TEX;
+const char *CODECRACKER_LOUTKA_TEX;
+const char *CODECRACKER_LOUTKA_PUNCH_TEX;
 const char *ASTRA_TEX;
 const char *ASTRA_PUNCH_TEX;
 const char *ASTRA_BASE_TEX;
