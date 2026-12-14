@@ -33,7 +33,7 @@ static double achievement_bit(double i) {
     /* if (i == 5) { */
     /*     return ACH_BUK_GIFT; */
     /* } */
-    return ACH_LEGENDS;
+    return 0;
 }
 
 static const char *achievement_title(double i) {
@@ -59,7 +59,7 @@ static const char *achievement_title(double i) {
     /* if (i == 5) { */
     /*     return tr_achievement_buk(); */
     /* } */
-    return tr_achievement_legends();
+    return "";
 }
 
 static const char *achievement_desc(double i) {
@@ -85,7 +85,7 @@ static const char *achievement_desc(double i) {
     /* if (i == 5) { */
     /*     return tr_achievement_buk_desc(); */
     /* } */
-    return tr_achievement_legends_desc();
+    return "";
 }
 
 static double ach_scroll_allowed(void) {

@@ -164,9 +164,9 @@ static const char *tr_achievement_legends(void) {
 
 static const char *tr_achievement_legends_desc(void) {
     if (language == 1) {
-        return "Возродиться за Азума 7 раз не выходя из игры";
+        return "Возродиться за Азума 7 раз не выходя из игры. Награда: скин «Зомби» для Азума";
     }
-    return "Revive as Azum 7 times without leaving the game";
+    return "Revive as Azum 7 times without leaving the game. Reward: Azum's Zombie skin";
 }
 
 static const char *tr_achievement_grass(void) {
@@ -205,9 +205,9 @@ static const char *tr_achievement_true_puppet(void) { return "opravdová marione
 
 static const char *tr_achievement_true_puppet_desc(void) {
     if (language == 1) {
-        return "Побывать на ивенте с Дедом Морозом, который швыряется конфетами";
+        return "Побывать на ивенте с Дедом Морозом, который швыряется конфетами. Награда: скин Loutka для CodeCracker";
     }
-    return "Visit the candy-throwing Ded Moroz event";
+    return "Visit the candy-throwing Ded Moroz event. Reward: CodeCracker's Loutka skin";
 }
 
 static const char *tr_achievement_buk(void) {

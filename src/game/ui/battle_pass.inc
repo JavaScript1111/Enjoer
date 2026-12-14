@@ -88,7 +88,8 @@ static const char *bp_reward_text(double t) {
     if (t == 9) return ds_concat("+150 ", tr_cups_unit());
     if (t == 10) return language == 1 ? "Дед Мороз" : "Santa";
     if (t == 11) return ds_concat("+225 ", tr_cups_unit());
-    return language == 1 ? "Арктический Дед Мороз" : "Arctic Santa";
+    if (t == 12) return language == 1 ? "Арктический Дед Мороз" : "Arctic Santa";
+    return "";
 }
 
 static void bp_grant(double t) {
@@ -123,6 +124,7 @@ static void bp_grant(double t) {
 }
 
 static void bp_claim(double t) {
+    if (t != floor(t) || t < 1 || t > BP_TIERS) return;
     if (bpass_allowed() != 1) {
         return;
     }

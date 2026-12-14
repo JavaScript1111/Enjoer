@@ -564,7 +564,7 @@ static void recording_show_native_controls(void) {
     const char *labels[5] = {"", "", "", "", ""};
     char packed[320];
     double visible = ui_battle_controls_scale();
-    double punch_on = class_is_astra(player_class) == 0;
+    double punch_on = 1;
     double super_on = class_has_super(player_class) == 1 &&
                       (game_state == ST_SOLO || game_state == ST_ONLINE || game_state == ST_BOSS);
     const char *punch_label = punch_cd > 0 ? ds_num_to_string(floor(punch_cd + 0.999)) : tr_punch();
@@ -688,11 +688,8 @@ static void draw_controls(void) {
         punch_label = ds_num_to_string(floor(punch_cd + 0.999));
         punch_label_scale = 0.92;
     }
-    /* Astra has no ordinary punch; her attacks come only from the shield and
-     * its unlocked counterattack. Other classes punch immediately on press. */
-    if (class_is_astra(player_class) == 0) {
-        draw_pad(atk_x, atk_y, battle_pad_r(), 0xE94560, punch_label, punch_label_scale);
-    }
+    /* Every class, including Astra, keeps the basic attack available. */
+    draw_pad(atk_x, atk_y, battle_pad_r(), 0xE94560, punch_label, punch_label_scale);
     if (game_state == ST_SOLO || game_state == ST_ONLINE || game_state == ST_BOSS) {
         const char *dash_label = tr_quick_dash();
         /* Dash readiness and its short speed boost must not recolour the pad:

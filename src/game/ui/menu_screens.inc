@@ -292,7 +292,14 @@ static void draw_skin_card(double index) {
     double sprite = 50 * skin_preview_scale() * card_scale;
     double sx = x + (w - sprite) / 2;
     double preview_y = top + (skin_preview_y() - skins_top()) * card_scale;
-    draw_class_render(player_class, skin, sx, preview_y, sprite);
+    /* A non-default skin card previews that skin's actual fighter look. Generic
+     * class-card art is intentionally reserved for the Normal card; otherwise
+     * Zombie, Elf, Xastra, Arctic, Garland and Loutka could all show base art. */
+    if (skin == SKIN_NORMAL) {
+        draw_class_render(player_class, skin, sx, preview_y, sprite);
+    } else {
+        draw_card_look(card_look(player_class, skin), sx, preview_y, sprite / 50);
+    }
     uint32_t c = shade(panel_text(locked), 1 - PRESS_SHADE * p);
     const char *status = skin_hint_for(player_class, skin);
     if (locked == 0) {
@@ -316,7 +323,7 @@ static void draw_skins(void) {
         skin = skin + 1;
     }
     skin_msg_t = tick_down(skin_msg_t);
-    draw_msg(tr_skins_note_for(player_class), skins_msg_y(), skin_msg_t);
+    draw_msg(tr_skins_note_for(skin_msg_class, skin_msg_skin), skins_msg_y(), skin_msg_t);
     draw_back();
 }
 
@@ -494,6 +501,16 @@ static void draw_leaderboard_profile(void) {
     double level = net_leaderboard_level(i);
     double rank = clamp(floor(net_leaderboard_rank_xp(i) / 6), 0, 100);
     const char *nick = net_leaderboard_nick(i);
+    if (cls != floor(cls)) cls = CLASS_ORDINARY;
+    else cls = floor(cls);
+    if (skin != floor(skin)) skin = SKIN_NORMAL;
+    else skin = floor(skin);
+    if (cls == 5) cls = CLASS_ASTRA; /* legacy Astra ID */
+    if (class_id_valid(cls) != 1) cls = CLASS_ORDINARY;
+    if (skin_valid_for_class(cls, skin) != 1 ||
+        (cls == CLASS_AZUM && skin == SKIN_MEME && meme_skin_nick(nick) != 1)) {
+        skin = SKIN_NORMAL;
+    }
     const char *time_s = leaderboard_playtime_text(net_leaderboard_playtime(i));
     uint32_t edge = RGB(177, 128, 255);
     uint32_t panel_bg = RGB(35, 25, 61);

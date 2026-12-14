@@ -7882,6 +7882,246 @@ static void test_shared_global_timing(void) {
     puts("global timing: banners and events share one online UTC window");
 }
 
+static void test_skin_metadata_matrix(void) {
+    double classes[] = {
+        CLASS_ORDINARY, CLASS_ORDINARY, CLASS_ORDINARY,
+        CLASS_AZUM, CLASS_AZUM, CLASS_AZUM,
+        CLASS_SANTA, CLASS_SANTA,
+        CLASS_EBUC, CLASS_EBUC,
+        CLASS_ASTRA, CLASS_ASTRA, CLASS_ASTRA,
+        CLASS_CODECRACKER, CLASS_CODECRACKER
+    };
+    double skins[] = {
+        SKIN_NORMAL, SKIN_SPECIAL, SKIN_GARLAND,
+        SKIN_NORMAL, SKIN_ZOMBIE, SKIN_MEME,
+        SKIN_NORMAL, SKIN_SPECIAL,
+        SKIN_NORMAL, SKIN_SPECIAL,
+        SKIN_NORMAL, SKIN_SPECIAL, SKIN_ASTRA_ARCTIC,
+        SKIN_NORMAL, SKIN_PUPPET
+    };
+    double looks[] = {
+        LOOK_ORDINARY, LOOK_GOLD, LOOK_ORDINARY_GARLAND,
+        LOOK_AZUM, LOOK_ZOMBIE, LOOK_MEME,
+        LOOK_SANTA, LOOK_SANTA_ARCTIC,
+        LOOK_EBUC, LOOK_ELF,
+        LOOK_ASTRA_BASE, LOOK_ASTRA, LOOK_ASTRA_ARCTIC,
+        LOOK_ORDINARY, LOOK_CODECRACKER_LOUTKA
+    };
+    const char *names_en[] = {
+        "Normal", "Pumpkin", "Garland",
+        "Normal", "Zombie", "Meme",
+        "Normal", "Arctic",
+        "Normal", "Elf",
+        "Normal", "Xastra", "Arctic",
+        "Normal", "Loutka"
+    };
+    const char *names_ru[] = {
+        "Обычный", "Тыква", "Гирлянда",
+        "Обычный", "Зомби", "Мемный",
+        "Обычный", "Арктический",
+        "Обычный", "Эльф",
+        "Обычный", "Xastra", "Арктическая",
+        "Обычный", "Loutka"
+    };
+    const char *hints_en[] = {
+        "", "Exclusive skin", "Battle Pass tier 5 reward",
+        "", "Legends never die...", "Personal joke skin",
+        "", "Battle Pass tier 12 reward",
+        "", "Battle Pass tier 3 reward",
+        "", "Unlocked with Astra", "Battle Pass tier 8 reward",
+        "", "opravdová marioneta reward"
+    };
+    const char *hints_ru[] = {
+        "", "Эксклюзивный скин", "Награда 5-го уровня Баттл-пасса",
+        "", "Легенды не умирают...", "Личный шуточный скин",
+        "", "Награда 12-го уровня Баттл-пасса",
+        "", "Награда 3-го уровня Баттл-пасса",
+        "", "Открывается при покупке Астры", "Награда 8-го уровня Баттл-пасса",
+        "", "Награда за opravdová marioneta"
+    };
+    const size_t pair_count = sizeof(classes) / sizeof(classes[0]);
+    double saved_language = language, saved_login = stub_login_status;
+    char saved_nick[sizeof(stub_login_nick)];
+    snprintf(saved_nick, sizeof(saved_nick), "%s", stub_login_nick);
+    stub_login_status = 2;
+    snprintf(stub_login_nick, sizeof(stub_login_nick), "%s", ADMIN_NICK);
+
+    assert(skin_count_for(CLASS_ORDINARY) == 3 && skin_at_index(CLASS_ORDINARY, 2) == SKIN_GARLAND);
+    assert(skin_count_for(CLASS_AZUM) == 3 && skin_at_index(CLASS_AZUM, 2) == SKIN_MEME);
+    assert(skin_count_for(CLASS_SANTA) == 2 && skin_count_for(CLASS_EBUC) == 2);
+    assert(skin_count_for(CLASS_ASTRA) == 3 && skin_at_index(CLASS_ASTRA, 2) == SKIN_ASTRA_ARCTIC);
+    assert(skin_count_for(CLASS_CODECRACKER) == 2 && skin_count_for(CLASS_IZUM) == 0);
+
+    language = 0;
+    for (size_t i = 0; i < pair_count; i++) {
+        assert(skin_valid_for_class(classes[i], skins[i]) == 1);
+        assert(skin_listed_for(classes[i], skins[i]) == 1);
+        assert(strcmp(skin_name_for(classes[i], skins[i]), names_en[i]) == 0);
+        assert(strcmp(skin_hint_for(classes[i], skins[i]), hints_en[i]) == 0);
+        assert(strcmp(tr_skins_note_for(classes[i], skins[i]), hints_en[i]) == 0);
+        assert(class_look(classes[i], skins[i]) == looks[i]);
+        if (!(classes[i] == CLASS_AZUM && skins[i] == SKIN_ZOMBIE)) {
+            assert(strstr(skin_hint_for(classes[i], skins[i]), "Legends") == NULL);
+        }
+    }
+    language = 1;
+    for (size_t i = 0; i < pair_count; i++) {
+        assert(strcmp(skin_name_for(classes[i], skins[i]), names_ru[i]) == 0);
+        assert(strcmp(skin_hint_for(classes[i], skins[i]), hints_ru[i]) == 0);
+        assert(strcmp(tr_skins_note_for(classes[i], skins[i]), hints_ru[i]) == 0);
+        if (!(classes[i] == CLASS_AZUM && skins[i] == SKIN_ZOMBIE)) {
+            assert(strstr(skin_hint_for(classes[i], skins[i]), "Легенды") == NULL);
+        }
+    }
+
+    /* Shared IDs cannot import another class's name, requirement or preview. */
+    {
+        double bad_classes[] = { CLASS_ORDINARY, CLASS_AZUM, CLASS_SANTA, CLASS_EBUC,
+                                 CLASS_ASTRA, CLASS_CODECRACKER, CLASS_IZUM };
+        double bad_skins[] = { SKIN_MEME, SKIN_ASTRA_ARCTIC, SKIN_GARLAND, SKIN_GARLAND,
+                               SKIN_MEME, SKIN_GARLAND, SKIN_SPECIAL };
+        for (size_t i = 0; i < sizeof(bad_classes) / sizeof(bad_classes[0]); i++) {
+            assert(skin_valid_for_class(bad_classes[i], bad_skins[i]) == 0);
+            assert(skin_listed_for(bad_classes[i], bad_skins[i]) == 0);
+            assert(skin_unlocked_for(bad_classes[i], bad_skins[i]) == 0);
+            assert(strcmp(skin_name_for(bad_classes[i], bad_skins[i]), "") == 0);
+            assert(strcmp(skin_hint_for(bad_classes[i], bad_skins[i]), "") == 0);
+            assert(strcmp(tr_skins_note_for(bad_classes[i], bad_skins[i]), "") == 0);
+            assert(class_look(bad_classes[i], bad_skins[i]) == class_look(bad_classes[i], SKIN_NORMAL));
+        }
+    }
+
+    /* Meme remains a valid Azum ID but is not listed for other accounts. */
+    snprintf(stub_login_nick, sizeof(stub_login_nick), "%s", "ordinary_player");
+    assert(skin_valid_for_class(CLASS_AZUM, SKIN_MEME) == 1);
+    assert(skin_count_for(CLASS_AZUM) == 2 && skin_listed_for(CLASS_AZUM, SKIN_MEME) == 0);
+    assert(strcmp(skin_name_for(CLASS_AZUM, SKIN_MEME), "") == 0);
+    snprintf(stub_login_nick, sizeof(stub_login_nick), "%s", ADMIN_NICK);
+
+    /* Skin cards use each non-default fighter model rather than the class's
+     * generic card art. This catches wrong Zombie/Elf/Arctic/Loutka previews. */
+    {
+        double saved_cls = player_class;
+        const char *saved_ground = last_ground;
+        for (size_t i = 0; i < pair_count; i++) {
+            if (skins[i] == SKIN_NORMAL) continue;
+            player_class = classes[i];
+            double index = 0;
+            while (index < skin_count_for(classes[i]) && skin_at_index(classes[i], index) != skins[i]) {
+                index = index + 1;
+            }
+            assert(index < skin_count_for(classes[i]));
+            last_ground = NULL;
+            draw_skin_card(index);
+            assert(last_ground != NULL && strcmp(last_ground, look_idle_tex(looks[i])) == 0);
+        }
+        player_class = saved_cls;
+        last_ground = saved_ground;
+    }
+
+    /* Achievement and Battle Pass metadata names the same class/skin reward,
+     * and invalid indexes never fall through to Legends or Arctic Santa. */
+    language = 0;
+    assert(achievement_bit(0) == ACH_LEGENDS && achievement_bit(5) == ACH_TRUE_PUPPET);
+    assert(strcmp(achievement_title(5), "opravdová marioneta") == 0);
+    assert(strstr(achievement_desc(0), "Azum's Zombie skin") != NULL);
+    assert(strstr(achievement_desc(5), "CodeCracker's Loutka skin") != NULL);
+    assert(achievement_bit(6) == 0 && strcmp(achievement_title(6), "") == 0 &&
+           strcmp(achievement_desc(6), "") == 0);
+    assert(strcmp(bp_reward_text(3), "Elf ebuC") == 0);
+    assert(strcmp(bp_reward_text(5), "Garland") == 0);
+    assert(strcmp(bp_reward_text(8), "Arctic Astra") == 0);
+    assert(strcmp(bp_reward_text(12), "Arctic Santa") == 0);
+    assert(strcmp(bp_reward_text(0), "") == 0 && strcmp(bp_reward_text(13), "") == 0);
+    language = 1;
+    assert(strstr(achievement_desc(0), "скин «Зомби» для Азума") != NULL);
+    assert(strstr(achievement_desc(5), "скин Loutka для CodeCracker") != NULL);
+    assert(strcmp(bp_reward_text(3), "Эльф буКа") == 0);
+    assert(strcmp(bp_reward_text(5), "Гирлянда") == 0);
+    assert(strcmp(bp_reward_text(8), "Арктическая Астра") == 0);
+    assert(strcmp(bp_reward_text(12), "Арктический Дед Мороз") == 0);
+
+    /* Every unlock source is tied to its exact class/skin pair. In particular,
+     * owning Astra unlocks Xastra, but not the tier-eight Arctic skin. */
+    {
+        double saved_ach = achievement_mask, saved_bp = bp_claimed;
+        double saved_gold = ordinary_gold_owned, saved_garland = ordinary_garland_owned;
+        double saved_elf = ebuc_elf_owned, saved_arctic = astra_arctic_owned;
+        double saved_astra_owned = class_owned_of(CLASS_ASTRA);
+        double saved_santa_owned = class_owned_of(CLASS_SANTA);
+        achievement_mask = 0;
+        bp_claimed = 0;
+        ordinary_gold_owned = 0;
+        ordinary_garland_owned = 0;
+        ebuc_elf_owned = 0;
+        astra_arctic_owned = 0;
+        set_class_owned(CLASS_ASTRA, 1);
+        set_class_owned(CLASS_SANTA, 1);
+        assert(skin_unlocked_for(CLASS_ORDINARY, SKIN_SPECIAL) == 0);
+        assert(skin_unlocked_for(CLASS_ORDINARY, SKIN_GARLAND) == 0);
+        assert(skin_unlocked_for(CLASS_AZUM, SKIN_ZOMBIE) == 0);
+        assert(skin_unlocked_for(CLASS_AZUM, SKIN_MEME) == 1);
+        assert(skin_unlocked_for(CLASS_SANTA, SKIN_SPECIAL) == 0);
+        assert(skin_unlocked_for(CLASS_EBUC, SKIN_SPECIAL) == 0);
+        assert(skin_unlocked_for(CLASS_ASTRA, SKIN_SPECIAL) == 1);
+        assert(skin_unlocked_for(CLASS_ASTRA, SKIN_ASTRA_ARCTIC) == 0);
+        assert(skin_unlocked_for(CLASS_CODECRACKER, SKIN_PUPPET) == 0);
+
+        achievement_mask = (double)((int)ACH_LEGENDS | (int)ACH_TRUE_PUPPET);
+        bp_claimed = 12;
+        ordinary_gold_owned = 1;
+        ordinary_garland_owned = 1;
+        ebuc_elf_owned = 1;
+        astra_arctic_owned = 1;
+        assert(skin_unlocked_for(CLASS_ORDINARY, SKIN_SPECIAL) == 1);
+        assert(skin_unlocked_for(CLASS_ORDINARY, SKIN_GARLAND) == 1);
+        assert(skin_unlocked_for(CLASS_AZUM, SKIN_ZOMBIE) == 1);
+        assert(skin_unlocked_for(CLASS_SANTA, SKIN_SPECIAL) == 1);
+        assert(skin_unlocked_for(CLASS_EBUC, SKIN_SPECIAL) == 1);
+        assert(skin_unlocked_for(CLASS_ASTRA, SKIN_ASTRA_ARCTIC) == 1);
+        assert(skin_unlocked_for(CLASS_CODECRACKER, SKIN_PUPPET) == 1);
+
+        achievement_mask = saved_ach;
+        bp_claimed = saved_bp;
+        ordinary_gold_owned = saved_gold;
+        ordinary_garland_owned = saved_garland;
+        ebuc_elf_owned = saved_elf;
+        astra_arctic_owned = saved_arctic;
+        set_class_owned(CLASS_ASTRA, saved_astra_owned);
+        set_class_owned(CLASS_SANTA, saved_santa_owned);
+    }
+
+    /* The locked Loutka click stores both halves of the identity. */
+    {
+        double saved_cls = player_class, saved_code_skin = codecracker_skin;
+        double saved_ach = achievement_mask, saved_msg_t = skin_msg_t;
+        double saved_msg_class = skin_msg_class, saved_msg_skin = skin_msg_skin;
+        player_class = CLASS_CODECRACKER;
+        codecracker_skin = SKIN_NORMAL;
+        achievement_mask = 0;
+        skin_msg_t = 0;
+        pick_skin(1);
+        assert(skin_msg_t == msg_time && skin_msg_class == CLASS_CODECRACKER && skin_msg_skin == SKIN_PUPPET);
+        language = 0;
+        assert(strcmp(tr_skins_note_for(skin_msg_class, skin_msg_skin), "opravdová marioneta reward") == 0);
+        assert(strstr(tr_skins_note_for(skin_msg_class, skin_msg_skin), "Legends") == NULL);
+        language = 1;
+        assert(strcmp(tr_skins_note_for(skin_msg_class, skin_msg_skin), "Награда за opravdová marioneta") == 0);
+        assert(strstr(tr_skins_note_for(skin_msg_class, skin_msg_skin), "Легенды") == NULL);
+        player_class = saved_cls;
+        codecracker_skin = saved_code_skin;
+        achievement_mask = saved_ach;
+        skin_msg_t = saved_msg_t;
+        skin_msg_class = saved_msg_class;
+        skin_msg_skin = saved_msg_skin;
+    }
+
+    language = saved_language;
+    stub_login_status = saved_login;
+    snprintf(stub_login_nick, sizeof(stub_login_nick), "%s", saved_nick);
+    puts("skin metadata: all class/skin names, hints, unlocks, notes and looks OK");
+}
+
 /* Result panels use the same rounded gradient face as buttons. */
 static void assert_result_card_gradient(double result, uint32_t face) {
     finished = result;
@@ -7905,6 +8145,7 @@ int main(void) {
     assert(player->hp == class_base_hp_for(CLASS_ORDINARY) &&
            enemy->hp == class_base_hp_for(CLASS_ORDINARY));
     assert(class_level_tbl && remote_punches && plates_candies && flake_cache);
+    test_skin_metadata_matrix();
     test_shared_global_timing();
     /* Leaderboard profiles format whole minutes only, promoting naturally to
      * hours and days without ever exposing seconds. */
@@ -10666,21 +10907,58 @@ int main(void) {
         punch_left = 0;
         punch_cd = 0;
         assert(player_visual_punching() == 2);
-        /* Astra never regains an ordinary punch: the red pad is absent and an
-         * attack-pad press cannot cancel her shield or start a generic hit. */
+        /* Astra keeps the red basic-attack pad. Attacking while shielding
+         * deliberately drops the shield, starts a real hit and publishes the
+         * punch pose instead of leaving the player unable to fight. */
         adm_reset_log();
         draw_controls();
-        assert(adm_has_rgb(0xE94560u) == 0);
+        assert(adm_has_rgb(0xE94560u) == 1);
         touch_game(ui_battle_control_x(atk_x), atk_y, 0, 79);
-        assert(punch->active == 0 && punch_left == 0 && queued_punch == 0);
-        assert(astra_parry_active() == 1 && fabs(astra_parry_t - 0.7) < 1e-9);
-        assert(player_visual_punching() == 2);
+        assert(punch->active == 1 && punch_left == punch_time && queued_punch == 0);
+        assert(astra_parry_active() == 0 && astra_parry_t == 0);
+        assert(player_visual_punching() == 1);
+        punch->active = 0;
+        punch_left = 0;
+        punch_cd = 0;
         fire_punch();
-        assert(punch->active == 0 && queued_punch == 0);
+        assert(punch->active == 1 && queued_punch == 0);
         assert(astra_grab_ready_t == 0);
+        /* Regression for the live New Year event: an online Astra must retain
+         * both the visible red pad and a working basic attack while the global
+         * Ded Moroz event and seasonal snowballs are active. */
+        {
+            double saved_state = game_state, saved_ready = online_ready;
+            double saved_event = event_mode, saved_intro = battle_intro_t;
+            double saved_xmas = stub_christmas;
+            double saved_chat_open = chat_open;
+            game_state = ST_ONLINE;
+            online_ready = 1;
+            event_mode = 3;
+            battle_intro_t = 0;
+            stub_christmas = 1;
+            chat_open = 0;
+            punch->active = 0;
+            punch_left = 0;
+            punch_cd = 0;
+            astra_state = 0;
+            astra_parry_t = 0;
+            adm_reset_log();
+            draw_controls();
+            assert(adm_has_rgb(0xE94560u) == 1);
+            assert(christmas_pad_hit(ui_battle_control_x(atk_x), atk_y) == 0);
+            double shot_before = punch->shot;
+            touch_game(ui_battle_control_x(atk_x), atk_y, 0, 80);
+            assert(punch->active == 1 && punch_left == punch_time && punch->shot == floor(shot_before) + 1);
+            game_state = saved_state;
+            online_ready = saved_ready;
+            event_mode = saved_event;
+            battle_intro_t = saved_intro;
+            stub_christmas = saved_xmas;
+            chat_open = saved_chat_open;
+        }
         stub_circle_color = 0;
         draw_purple_guard(player->x, player->y, astra_parry_active(), player_scale);
-        assert(stub_circle_color != 0);
+        assert(stub_circle_color == 0); /* basic attack cancelled the shield */
         astra_parry_t = 0;
         astra_parry_blocked = 0;
         astra_cd = 0;
@@ -11131,27 +11409,46 @@ int main(void) {
         stub_cc_super[1] = 0;
         revive_prot = 0;
 
-        /* 3b) read_remotes preserves SKIN_MEME (3) on Azum and SKIN_ASTRA_ARCTIC (2) on Astra,
-         * while clamping out-of-range skins to SKIN_NORMAL. */
-        stub_online[1] = 1;
-        stub_ralive[1] = 1;
-        stub_hp[1] = 10;
-        stub_class[1] = CLASS_AZUM;
-        stub_rskin[1] = SKIN_MEME;
-        arr_set(remotes, 1 * remote_fields, 0);
-        read_remotes();
-        assert(arr_get(remotes, 1 * remote_fields + 11) == SKIN_MEME);
-        stub_rskin[1] = 2; /* unused Azum slot clamps to normal */
-        arr_set(remotes, 1 * remote_fields, 0);
-        read_remotes();
-        assert(arr_get(remotes, 1 * remote_fields + 11) == SKIN_NORMAL);
-        stub_class[1] = CLASS_ASTRA;
-        stub_rskin[1] = SKIN_ASTRA_ARCTIC;
-        arr_set(remotes, 1 * remote_fields, 0);
-        read_remotes();
-        assert(arr_get(remotes, 1 * remote_fields + 11) == SKIN_ASTRA_ARCTIC);
-        stub_online[1] = 0;
-        stub_rskin[1] = 0;
+        /* 3b) Network skins are validated as exact class/skin pairs. Private
+         * Meme also requires its permitted nickname; shared numeric IDs cannot
+         * turn CodeCracker into Astra Arctic or another class's skin. */
+        {
+            char saved_remote_nick[sizeof(stub_nicks[1])];
+            snprintf(saved_remote_nick, sizeof(saved_remote_nick), "%s", stub_nicks[1]);
+            stub_online[1] = 1;
+            stub_ralive[1] = 1;
+            stub_hp[1] = 10;
+            stub_class[1] = CLASS_AZUM;
+            stub_rskin[1] = SKIN_MEME;
+            snprintf(stub_nicks[1], sizeof(stub_nicks[1]), "%s", "ordinary_player");
+            arr_set(remotes, 1 * remote_fields, 0);
+            read_remotes();
+            assert(arr_get(remotes, 1 * remote_fields + 11) == SKIN_NORMAL);
+            snprintf(stub_nicks[1], sizeof(stub_nicks[1]), "%s", ADMIN_NICK);
+            arr_set(remotes, 1 * remote_fields, 0);
+            read_remotes();
+            assert(arr_get(remotes, 1 * remote_fields + 11) == SKIN_MEME);
+            stub_rskin[1] = SKIN_ASTRA_ARCTIC; /* unused Azum slot */
+            arr_set(remotes, 1 * remote_fields, 0);
+            read_remotes();
+            assert(arr_get(remotes, 1 * remote_fields + 11) == SKIN_NORMAL);
+            stub_class[1] = CLASS_ASTRA;
+            stub_rskin[1] = SKIN_ASTRA_ARCTIC;
+            arr_set(remotes, 1 * remote_fields, 0);
+            read_remotes();
+            assert(arr_get(remotes, 1 * remote_fields + 11) == SKIN_ASTRA_ARCTIC);
+            stub_class[1] = CLASS_CODECRACKER;
+            arr_set(remotes, 1 * remote_fields, 0);
+            read_remotes();
+            assert(arr_get(remotes, 1 * remote_fields + 11) == SKIN_NORMAL);
+            stub_rskin[1] = SKIN_PUPPET;
+            arr_set(remotes, 1 * remote_fields, 0);
+            read_remotes();
+            assert(arr_get(remotes, 1 * remote_fields + 11) == SKIN_PUPPET);
+            snprintf(stub_nicks[1], sizeof(stub_nicks[1]), "%s", saved_remote_nick);
+            stub_online[1] = 0;
+            stub_rskin[1] = 0;
+        }
 
         /* 4) Azum's manual Second Life clears status effects while alive;
          * defeat itself no longer causes an automatic revive. */

@@ -223,19 +223,24 @@ static double hit_level_row(double px, double py, double n) {
 static double skins_card_gap_fit(void) {
     double count = skin_count_for(player_class);
     double available = screen_w - 2 * screen_margin;
+    if (count <= 0) return 0;
     if (skin_card_w * count + skin_card_gap * (count - 1) <= available) return skin_card_gap;
     return 8;
 }
 
 static double skins_card_w_fit(void) {
     double count = skin_count_for(player_class);
-    double gap = skins_card_gap_fit();
-    double available = screen_w - 2 * screen_margin - gap * (count - 1);
+    double gap;
+    double available;
+    if (count <= 0) return skin_card_w;
+    gap = skins_card_gap_fit();
+    available = screen_w - 2 * screen_margin - gap * (count - 1);
     return fmin(skin_card_w, fmax(48, available / count));
 }
 
 static double skins_total_w(void) {
     double count = skin_count_for(player_class);
+    if (count <= 0) return 0;
     return skins_card_w_fit() * count + skins_card_gap_fit() * (count - 1);
 }
 

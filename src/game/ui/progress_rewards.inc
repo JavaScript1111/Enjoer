@@ -181,30 +181,28 @@ static void progress_normalize(void) {
     ebuc_elf_owned = ebuc_elf_owned == 1 ? 1 : 0;
     astra_arctic_owned = astra_arctic_owned == 1 ? 1 : 0;
     ordinary_garland_owned = ordinary_garland_owned == 1 ? 1 : 0;
-    if (azum_skin < SKIN_NORMAL || azum_skin > SKIN_MEME) {
+    /* Validate every equipped value as a class/skin pair. Numeric skin IDs are
+     * shared, so a range check alone can preserve another class's skin. */
+    if (skin_valid_for_class(CLASS_AZUM, azum_skin) != 1 || azum_skin == SKIN_MEME) {
         azum_skin = SKIN_NORMAL;
     }
     if (meme_skin_selected != 1 || meme_skin_user() != 1) {
         meme_skin_selected = 0;
     }
-    if (ebuc_skin != SKIN_NORMAL && ebuc_skin != SKIN_SPECIAL) {
-        ebuc_skin = SKIN_NORMAL;
-    }
-    if (codecracker_skin != SKIN_NORMAL && codecracker_skin != SKIN_PUPPET) {
-        codecracker_skin = SKIN_NORMAL;
-    }
+    if (skin_valid_for_class(CLASS_EBUC, ebuc_skin) != 1) ebuc_skin = SKIN_NORMAL;
+    if (skin_valid_for_class(CLASS_CODECRACKER, codecracker_skin) != 1) codecracker_skin = SKIN_NORMAL;
     if (codecracker_skin == SKIN_PUPPET && has_achievement(ACH_TRUE_PUPPET) == 0) {
         codecracker_skin = SKIN_NORMAL;
     }
-    if (astra_skin < SKIN_NORMAL || astra_skin > SKIN_ASTRA_ARCTIC || class_owned_of(CLASS_ASTRA) == 0) {
+    if (skin_valid_for_class(CLASS_ASTRA, astra_skin) != 1 || class_owned_of(CLASS_ASTRA) == 0) {
         astra_skin = SKIN_NORMAL;
     }
-    if (santa_skin < SKIN_NORMAL || santa_skin > SKIN_SPECIAL || class_owned_of(CLASS_SANTA) == 0 ||
+    if (skin_valid_for_class(CLASS_SANTA, santa_skin) != 1 || class_owned_of(CLASS_SANTA) == 0 ||
         (santa_skin == SKIN_SPECIAL && bp_claimed < 12)) {
         santa_skin = SKIN_NORMAL;
     }
     ordinary_gold_owned = ordinary_gold_owned == 1 ? 1 : 0;
-    if (ordinary_gold_skin < SKIN_NORMAL || ordinary_gold_skin > SKIN_GARLAND) {
+    if (skin_valid_for_class(CLASS_ORDINARY, ordinary_gold_skin) != 1) {
         ordinary_gold_skin = SKIN_NORMAL;
     }
     if (ordinary_gold_skin == SKIN_SPECIAL && ordinary_gold_owned == 0) {

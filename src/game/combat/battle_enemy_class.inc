@@ -75,7 +75,8 @@ static double enemy_pick_random_skin(double cls) {
     if (cls == CLASS_CODECRACKER) {
         return SKIN_NORMAL;
     }
-    if (rand() % 4 == 0 && look_ready(class_look(cls, SKIN_SPECIAL)) == 1) {
+    if (rand() % 4 == 0 && skin_valid_for_class(cls, SKIN_SPECIAL) == 1 &&
+        look_ready(class_look(cls, SKIN_SPECIAL)) == 1) {
         return SKIN_SPECIAL;
     }
     return SKIN_NORMAL;

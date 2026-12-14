@@ -5,6 +5,7 @@ static double punch_damage_multiplier(void) {
 /* Ordinary punches are immediate and always use the same damage, lunge and
  * knockback. Holding the attack control never changes the hit. */
 static void start_punch_now(void) {
+    astra_cancel_parry_for_punch();
     punch->x = player->x;
     punch->y = player->y;
     punch->dx = cos(player->angle);
@@ -64,11 +65,6 @@ static double ultimate_visual_busy(void) {
 }
 
 static void fire_punch(void) {
-    /* Astra attacks only through her shield-unlocked counterattack. */
-    if (class_is_astra(player_class) == 1) {
-        queued_punch = 0;
-        return;
-    }
     if (dash_active > 0 || quick_dash_t > 0 || player_stun > 0 || player_block == 1) {
         return;
     }

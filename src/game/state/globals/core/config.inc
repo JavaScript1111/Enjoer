@@ -69,6 +69,10 @@ double class_msg_kind;
 double level_msg_t;
 double level_msg_kind;
 double skin_msg_t;
+/* The exact locked card that produced the skin notification.  Skin IDs are
+ * reused by different classes, so both parts of the identity are required. */
+double skin_msg_class;
+double skin_msg_skin;
 double achievement_mask;
 double ACH_FIRST_WIN;
 double ACH_ALL_CHARACTERS;

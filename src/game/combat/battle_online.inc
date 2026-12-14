@@ -55,21 +55,16 @@ static void read_remotes(void) {
                     rcls != CLASS_ASTRA && rcls != CLASS_CODECRACKER && rcls != CLASS_IZUM) {
                     rcls = CLASS_ORDINARY;
                 }
-                double max_skin = SKIN_SPECIAL;
-                if (rcls == CLASS_AZUM) {
-                    max_skin = SKIN_MEME;
-                } else if (rcls == CLASS_ASTRA || rcls == CLASS_ORDINARY) {
-                    max_skin = SKIN_ASTRA_ARCTIC;
-                } else if (rcls == CLASS_CODECRACKER) {
-                    max_skin = SKIN_PUPPET;
-                } else if (rcls == CLASS_IZUM) {
-                    max_skin = SKIN_NORMAL;
-                }
-                if (rskin < SKIN_NORMAL || rskin > max_skin || (rcls == CLASS_AZUM && rskin == 2)) {
+                rcls = floor(rcls);
+                if (rskin != floor(rskin)) rskin = -1;
+                else rskin = floor(rskin);
+                if (skin_valid_for_class(rcls, rskin) != 1 ||
+                    (rcls == CLASS_AZUM && rskin == SKIN_MEME &&
+                     meme_skin_nick(net_player_nick((int)s)) != 1)) {
                     rskin = SKIN_NORMAL;
                 }
-                arr_set(remotes, b + 10, floor(rcls));
-                arr_set(remotes, b + 11, floor(rskin));
+                arr_set(remotes, b + 10, rcls);
+                arr_set(remotes, b + 11, rskin);
             } else {
                 arr_set(remotes, b + 7, x);
                 arr_set(remotes, b + 8, y);
