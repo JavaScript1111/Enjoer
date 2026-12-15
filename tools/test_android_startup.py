@@ -9,6 +9,7 @@ MAIN = (ROOT / "src/platform/android/android_main.c").read_text(encoding="utf-8"
 FRAME = (ROOT / "src/engine/graphics/frame_lifecycle.inc").read_text(encoding="utf-8")
 PRESENT = (ROOT / "src/engine/graphics/vulkan_present.inc").read_text(encoding="utf-8")
 WORKFLOW = (ROOT / ".github/workflows/main.yml").read_text(encoding="utf-8")
+SMOKE = (ROOT / "tools/smoke_android_startup.sh").read_text(encoding="utf-8")
 
 
 def require(text: str, token: str, where: str) -> None:
@@ -35,6 +36,8 @@ require(PRESENT, "frame_has_draws && (pr == VK_SUCCESS || pr == VK_SUBOPTIMAL_KH
 require(PRESENT, "full-size MSAA target allocation", "Vulkan present")
 require(PRESENT, "vk_msaa_fallback_active = 1", "Vulkan present")
 require(WORKFLOW, "Smoke test APK on Android 15 emulator", "Android CI")
-require(WORKFLOW, "check_android_screenshot.py", "Android CI")
+require(WORKFLOW, "bash tools/smoke_android_startup.sh Game.apk", "Android CI")
+require(SMOKE, "FIRST_GAME_FRAME_PRESENTED", "Android runtime smoke test")
+require(SMOKE, "check_android_screenshot.py", "Android runtime smoke test")
 
 print("Android startup handoff checks passed")

@@ -261,38 +261,7 @@ jobs:
           target: default
           disable-animations: true
           emulator-options: -no-window -noaudio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 2048
-          script: |
-            set -eu
-            ADB="$ANDROID_HOME/platform-tools/adb"
-            "$ADB" install -r Game.apk
-            "$ADB" logcat -c
-            "$ADB" shell am force-stop com.cb4
-            "$ADB" shell am start -W -n com.cb4/.GameActivity
-            READY=0
-            for attempt in $(seq 1 60); do
-              if "$ADB" logcat -d -s CubicBattleStartup:I '*:S' | grep -Fq FIRST_GAME_FRAME_PRESENTED; then
-                READY=1
-                break
-              fi
-              if ! "$ADB" shell pidof com.cb4 >/dev/null; then
-                echo "::error::Cubic Battle process exited during startup"
-                break
-              fi
-              sleep 1
-            done
-            "$ADB" logcat -d > android-startup.log
-            grep -E 'CubicBattleStartup|CubicBattle|FATAL EXCEPTION|DEBUG' android-startup.log || true
-            if [ "$READY" != 1 ]; then
-              exit 1
-            fi
-            sleep 1
-            "$ADB" exec-out screencap -p > android-startup.png
-            python3 tools/check_android_screenshot.py android-startup.png
-            "$ADB" shell dumpsys activity activities | grep -E 'mResumedActivity.*com\.cb4|topResumedActivity.*com\.cb4'
-            if grep -Eq 'FATAL EXCEPTION|Fatal signal|FIRST_FRAME_TIMEOUT' android-startup.log; then
-              echo "::error::Android runtime failure found in startup log"
-              exit 1
-            fi
+          script: bash tools/smoke_android_startup.sh Game.apk
 
       - name: Publish Android APK to Release
         env:
