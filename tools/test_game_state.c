@@ -8228,7 +8228,8 @@ int main(void) {
     FighterSpritePair astra_pair = look_sprite_pair(LOOK_ASTRA_BASE);
     assert(strcmp(astra_pair.idle, ASTRA_BASE_TEX) == 0 && strcmp(astra_pair.punch, ASTRA_BASE_PUNCH_TEX) == 0);
     assert(strcmp(class_card_tex(CLASS_ASTRA, SKIN_NORMAL), PLACEHOLDER_CARD_TEX) == 0);
-    assert(strcmp(class_card_tex(CLASS_AZUM, SKIN_NORMAL), PLACEHOLDER_CARD_TEX) == 0);
+    assert(strcmp(class_card_tex(CLASS_AZUM, SKIN_NORMAL), AZUM_CARD_TEX) == 0);
+    assert(strcmp(class_card_tex(CLASS_AZUM, SKIN_ZOMBIE), PLACEHOLDER_CARD_TEX) == 0);
     assert(strcmp(class_card_tex(CLASS_EBUC, SKIN_NORMAL), PLACEHOLDER_CARD_TEX) == 0);
     assert(strcmp(class_card_tex(CLASS_CODECRACKER, SKIN_NORMAL), PLACEHOLDER_CARD_TEX) == 0);
     assert(strcmp(class_card_tex(CLASS_IZUM, SKIN_NORMAL), PLACEHOLDER_CARD_TEX) == 0);

@@ -3,6 +3,24 @@ static double blend_t[4];
 
 static double fighter_look_of(double slot) { return arr_get(fighter_looks, slot); }
 
+/* Loutka snaps a little clockwise only during an actual punch. This is a
+ * render-only offset: facing, hitboxes and movement still use the real angle.
+ * Keep it identical for the local player, the solo bot and online fighters. */
+static double fighter_loutka_draw_angle(double slot, double look, double angle) {
+    int punching = 0;
+    if (look != LOOK_CODECRACKER_LOUTKA)
+        return angle;
+    if (death_active() == 1)
+        punching = death_strike_pose(slot, 0) == 1;
+    else if (slot == FLOOK_ME)
+        punching = punch_left > 0;
+    else if (slot == FLOOK_BOT)
+        punching = enemy->state == 2;
+    else if (slot >= FLOOK_REMOTE && slot - FLOOK_REMOTE < max_players)
+        punching = arr_get(remote_punches, (slot - FLOOK_REMOTE) * punch_fields) > 0;
+    return angle + (punching ? 0.13962634015954636 : 0); /* 8 degrees */
+}
+
 static double fighter_pose_of(double slot, double punching) {
     if (punching == 2) {
         return 2;

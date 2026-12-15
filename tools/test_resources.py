@@ -134,6 +134,18 @@ def check_assets() -> None:
     bad_texture_names = [name for name in texture_names
                          if not name.isascii() or name != name.lower() or " " in name]
     assert not bad_texture_names, f"Invalid texture filenames: {bad_texture_names}"
+    # The uploaded Azum portrait is used unchanged for the normal class card.
+    azum_card = ROOT / "assets/textures/azum_card.png"
+    azum_source = ROOT / "artwork/source/azum/azum_card_original.png"
+    assert azum_card.read_bytes() == azum_source.read_bytes(), "Azum portrait must match the uploaded render"
+    header = azum_card.read_bytes()[:24]
+    assert header[:8] == b"\x89PNG\r\n\x1a\n" and \
+        (int.from_bytes(header[16:20], "big"), int.from_bytes(header[20:24], "big")) == (512, 512)
+    assert not list(ROOT.glob("Без названия758_*.png")), "Archive the uploaded Azum render outside the repository root"
+    rules = (ROOT / "src/game/combat/battle_rules.inc").read_text(encoding="utf-8")
+    textures = (ROOT / "src/game/core/textures.inc").read_text(encoding="utf-8")
+    assert 'cls == CLASS_AZUM && skin == SKIN_NORMAL' in rules and 'return AZUM_CARD_TEX;' in rules
+    assert 'png_load(AZUM_CARD_TEX);' in textures
     loutka_names = ("codecracker_loutka.png", "codecracker_loutka_punch.png")
     for name in loutka_names:
         path = ROOT / "assets" / "textures" / name

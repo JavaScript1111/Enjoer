@@ -31,6 +31,7 @@ jobs:
         run: |
           python3 tools/test_asset_encryption.py
           python3 tools/test_resources.py
+          python3 tools/test_loutka_punch.py
 
       - name: Install Zig and Authenticode tools
         run: pip install ziglang cryptography asn1crypto lief

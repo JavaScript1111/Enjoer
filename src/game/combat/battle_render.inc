@@ -321,6 +321,7 @@ static void draw_player_shadow_layer(void) {
     double py = player->y + sin(pang) * sh;
     double alpha = death_fade_of(FLOOK_ME) * death_killer_fade_of(FLOOK_ME);
     death_collapse_pose(FLOOK_ME, &px, &py, &pang);
+    pang = fighter_loutka_draw_angle(FLOOK_ME, fighter_look_of(FLOOK_ME), pang);
     draw_fighter_shadow(px, py, pang, fighter_look_of(FLOOK_ME),
                         fighter_pose_of(FLOOK_ME, death_strike_pose(FLOOK_ME, player_visual_punching())), alpha);
 }
@@ -371,17 +372,18 @@ static void draw_player_body_layer(void) {
     double py = player->y + sin(pang) * sh;
     double alpha = death_fade_of(FLOOK_ME) * death_killer_fade_of(FLOOK_ME);
     death_collapse_pose(FLOOK_ME, &px, &py, &pang);
+    double draw_angle = fighter_loutka_draw_angle(FLOOK_ME, look, pang);
     if (look != LOOK_NONE && alpha >= 1) {
         draw_motion_ghosts(px, py, mb_dx, mb_dy, fighter_sprite_half(player_scale),
-                           fighter_sprite_scale(player_scale), look_tex(look, punching), sprite_a(pang));
+                           fighter_sprite_scale(player_scale), look_tex(look, punching), sprite_a(draw_angle));
     }
     if (((dash_active > 0 && dash_windup_t <= 0 && death_active() == 0) ||
          death_local_dash_trail_visible() == 1) && look != LOOK_NONE && alpha >= 1) {
         draw_dash_cube_trail(px, py, pang, look, punching, player_scale);
     }
-    draw_fighter_body_stretched(px, py, pang, look, punching, alpha, punch_visual_stretch());
+    draw_fighter_body_stretched(px, py, draw_angle, look, punching, alpha, punch_visual_stretch());
     double self_tint = codecracker_tint_local();
-    draw_fighter_tint(px, py, pang, look, punching, player_scale, death_tint_alpha(self_tint, alpha));
+    draw_fighter_tint(px, py, draw_angle, look, punching, player_scale, death_tint_alpha(self_tint, alpha));
     draw_guard(player->x, player->y, player->angle, player_block * alpha, player_scale);
     draw_purple_guard(player->x, player->y, player_purple_guard_visible() * alpha, player_scale);
 }
@@ -424,6 +426,7 @@ static void draw_enemy_shadow(void) {
     double ey = enemy->y + sin(eang) * esh;
     double alpha = death_fade_of(FLOOK_BOT) * death_killer_fade_of(FLOOK_BOT);
     death_collapse_pose(FLOOK_BOT, &ex, &ey, &eang);
+    eang = fighter_loutka_draw_angle(FLOOK_BOT, look, eang);
     double sx = ex - shadow_off;
     double sy = ey + shadow_off;
     if (look == LOOK_NONE) {
@@ -464,8 +467,9 @@ static void draw_enemy_body(void) {
     double ey = enemy->y + sin(eang) * esh;
     double alpha = death_fade_of(FLOOK_BOT) * death_killer_fade_of(FLOOK_BOT);
     death_collapse_pose(FLOOK_BOT, &ex, &ey, &eang);
+    double draw_angle = fighter_loutka_draw_angle(FLOOK_BOT, look, eang);
     if (look != LOOK_NONE && alpha >= 1) {
-        draw_motion_ghosts(ex, ey, mb_edx, mb_edy, ehw, es, look_tex(look, punching), sprite_a(eang));
+        draw_motion_ghosts(ex, ey, mb_edx, mb_edy, ehw, es, look_tex(look, punching), sprite_a(draw_angle));
     }
     if (((((enemy_dash_active > 0 && enemy_dash_windup_t <= 0) || enemy_quick_dash_t > 0) &&
           death_active() == 0) || death_enemy_dash_trail_visible() == 1) &&
@@ -481,20 +485,20 @@ static void draw_enemy_body(void) {
         const char *art = look_tex(look, punching);
         if (alpha >= 1) {
             if (enemy_stretch > 0.0001) {
-                tex_stretch(ex - enemy_half_x, ey - enemy_half_y, art, sprite_a(eang),
+                tex_stretch(ex - enemy_half_x, ey - enemy_half_y, art, sprite_a(draw_angle),
                             enemy_cross_scale, enemy_forward_scale);
             } else {
-                tex(ex - ehw, ey - ehw, art, sprite_a(eang), es);
+                tex(ex - ehw, ey - ehw, art, sprite_a(draw_angle), es);
             }
             /* Use the exact same directional-light path and strength as the
              * local and online fighters. */
-            draw_fighter_sunlight(ex, ey, ehw, art, sprite_a(eang), es, look);
+            draw_fighter_sunlight(ex, ey, ehw, art, sprite_a(draw_angle), es, look);
         } else {
             /* The shared death collapse fades the fallen fighter out. */
-            tex_alpha(ex - ehw, ey - ehw, art, sprite_a(eang), es, alpha);
+            tex_alpha(ex - ehw, ey - ehw, art, sprite_a(draw_angle), es, alpha);
         }
     }
-    draw_fighter_tint(ex, ey, eang, look, punching, enemy_scale, death_tint_alpha(enemy_pale_tint(), alpha));
+    draw_fighter_tint(ex, ey, draw_angle, look, punching, enemy_scale, death_tint_alpha(enemy_pale_tint(), alpha));
     if (alpha > 0) {
         draw_purple_guard(enemy->x, enemy->y, (enemy_class == CLASS_IZUM && egrab_parry_t > 0) * alpha, enemy_scale);
     }

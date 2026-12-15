@@ -52,6 +52,7 @@ static void load_textures(void) {
      * them here makes newly added Santa art available in the class list and
      * card-based events from the first frame. */
     png_load(ORDINARY_CARD_TEX);
+    png_load(AZUM_CARD_TEX);
     png_load(SANTA_CARD_TEX);
     png_load(PLACEHOLDER_CARD_TEX);
     tex_reload_t = 0;

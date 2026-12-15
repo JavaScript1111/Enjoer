@@ -148,6 +148,9 @@ static const char *class_card_tex(double cls, double skin) {
     if (cls == CLASS_AZUM && skin == SKIN_MEME) {
         return AZUM_MEME_AVATAR_TEX;
     }
+    if (cls == CLASS_AZUM && skin == SKIN_NORMAL) {
+        return AZUM_CARD_TEX;
+    }
     if (cls == CLASS_ORDINARY) {
         return ORDINARY_CARD_TEX;
     }

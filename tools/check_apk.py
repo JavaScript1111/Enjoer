@@ -17,6 +17,7 @@ REQUIRED = [
     "classes.dex",
     "resources.arsc",
     "assets/grass.png",
+    "assets/azum_card.png",
     "assets/boss1.png",
     "assets/boss1_punch.png",
     "assets/fonts/ComicRelief-Regular.ttf",
