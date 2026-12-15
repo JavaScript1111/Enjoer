@@ -8185,7 +8185,7 @@ int main(void) {
     language = 0;
     assert(strcmp(tr_play(), "Play") == 0);
 
-    assert(class_count == 7 && CLASS_ASTRA == 4 && CLASS_CODECRACKER == 6 && CLASS_IZUM == 7);
+    assert(class_count == 8 && CLASS_ASTRA == 4 && CLASS_CODECRACKER == 6 && CLASS_IZUM == 7 && CLASS_RUBY == 8);
     assert(fabs(lobby_music_gain - 0.65) < 1e-9); /* 35% quieter than the Music setting */
     assert(winter_theme == 0 && winter_theme_on() == 0); /* the normal theme remains the default */
     assert(strcmp(tr_class_level_effect(CLASS_ASTRA, 1), tr_class_level_effect(CLASS_ASTRA, 1)) == 0);

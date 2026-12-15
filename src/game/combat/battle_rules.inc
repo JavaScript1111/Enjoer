@@ -141,7 +141,7 @@ static double card_look(double cls, double skin) {
 /* Placeholder art is used only on class cards. */
 static double class_uses_placeholder_card(double cls) {
     return cls == CLASS_AZUM || cls == CLASS_EBUC || cls == CLASS_ASTRA || cls == CLASS_CODECRACKER ||
-           cls == CLASS_IZUM;
+           cls == CLASS_IZUM || cls == CLASS_RUBY;
 }
 
 static const char *class_card_tex(double cls, double skin) {
@@ -170,7 +170,7 @@ static double class_card_render_ready(double cls, double skin) { return tex_read
 
 static double class_has_super(double cls) {
     if (cls == CLASS_AZUM || cls == CLASS_SANTA || cls == CLASS_EBUC || cls == CLASS_CODECRACKER ||
-        cls == CLASS_IZUM || class_is_astra(cls)) {
+        cls == CLASS_IZUM || cls == CLASS_RUBY || class_is_astra(cls)) {
         return 1;
     }
     return 0;

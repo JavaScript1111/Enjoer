@@ -82,8 +82,9 @@ static void save_progress(void) {
                          class_unlocked_of(CLASS_CODECRACKER));
     net_save_izum(class_owned_of(CLASS_IZUM), class_level_of(CLASS_IZUM), class_unlocked_of(CLASS_IZUM));
     net_save_astra(class_owned_of(CLASS_ASTRA), class_level_of(CLASS_ASTRA), class_unlocked_of(CLASS_ASTRA));
-    net_save_progress_all(cups, candies, player_class, class_owned_of(CLASS_AZUM), class_owned_of(CLASS_SANTA),
-                          class_owned_of(CLASS_EBUC), player_level, levels_unlocked, class_level_of(CLASS_ORDINARY),
+    net_save_progress_all(cups, candies, player_class == CLASS_RUBY ? CLASS_ORDINARY : player_class, class_owned_of(CLASS_AZUM), class_owned_of(CLASS_SANTA),
+                          class_owned_of(CLASS_EBUC), player_class == CLASS_RUBY ? class_level_of(CLASS_ORDINARY) : player_level,
+                          player_class == CLASS_RUBY ? class_unlocked_of(CLASS_ORDINARY) : levels_unlocked, class_level_of(CLASS_ORDINARY),
                           class_unlocked_of(CLASS_ORDINARY), class_level_of(CLASS_AZUM), class_unlocked_of(CLASS_AZUM),
                           class_level_of(CLASS_SANTA), class_unlocked_of(CLASS_SANTA), class_level_of(CLASS_EBUC),
                           class_unlocked_of(CLASS_EBUC), bp_lv, skin_flags());
@@ -151,9 +152,12 @@ static double skin_flags(void) {
 
 static void progress_push_to_net(void) {
     double network_skin = current_skin();
-    net_set_class(player_class);
+    /* Wire-compatible private class: the otherwise invalid Ordinary/skin 3
+     * combination identifies Ruby only when the authenticated nick is owner.
+     * Old clients fall back to Ordinary and existing Firebase rules still work. */
+    net_set_class(player_class == CLASS_RUBY ? CLASS_ORDINARY : player_class);
     net_set_level(player_level);
-    net_set_skin(network_skin);
+    net_set_skin(player_class == CLASS_RUBY ? 3 : network_skin);
 }
 
 static void progress_normalize(void) {
@@ -234,7 +238,7 @@ static void progress_normalize(void) {
     if (player_class == CLASS_SANTA && class_owned_of(CLASS_SANTA) == 0) {
         player_class = CLASS_ORDINARY;
     }
-    if (class_id_valid(player_class) == 0 || class_owned_of(player_class) == 0) {
+    if (class_id_valid(player_class) == 0 || class_visible(player_class) == 0 || class_owned_of(player_class) == 0) {
         player_class = CLASS_ORDINARY;
     }
     levels_unlocked = clamp(levels_unlocked, 0, max_level);

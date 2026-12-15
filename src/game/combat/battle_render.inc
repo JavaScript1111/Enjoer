@@ -382,10 +382,12 @@ static void draw_player_body_layer(void) {
         draw_dash_cube_trail(px, py, pang, look, punching, player_scale);
     }
     draw_fighter_body_stretched(px, py, draw_angle, look, punching, alpha, punch_visual_stretch());
-    double self_tint = codecracker_tint_local();
+    double self_tint = player_class == CLASS_RUBY ? (ruby_stone_t > 0 ? 0x70A0A0A0 : 0x70D82040) : codecracker_tint_local();
     draw_fighter_tint(px, py, draw_angle, look, punching, player_scale, death_tint_alpha(self_tint, alpha));
     draw_guard(player->x, player->y, player->angle, player_block * alpha, player_scale);
     draw_purple_guard(player->x, player->y, player_purple_guard_visible() * alpha, player_scale);
+    if (player_class == CLASS_RUBY && ruby_stone_t > 0)
+        ring(player->x, player->y, 38 * player_scale, 5, 0xCCAAAAB0);
 }
 
 static double enemy_pale_tint(void) {

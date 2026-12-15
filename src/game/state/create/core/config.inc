@@ -43,7 +43,7 @@ lobby_rows = 5;
 modes_rows = 5;
 screen_margin = 40;
 class_action_gap = 40;
-class_count = 7;
+class_count = 8;
 class_gap = 14;
 /* Shop card layout dimensions. */
 class_card_h = 316;
@@ -135,6 +135,9 @@ CLASS_ASTRA = 4;
 /* ID 5 remains the legacy Astra variant; never reuse it. */
 CLASS_CODECRACKER = 6;
 CLASS_IZUM = 7;
+CLASS_RUBY = 8;
+ruby_stone_t = 0;
+ruby_drain_t = 1;
 player_class = 0;
 azum_revived = 0;
 azum_revive_fx_t = 0;

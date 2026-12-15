@@ -32,10 +32,16 @@ static double class_unlocked_of(double cls) { return arr_get(class_unlocked_tbl,
 
 static double class_id_valid(double cls) {
     return cls == CLASS_ORDINARY || cls == CLASS_AZUM || cls == CLASS_SANTA || cls == CLASS_EBUC ||
-           cls == CLASS_ASTRA || cls == CLASS_CODECRACKER || cls == CLASS_IZUM;
+           cls == CLASS_ASTRA || cls == CLASS_CODECRACKER || cls == CLASS_IZUM || cls == CLASS_RUBY;
+}
+
+static double ruby_allowed(void) {
+    return net_login_status() == 2 && net_local_profile_active() == 0 &&
+           admin_nick_equal(net_login_nick(), ADMIN_NICK) == 1;
 }
 
 static double class_owned_of(double cls) {
+    if (cls == CLASS_RUBY) return ruby_allowed();
     if (cls == CLASS_ORDINARY) {
         return 1;
     }
@@ -125,6 +131,7 @@ static const char *class_currency_of(double cls) {
 }
 
 static const char *class_name_of(double cls) {
+    if (cls == CLASS_RUBY) return "Ruby";
     if (cls == CLASS_AZUM) {
         return tr_class_azum();
     }
@@ -147,6 +154,7 @@ static const char *class_name_of(double cls) {
 }
 
 static const char *class_desc_of(double cls) {
+    if (cls == CLASS_RUBY) return language == 1 ? "Камень: защита и лечение. Толчок ценой HP. Теряет HP каждую секунду." : "Stone: protection and healing. Push costs HP. Loses HP every second.";
     if (cls == CLASS_AZUM) {
         return tr_class_azum_desc();
     }
@@ -402,12 +410,14 @@ static void pick_skin(double index) {
 }
 
 static double class_visible(double cls) {
+    if (cls == CLASS_RUBY) return ruby_allowed();
     if (cls != CLASS_SANTA) return 1;
     /* Keep previously owned Santa playable; new availability follows Christmas. */
     return class_owned_of(CLASS_SANTA) == 1 || bpass_allowed() == 1 ? 1 : 0;
 }
 
 static double class_at_order(double i) {
+    if (i == 7) return CLASS_RUBY;
     if (i == 2) {
         return CLASS_EBUC;
     }
@@ -551,6 +561,7 @@ static double buy_level(double cls, double n) {
 }
 
 static void level_action(double cls, double n) {
+    if (cls == CLASS_RUBY) return; /* Ruby currently has no upgrade track. */
     if (n < 1 || n > max_level) {
         return;
     }
@@ -573,6 +584,7 @@ static void level_action(double cls, double n) {
 }
 
 static const char *level_status_of(double cls, double n) {
+    if (cls == CLASS_RUBY) return language == 1 ? "Без улучшений" : "No upgrades";
     if (n <= class_unlocked_of(cls)) {
         return tr_level_status_open();
     }

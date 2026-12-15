@@ -318,7 +318,9 @@ static void draw_online(void) {
             }
             draw_fighter_body_stretched(bxa, bya, draw_angle, fighter_look_of(FLOOK_REMOTE + i), bpose, balpha,
                                         remote_stretch);
-            double remote_tint = codecracker_tint_slot(i);
+            double remote_tint = arr_get(remotes, b + 10) == CLASS_RUBY
+                                     ? (net_player_codecracker_super(i) == 1 ? 0x70A0A0A0 : 0x70D82040)
+                                     : codecracker_tint_slot(i);
             draw_fighter_tint(bxa, bya, draw_angle, fighter_look_of(FLOOK_REMOTE + i), bpose, player_scale,
                               death_tint_alpha(remote_tint, balpha));
             if (finished == 0) {
@@ -512,7 +514,7 @@ static void touch_game(double x, double y, double action, double id) {
             return;
         }
         if (action == 0 && db <= pr && db <= dp) {
-            fire_quick_dash();
+            if (player_class != CLASS_RUBY || ruby_stone_t <= 0) fire_quick_dash();
             return;
         }
         if (class_has_super(player_class) == 1 && action == 0 && dsu <= sr &&

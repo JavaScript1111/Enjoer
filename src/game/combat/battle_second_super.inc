@@ -22,6 +22,7 @@ static const char *izum_borrowed_label(void) {
 }
 
 static const char *super_label_for(double cls, double slot) {
+    if (cls == CLASS_RUBY) return slot == 1 ? "Stone" : "Push";
     if (cls == CLASS_IZUM) return slot == 1 ? izum_borrowed_label() : "Reroll";
     if (cls == CLASS_AZUM) {
         return slot == 1 ? "Dash" : "Life";
@@ -43,12 +44,25 @@ static const char *super_label_for(double cls, double slot) {
 
 static void reset_second_super(void) {
     super2_cd = 0;
+    ruby_stone_t = 0;
+    ruby_drain_t = 1;
     izum_reroll_cd = 0;
     /* A battle opens with a real borrowed ability, not an empty pad. */
     izum_first_ability = rand() % IZUM_BORROW_COUNT;
 }
 
 static void tick_second_super(void) {
+    if (player_class == CLASS_RUBY && finished == 0 && player->hp > 0) {
+        ruby_drain_t -= dt;
+        while (ruby_drain_t <= 0 && player->hp > 0) {
+            ruby_drain_t += 1;
+            player->hp = clamp(player->hp - player->max_hp * 0.01,
+                               ruby_stone_t > 0 ? 0.01 : 0, player->max_hp);
+        }
+        ruby_stone_t = tick_down(ruby_stone_t);
+        if (player->hp <= 0) { death_resolve_player(); return; }
+    }
+
     super2_cd = tick_down(super2_cd);
     azum_revive_fx_t = tick_down(azum_revive_fx_t);
     izum_reroll_cd = tick_down(izum_reroll_cd);
@@ -201,6 +215,24 @@ static void codecracker_cancel_overclock_dash(void) {
  * changes the meaning of the first pad, so Astra's shield remains visible
  * while its separate strike becomes available after a successful parry. */
 static void fire_super2(void) {
+    if (player_class == CLASS_RUBY) {
+        if (ruby_allowed() != 1 || finished != 0 || super2_cd > 0 || player_stun > 0 ||
+            player_freeze > 0 || player_grabbed() == 1) return;
+        super2_cd = admin_cheat_nocd() == 1 ? 0 : 5;
+        player->hp = clamp(player->hp - player->max_hp * 0.08, ruby_stone_t > 0 ? 0.01 : 0, player->max_hp);
+        if (player->hp <= 0) { death_resolve_player(); return; }
+        if (game_state == ST_ONLINE) {
+            /* Fractional sequence marks a Ruby push, not a normal punch. */
+            punch->active = 0; punch_left = 0;
+            punch->x = player->x; punch->y = player->y;
+            punch->dx = cos(player->angle); punch->dy = sin(player->angle);
+            punch->shot = floor(punch->shot) + 1.5;
+        } else if (enemy->hp > 0 && dist(player->x, player->y, enemy->x, enemy->y) <= punch_reach + enemy->size) {
+            punch_knockback_enemy(enemy->x - player->x, enemy->y - player->y);
+        }
+        return;
+    }
+
     if (player_class == CLASS_IZUM) {
         izum_reroll_first_ability();
         return;

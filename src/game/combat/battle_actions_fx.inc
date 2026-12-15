@@ -15,7 +15,7 @@ static void start_punch_now(void) {
     punch->hit = 0;
     punch_left = punch_time;
     punch_cd = player_class == CLASS_ORDINARY ? punch_cooldown * 0.80 : punch_cooldown;
-    punch_lunge_total = punch_lunge_distance;
+    punch_lunge_total = player_class == CLASS_RUBY && ruby_stone_t > 0 ? 0 : punch_lunge_distance;
     punch_lunge_left = punch_lunge_total;
     punch_lunge_t = 0;
     queued_punch = 0;
@@ -107,6 +107,7 @@ static void start_dash_now(void) {
 
 static void fire_quick_dash(void) {
     double jm;
+    if (player_class == CLASS_RUBY && ruby_stone_t > 0) return;
     if (finished != 0 || quick_dash_t > 0 || quick_dash_cd > 0 || player_stun > 0 || player_freeze > 0 ||
         player_grabbed() == 1 || plates_lock_me == 1 || astra_locked() == 1 || player_block == 1) {
         return;
@@ -138,6 +139,17 @@ static void fire_quick_dash(void) {
 static void start_super_effect_now(void);
 
 static void fire_super(void) {
+    if (player_class == CLASS_RUBY) {
+        if (ruby_allowed() != 1 || finished != 0 || super_cd > 0 || ruby_stone_t > 0 ||
+            player_stun > 0 || player_freeze > 0 || player_grabbed() == 1 || quick_dash_t > 0) return;
+        ruby_stone_t = 4;
+        punch_lunge_left = 0;
+        player_vel_reset();
+        player->hp = clamp(player->hp + player->max_hp * 0.10, 0, player->max_hp);
+        super_cd = admin_cheat_nocd() == 1 ? 0 : 12;
+        return;
+    }
+
     if (player_grabbed() == 1 || quick_dash_t > 0) {
         queued_super = 0;
         return;

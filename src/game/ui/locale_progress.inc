@@ -86,6 +86,7 @@ static const char *tr_level_unlock_cost(double cost) {
 }
 
 static const char *tr_class_level_effect(double cls, double n) {
+    if (cls == CLASS_RUBY) return language == 1 ? "Без улучшений" : "No upgrades";
     if (cls == CLASS_CODECRACKER) {
         /* CodeCracker level descriptions. */
         if (n == 1) {

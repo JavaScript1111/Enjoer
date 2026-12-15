@@ -3,6 +3,7 @@
 
 static double player_walk_speed(void) {
     double spd = joy_speed * CUBE_SPEED_MULT;
+    if (player_class == CLASS_RUBY && ruby_stone_t > 0) spd *= 0.1;
     if (player_class == CLASS_AZUM && player_level >= 2) {
         spd = spd * (1 + azum_speed_bonus);
     } else if (player_class == CLASS_ORDINARY && player_level >= 2) {

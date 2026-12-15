@@ -13,8 +13,10 @@ static void start_remote_punch(double s) {
     arr_set(remote_punches, rb + 3, net_player_punch_dx(s));
     arr_set(remote_punches, rb + 4, net_player_punch_dy(s));
     arr_set(remote_punches, rb + 5, 0);
-    /* Fractional shot values from older clients no longer grant charge power. */
-    arr_set(remote_punches, rb + 6, 0);
+    /* Only the owner's private wire identity may use a fractional push marker. */
+    arr_set(remote_punches, rb + 6,
+            net_player_class(s) == CLASS_ORDINARY && net_player_skin(s) == 3 && admin_nick_equal(net_player_nick((int)s), ADMIN_NICK) == 1 &&
+            net_player_punch(s) - floor(net_player_punch(s)) > 0.4 ? 1 : 0);
 }
 
 static double finite_or(double v, double fb) {
@@ -48,11 +50,17 @@ static void read_remotes(void) {
                 baseline_remote_slot(s);
                 double rcls = finite_or(net_player_class(s), CLASS_ORDINARY);
                 double rskin = finite_or(net_player_skin(s), SKIN_NORMAL);
+                if (rcls == CLASS_ORDINARY && rskin == 3 &&
+                    admin_nick_equal(net_player_nick((int)s), ADMIN_NICK) == 1) {
+                    rcls = CLASS_RUBY;
+                    rskin = SKIN_NORMAL;
+                }
                 if (rcls == 5) {
                     rcls = CLASS_ASTRA;
                 }
                 if (rcls != CLASS_ORDINARY && rcls != CLASS_AZUM && rcls != CLASS_SANTA && rcls != CLASS_EBUC &&
-                    rcls != CLASS_ASTRA && rcls != CLASS_CODECRACKER && rcls != CLASS_IZUM) {
+                    rcls != CLASS_ASTRA && rcls != CLASS_CODECRACKER && rcls != CLASS_IZUM &&
+                    !(rcls == CLASS_RUBY && admin_nick_equal(net_player_nick((int)s), ADMIN_NICK) == 1)) {
                     rcls = CLASS_ORDINARY;
                 }
                 rcls = floor(rcls);
@@ -131,11 +139,23 @@ static void update_remote_punches(void) {
                     double py = arr_get(remote_punches, rb + 2);
                     double pdx = arr_get(remote_punches, rb + 3);
                     double pdy = arr_get(remote_punches, rb + 4);
+                    if (rcls == CLASS_RUBY && arr_get(remote_punches, rb + 6) == 1 && target != 0) {
+                        arr_set(remote_punches, rb, 2);
+                        s = s + 1;
+                        continue;
+                    }
                     if (target == 0) {
                         if (ice_blocks_punch(px, py, pdx, pdy, punch_reach, punch_width, player->x, player->y) == 1) {
                             ds_log("remote punch blocked by ice");
                         } else if (revive_prot <= 0) {
                             double parried = astra_parry_active();
+                            if (rcls == CLASS_RUBY && arr_get(remote_punches, rb + 6) == 1) {
+                                if (!parried && !(player_class == CLASS_RUBY && ruby_stone_t > 0))
+                                    punch_knockback_player(pdx, pdy);
+                                arr_set(remote_punches, rb, 2);
+                                s = s + 1;
+                                continue;
+                            }
                             death_punch_context = 1;
                             death_punch_remote_slot = s;
                             double hit_dead = take_damage_at(rdmg, arr_get(remotes, s * remote_fields + 1),
@@ -362,7 +382,8 @@ static void push_self(void) {
     double alive = player->hp <= 0 ? 0 : 1;
     progress_push_to_net();
     net_publish_block(player_block);
-    net_publish_codecracker_super((codecracker_super_t > 0 || astra_parry_active() == 1) ? 1 : 0);
+    net_publish_codecracker_super((codecracker_super_t > 0 || astra_parry_active() == 1 ||
+                                   (player_class == CLASS_RUBY && ruby_stone_t > 0)) ? 1 : 0);
     net_publish_punch(punch->x / battle_world_w(), punch->y / battle_world_h(), punch->dx, punch->dy, punch->shot);
     if (player_class == CLASS_EBUC || player_class == CLASS_IZUM) {
         /* Borrowed turrets are synced shields. */

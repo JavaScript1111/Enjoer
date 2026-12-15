@@ -1,4 +1,8 @@
 static void reset_battle(void) {
+    if (player_class == CLASS_RUBY && ruby_allowed() != 1) {
+        player_class = CLASS_ORDINARY;
+        sync_selected_class();
+    }
     /* "Damage x5" is a temporary CCP test switch, not a combat loadout.
      * Leaving it armed after a prior admin-panel experiment turned a normal
      * 1.5-damage punch into 7.5 (capped at 5), which is close to half of a
