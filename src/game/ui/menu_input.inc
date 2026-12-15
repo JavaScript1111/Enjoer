@@ -1,3 +1,87 @@
+#ifdef __ANDROID__
+/* The HTTP authentication sequence can take several network timeouts. It must
+ * never run on the thread responsible for drawing and Android input. Only one
+ * request may exist: net_auth also changes the active session and progress. */
+static pthread_mutex_t login_job_lock = PTHREAD_MUTEX_INITIALIZER;
+static int login_job_state; /* 0 idle, 1 running, 2 finished (not yet consumed) */
+static double login_job_result;
+static char login_job_nick[256];
+static char login_job_pass[256];
+static double login_loading_time;
+
+static int login_auth_busy(void) {
+    int busy;
+    pthread_mutex_lock(&login_job_lock);
+    busy = login_job_state != 0;
+    pthread_mutex_unlock(&login_job_lock);
+    return busy;
+}
+
+static void *login_auth_thread(void *unused) {
+    double result;
+    (void)unused;
+    result = net_auth(FIREBASE, login_job_nick, login_job_pass);
+    pthread_mutex_lock(&login_job_lock);
+    memset(login_job_pass, 0, sizeof(login_job_pass));
+    memset(login_job_nick, 0, sizeof(login_job_nick));
+    login_job_result = result;
+    login_job_state = 2;
+    pthread_mutex_unlock(&login_job_lock);
+    return NULL;
+}
+
+static int login_auth_start(const char *nick, const char *pass) {
+    pthread_t thread;
+    int error;
+    if (strlen(nick) >= sizeof(login_job_nick) || strlen(pass) >= sizeof(login_job_pass))
+        return 0;
+    pthread_mutex_lock(&login_job_lock);
+    if (login_job_state != 0) {
+        pthread_mutex_unlock(&login_job_lock);
+        return 0;
+    }
+    snprintf(login_job_nick, sizeof(login_job_nick), "%s", nick);
+    snprintf(login_job_pass, sizeof(login_job_pass), "%s", pass);
+    login_job_state = 1;
+    login_loading_time = 0;
+    error = pthread_create(&thread, NULL, login_auth_thread, NULL);
+    if (error != 0) {
+        memset(login_job_nick, 0, sizeof(login_job_nick));
+        memset(login_job_pass, 0, sizeof(login_job_pass));
+        login_job_state = 0;
+    }
+    pthread_mutex_unlock(&login_job_lock);
+    if (error != 0) return 0;
+    pthread_detach(thread);
+    return 1;
+}
+
+static int login_auth_take_result(double *result) {
+    int ready;
+    pthread_mutex_lock(&login_job_lock);
+    ready = login_job_state == 2;
+    if (ready) {
+        *result = login_job_result;
+        login_job_state = 0;
+    }
+    pthread_mutex_unlock(&login_job_lock);
+    return ready;
+}
+
+static void draw_login_loading(void) {
+    const char *title = language == 1 ? "ВХОД В АККАУНТ" : "SIGNING IN";
+    const char *message = login_loading_time > 12
+        ? (language == 1 ? "Сервер отвечает долго. Подождите" : "The server is taking longer. Please wait")
+        : (language == 1 ? "Загрузка аккаунта" : "Loading account");
+    const char *dots[] = {".", "..", "..."};
+    /* Avoid reading account/network state while the worker owns auth. */
+    rect(0, 0, screen_w, screen_h, 0x101c38);
+    ctext_scaled(title, screen_h * 0.33, 0xf5f8ff, 0.8);
+    ctext_scaled(message, screen_h * 0.50, text_color, fit_text_scale(message, fit_w(screen_w) - 24, 0.55));
+    ctext_scaled(dots[((int)(login_loading_time * 2)) % 3], screen_h * 0.65, text_color, 0.8);
+}
+#endif
+
 static const char *tr_login_pin2(void) { return language == 1 ? "Доп. пароль" : "Extra password"; }
 static const char *tr_login_pin2_ph(void) { return language == 1 ? "Введите доп. пароль" : "Enter extra password"; }
 static const char *tr_login_pin2_error(void) { return language == 1 ? "Неверный доп. пароль" : "Wrong extra password"; }
@@ -145,6 +229,28 @@ static void login_open(void) {
     keyboard_hide();
 }
 
+static void login_finish(double res) {
+    if (res != 2) {
+        login_status = res;
+        return;
+    }
+    /* A fresh install has no local PIN cache. The authenticated account syncs
+     * its private PIN hash during net_auth, so verify it before entering. */
+    if (net_load_pin2() > 0 && pin2_hash(login_pin2) != net_load_pin2()) {
+        net_logout();
+        login_status = 10;
+        keyboard_hide();
+        return;
+    }
+    login_status = 0;
+    keyboard_hide();
+    keyboard_clear();
+    consent_give();
+    progress_from_storage();
+    settings_from_storage();
+    start_transition(login_after);
+}
+
 static void login_do(void) {
     login_sync_field();
     if (str_len(login_nick) == 0) {
@@ -181,26 +287,13 @@ static void login_do(void) {
         keyboard_hide();
         return;
     }
-    double res = net_auth(FIREBASE, login_nick, login_pass);
-    if (res != 2) {
-        login_status = res;
-        return;
-    }
-    /* A fresh install has no local PIN cache. The authenticated account syncs
-     * its private PIN hash during net_auth, so verify it before entering. */
-    if (net_load_pin2() > 0 && pin2_hash(login_pin2) != net_load_pin2()) {
-        net_logout();
-        login_status = 10;
-        keyboard_hide();
-        return;
-    }
-    login_status = 0;
+#ifdef __ANDROID__
     keyboard_hide();
-    keyboard_clear();
-    consent_give();
-    progress_from_storage();
-    settings_from_storage();
-    start_transition(login_after);
+    if (!login_auth_start(login_nick, login_pass))
+        login_status = NET_ERROR;
+#else
+    login_finish(net_auth(FIREBASE, login_nick, login_pass));
+#endif
 }
 
 static void update_login(void) {

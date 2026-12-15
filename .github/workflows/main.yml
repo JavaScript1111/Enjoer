@@ -164,6 +164,7 @@ jobs:
         run: |
           python3 tools/test_android_startup.py
           python3 tools/test_android_recording.py
+          python3 tools/test_android_login_loading.py
           python3 stage_assets.py assets staging/assets > android-stage.log 2>&1 || {
             DETAILS="$(tail -n 12 android-stage.log | tr '\n' ' ' | cut -c1-3000)"
             DETAILS="${DETAILS//'%'/'%25'}"

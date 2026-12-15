@@ -4,6 +4,9 @@
 #include "engine/runtime.h"
 #include "engine/network.h"
 #include <math.h>
+#ifdef __ANDROID__
+#include <pthread.h>
+#endif
 
 #include "types.inc"
 #include "state.inc"
