@@ -90,9 +90,13 @@ static VkDescriptorSetLayout vk_desc_layout;
 /* Shared nearest sampler for sprite and SMAA source textures. */
 static VkSampler vk_sampler;
 
-/* Rendering modes: pixelated nearest output, MSAA, or SMAA. */
+/* Rendering modes: pixelated nearest output, MSAA, or SMAA.  Some mobile
+ * drivers advertise multisampling but cannot allocate a full-size MSAA target.
+ * Remember a process-local fallback so a failed first frame is not retried
+ * forever against a black native surface. */
 static int vk_render_mode;
 static VkSampleCountFlagBits vk_msaa_samples = VK_SAMPLE_COUNT_1_BIT;
+static int vk_msaa_fallback_active;
 
 static VkImage vk_off_image;
 static VkDeviceMemory vk_off_mem;

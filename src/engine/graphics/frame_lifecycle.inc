@@ -1,3 +1,5 @@
+static int gfx_last_frame_presented;
+
 int ds_graphics_init(AAssetManager *a, ANativeWindow *window) {
     if (amgr != a) {
         ds_release_assets();
@@ -45,16 +47,23 @@ int ds_graphics_begin_frame(Buffer *b) {
     return 1;
 }
 void ds_graphics_end_frame(void) {
-    if (!frame_open)
+    if (!frame_open) {
+        gfx_last_frame_presented = 0;
         return;
-    ds_vk_end_frame_backend();
+    }
+    gfx_last_frame_presented = ds_vk_end_frame_backend();
     ds_vk_pace_frame();
     /* Release queued text buffers and reset command count. */
     discard_commands();
     frame_open = 0;
     cur_buf = NULL;
 }
+int ds_graphics_frame_presented(void) { return gfx_last_frame_presented; }
+void ds_graphics_note_startup_timeout(void) {
+    ds_vk_note_failure("no complete frame presented before startup timeout", 0);
+}
 void ds_graphics_cancel_frame(void) {
+    gfx_last_frame_presented = 0;
     discard_commands();
     frame_open = 0;
     cur_buf = NULL;

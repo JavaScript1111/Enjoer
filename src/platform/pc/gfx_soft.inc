@@ -181,7 +181,10 @@ static void ds_vk_process_pending_uploads(void) {
     }
 }
 
-static void ds_vk_end_frame_backend(void) { pc_render_frame(); }
+static int ds_vk_end_frame_backend(void) {
+    pc_render_frame();
+    return 1;
+}
 
 static void ds_vk_pace_frame(void) { /* pacing lives in the PC main loop */ }
 

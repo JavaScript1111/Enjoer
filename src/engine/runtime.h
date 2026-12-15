@@ -197,6 +197,11 @@ void ds_recording_controls(const float *values, int count, const char *labels);
 int ds_graphics_init(AAssetManager *assets, ANativeWindow *window);
 int ds_graphics_begin_frame(Buffer *buffer);
 void ds_graphics_end_frame(void);
+/* True only when the most recent frame contained draw geometry and Vulkan
+ * accepted it for presentation. Startup UI must not disappear on submission
+ * attempts that leave the native surface black. */
+int ds_graphics_frame_presented(void);
+void ds_graphics_note_startup_timeout(void);
 void ds_graphics_cancel_frame(void);
 
 void ds_graphics_window_lost(void);

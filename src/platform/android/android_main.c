@@ -19,6 +19,10 @@ static int init_done = 0;
 static int game_active = 0;
 static struct android_app *ui_app = NULL;
 
+static void startup_log(const char *stage) {
+    __android_log_print(ANDROID_LOG_INFO, "CubicBattleStartup", "%s", stage ? stage : "?");
+}
+
 static JavaVM *fs_vm_ptr;
 static int fs_attached_now;
 
@@ -45,7 +49,8 @@ static void fs_env_release(void) {
 }
 
 /* Keep the Java loader above the native surface until a complete game/error
- * frame has been submitted.  The Java method performs the fade on the UI thread. */
+ * frame has actually been accepted for presentation. The Java method performs
+ * the fade on the UI thread. */
 static int startup_loading_hidden;
 static void hide_startup_loading(void) {
     JNIEnv *env;
@@ -76,6 +81,7 @@ static void hide_startup_loading(void) {
             (*env)->ExceptionClear(env);
         } else {
             startup_loading_hidden = 1;
+            startup_log("LOADER_DISMISS_REQUESTED");
         }
     }
     (*env)->PopLocalFrame(env, NULL);
@@ -397,9 +403,12 @@ static void restart_game_if_due(void) {
 }
 
 #define GFX_START_TRIES 4
+#define GFX_FIRST_FRAME_TIMEOUT_NS 12000000000ull
 static int gfx_start_tries = 0;
 static uint64_t gfx_retry_at_ns = 0;
 static int gfx_failure_shown = 0;
+static uint64_t gfx_first_frame_started_ns = 0;
+static int gfx_first_frame_presented = 0;
 static void gfx_start_failed(struct android_app *app, const char *why) {
     init_done = 0;
     ++gfx_start_tries;
@@ -413,6 +422,19 @@ static void gfx_start_failed(struct android_app *app, const char *why) {
     gfx_retry_at_ns = 0;
     ds_log_err("renderer start failed %d times (%s): showing the reason on screen", gfx_start_tries, why);
     gfx_failure_shown = ds_graphics_show_failure(app->window, gfx_start_tries);
+    if (gfx_failure_shown)
+        hide_startup_loading();
+}
+static void gfx_first_frame_timed_out(struct android_app *app) {
+    if (!app || !app->window || gfx_first_frame_presented || gfx_failure_shown)
+        return;
+    startup_log("FIRST_FRAME_TIMEOUT");
+    ds_log_err("renderer started but did not present a complete game frame within 12 seconds");
+    ds_graphics_note_startup_timeout();
+    init_done = 0;
+    gfx_retry_at_ns = 0;
+    ds_sound_suspend();
+    gfx_failure_shown = ds_graphics_show_failure(app->window, GFX_START_TRIES);
     if (gfx_failure_shown)
         hide_startup_loading();
 }
@@ -430,6 +452,7 @@ static void start_window(struct android_app *app) {
     apply_screen_size();
     game_assets = app->activity ? app->activity->assetManager : NULL;
     ds_set_activity(app->activity);
+    __android_log_print(ANDROID_LOG_INFO, "CubicBattleStartup", "WINDOW_READY %dx%d", phys_w, phys_h);
 
     if (!ds_graphics_init(game_assets, app->window)) {
         gfx_start_failed(app, ds_graphics_failure());
@@ -441,9 +464,12 @@ static void start_window(struct android_app *app) {
     gfx_retry_at_ns = 0;
     gfx_failure_shown = 0;
 
+    startup_log("RENDERER_READY");
     ds_sound_init(game_assets);
     ds_sound_resume();
     init_done = 1;
+    gfx_first_frame_started_ns = monotonic_ns();
+    gfx_first_frame_presented = 0;
 
     prev_frame_ns = 0;
     prev_loop_ns = 0;
@@ -456,7 +482,8 @@ static void start_window(struct android_app *app) {
     }
     restart_failures = 0;
     ds_clear_game_restart();
-    (void)start_game(game_started_once);
+    if (start_game(game_started_once))
+        startup_log("GAME_READY");
 }
 static void handle_cmd(struct android_app *app, int32_t command) {
     if (!app) {
@@ -470,6 +497,9 @@ static void handle_cmd(struct android_app *app, int32_t command) {
         gfx_start_tries = 0;
         gfx_retry_at_ns = 0;
         gfx_failure_shown = 0;
+        gfx_first_frame_started_ns = 0;
+        gfx_first_frame_presented = 0;
+        startup_log("APP_CMD_INIT_WINDOW");
         start_window(app);
         break;
     case APP_CMD_WINDOW_RESIZED:
@@ -492,6 +522,8 @@ static void handle_cmd(struct android_app *app, int32_t command) {
         keyboard_hide();
         gfx_retry_at_ns = 0;
         gfx_failure_shown = 0;
+        gfx_first_frame_started_ns = 0;
+        gfx_first_frame_presented = 0;
         ds_graphics_window_lost();
         ds_sound_suspend();
         break;
@@ -621,6 +653,7 @@ void android_main(struct android_app *app) {
     net_set_java_vm(app->activity->vm);
     ds_sound_set_java_vm((void *)app->activity->vm);
     ui_app = app;
+    startup_log("NATIVE_MAIN_ENTERED");
     net_set_data_path(app->activity->internalDataPath);
     net_fs_set_dirs(app->activity->internalDataPath, app->activity->externalDataPath);
     ds_log_quiet = 1;
@@ -694,7 +727,8 @@ void android_main(struct android_app *app) {
         frame.stride = screen_w;
         if (frame.width > 0 && frame.height > 0 && ds_graphics_begin_frame(&frame)) {
             int draw_failed = 0;
-            int frame_submitted = 0;
+            int frame_presented = 0;
+            int game_frame = 0;
             if (game_active) {
                 if (!ds_call_protected(protected_game_draw, &frame, "draw")) {
                     mark_game_failed("draw");
@@ -709,16 +743,25 @@ void android_main(struct android_app *app) {
 
                     ds_graphics_error_screen(ds_runtime_error_message());
                     ds_graphics_end_frame();
-                    frame_submitted = 1;
+                    frame_presented = ds_graphics_frame_presented();
                 } else
                     ds_graphics_cancel_frame();
             } else {
                 ds_graphics_end_frame();
-                frame_submitted = 1;
+                frame_presented = ds_graphics_frame_presented();
+                game_frame = 1;
             }
-            if (frame_submitted)
+            if (frame_presented) {
+                if (!gfx_first_frame_presented) {
+                    gfx_first_frame_presented = 1;
+                    startup_log(game_frame ? "FIRST_GAME_FRAME_PRESENTED" : "ERROR_FRAME_PRESENTED");
+                }
                 hide_startup_loading();
+            }
         }
+        if (!gfx_first_frame_presented && gfx_first_frame_started_ns &&
+            monotonic_ns() - gfx_first_frame_started_ns >= GFX_FIRST_FRAME_TIMEOUT_NS)
+            gfx_first_frame_timed_out(app);
     }
 }
 #include "engine/graphics.c"

@@ -40,6 +40,20 @@ static int ds_vk_acquire_image(void) {
     return 1;
 }
 
+static int ds_vk_fallback_to_single_sample(const char *failed_step) {
+    if (vk_msaa_samples == VK_SAMPLE_COUNT_1_BIT)
+        return 0;
+    ds_log_err("vulkan: %s failed with %ux MSAA; retrying the renderer without multisampling",
+               failed_step ? failed_step : "first frame", (unsigned)vk_msaa_samples);
+    vk_msaa_samples = VK_SAMPLE_COUNT_1_BIT;
+    vk_msaa_fallback_active = 1;
+    if (!ds_vk_rebuild_pipelines()) {
+        ds_log_err("vulkan: single-sample renderer fallback also failed");
+        return 0;
+    }
+    return 1;
+}
+
 static int ds_vk_begin_frame_backend(uint32_t w, uint32_t h, uint32_t ow, uint32_t oh) {
 
     if ((vk_surface_lost || vk_device_lost || (!vk_ready && vk_rebuild_window)) && !ds_vk_recover())
@@ -59,21 +73,30 @@ static int ds_vk_begin_frame_backend(uint32_t w, uint32_t h, uint32_t ow, uint32
     int wanted_mode = ds_graphics_quality_mode();
     if (wanted_mode != vk_render_mode) {
         vk_render_mode = wanted_mode;
-        vk_msaa_samples = vk_render_mode == 1 ? ds_vk_best_msaa_samples(vk_sw_format) : VK_SAMPLE_COUNT_1_BIT;
+        vk_msaa_samples = vk_render_mode == 1 && !vk_msaa_fallback_active
+                                  ? ds_vk_best_msaa_samples(vk_sw_format)
+                                  : VK_SAMPLE_COUNT_1_BIT;
         if (vk_render_mode == 1 && vk_msaa_samples == VK_SAMPLE_COUNT_1_BIT)
-            ds_log("graphics: MSAA unavailable on this GPU; keeping the smooth present filter");
-        if (!ds_vk_rebuild_pipelines())
-            return 0;
-        ds_log("graphics: quality mode %d (%s)", vk_render_mode,
-               vk_render_mode == 0 ? "pixelation" : vk_render_mode == 1 ? "MSAA" :
-               "SMAA");
+            ds_log("graphics: MSAA unavailable on this GPU; using the compatible single-sample path");
+        if (!ds_vk_rebuild_pipelines()) {
+            if (!ds_vk_fallback_to_single_sample("MSAA pipeline creation"))
+                return 0;
+        }
+        ds_log("graphics: quality mode %d (%s%s)", vk_render_mode,
+               vk_render_mode == 0 ? "pixelation" : vk_render_mode == 1 ? "MSAA" : "SMAA",
+               vk_msaa_fallback_active ? ", compatible 1x fallback" : "");
     }
-    if (vk_sw_format != vk_rp_format && !ds_vk_rebuild_pipelines())
-        return 0;
+    if (vk_sw_format != vk_rp_format && !ds_vk_rebuild_pipelines()) {
+        if (!ds_vk_fallback_to_single_sample("pipeline rebuild for the surface format"))
+            return 0;
+    }
 
     ds_vk_process_pending_uploads();
-    if (!ds_vk_ensure_offscreen(ow, oh, vk_sw_format))
-        return 0;
+    if (!ds_vk_ensure_offscreen(ow, oh, vk_sw_format)) {
+        if (!ds_vk_fallback_to_single_sample("full-size MSAA target allocation") ||
+            !ds_vk_ensure_offscreen(ow, oh, vk_sw_format))
+            return 0;
+    }
 
     if (!vk_begun) {
         vk_frame_cur = (vk_frame_cur + 1) % DS_VK_FRAMES_IN_FLIGHT;
@@ -127,11 +150,13 @@ static int ds_vk_begin_frame_backend(uint32_t w, uint32_t h, uint32_t ow, uint32
     return 1;
 }
 
-static void ds_vk_end_frame_backend(void) {
+static int ds_vk_end_frame_backend(void) {
     DsVkFrame *f = &vk_frames[vk_frame_cur];
     uint32_t smaa_first = 0;
+    int frame_has_draws = 0;
     int have_smaa_quad = 0;
-    if (ds_vk_build_geometry()) {
+    int geometry_ok = ds_vk_build_geometry();
+    if (geometry_ok) {
         size_t add_vertices = ds_vk_post_enabled() ? 4 : 0;
         size_t add_indices = ds_vk_post_enabled() ? 6 : 0;
         if ((geo_in > 0 || add_indices > 0) &&
@@ -145,6 +170,7 @@ static void ds_vk_end_frame_backend(void) {
                 vkCmdBindVertexBuffers(f->cmd, 0, 1, &f->vbuf, &zero);
                 vkCmdBindIndexBuffer(f->cmd, f->ibuf, 0, VK_INDEX_TYPE_UINT16);
                 ds_vk_record_draws(f->cmd);
+                frame_has_draws = 1;
             }
             if (ds_vk_post_enabled()) {
                 uint32_t post_w = vk_off_w;
@@ -165,16 +191,20 @@ static void ds_vk_end_frame_backend(void) {
                 smaa_first = (uint32_t)geo_in;
                 have_smaa_quad = 1;
             }
+        } else if (geo_in > 0 || add_indices > 0) {
+            ds_log_err("vulkan: frame geometry does not fit the GPU buffers");
         }
+    } else {
+        ds_log_err("vulkan: could not build the frame geometry");
     }
     vkCmdEndRenderPass(f->cmd);
     if (have_smaa_quad)
         ds_vk_record_smaa(f->cmd, f, smaa_first);
     if (vk_swap == VK_NULL_HANDLE || vk_sw_index >= vk_sw_count || vk_off_image == VK_NULL_HANDLE)
-        return;
+        return 0;
     ds_vk_record_present_blit(f->cmd);
     if (!ds_vk_check_result(vkEndCommandBuffer(f->cmd), "vkEndCommandBuffer(frame)"))
-        return;
+        return 0;
     VkPipelineStageFlags wait_stage = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT | VK_PIPELINE_STAGE_TRANSFER_BIT;
     VkSubmitInfo si = {VK_STRUCTURE_TYPE_SUBMIT_INFO};
     si.waitSemaphoreCount = 1;
@@ -186,12 +216,12 @@ static void ds_vk_end_frame_backend(void) {
     si.pSignalSemaphores = &vk_sw_present[vk_sw_index];
 
     if (!ds_vk_check_result(vkResetFences(vk_device, 1, &f->fence), "vkResetFences(frame)"))
-        return;
+        return 0;
     VkResult sr = vkQueueSubmit(vk_queue, 1, &si, f->fence);
     if (sr == VK_ERROR_DEVICE_LOST)
         vk_device_lost = 1;
     if (!ds_vk_check_result(sr, "vkQueueSubmit(frame)"))
-        return;
+        return 0;
     f->submitted = 1;
     VkPresentInfoKHR pi = {VK_STRUCTURE_TYPE_PRESENT_INFO_KHR};
     pi.waitSemaphoreCount = 1;
@@ -214,4 +244,5 @@ static void ds_vk_end_frame_backend(void) {
         ds_log_err("vulkan: vkQueuePresentKHR failed (%d)", (int)pr);
     vk_image_held = 0;
     vk_begun = 0;
+    return frame_has_draws && (pr == VK_SUCCESS || pr == VK_SUBOPTIMAL_KHR);
 }

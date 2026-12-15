@@ -37,6 +37,7 @@ import android.text.Editable;
 import android.text.InputFilter;
 import android.text.InputType;
 import android.text.TextWatcher;
+import android.util.Log;
 import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.PixelCopy;
@@ -67,6 +68,7 @@ import java.util.List;
 
 public final class GameActivity extends NativeActivity {
 
+    private static final String STARTUP_TAG = "CubicBattleStartup";
     private static boolean nativeReady;
     static {
         ProxySelector.setDefault(new ProxySelector() {
@@ -83,6 +85,7 @@ public final class GameActivity extends NativeActivity {
             nativeReady = true;
         } catch (UnsatisfiedLinkError error) {
             nativeReady = false;
+            Log.e(STARTUP_TAG, "NATIVE_LIBRARY_LOAD_FAILED", error);
         }
     }
 
@@ -120,12 +123,13 @@ public final class GameActivity extends NativeActivity {
 
     /** Lightweight Java overlay shown while Vulkan and game assets initialise.
      * It replaces the launcher-icon/black gap and remains above the native
-     * surface until native code has submitted the first game frame. */
+     * surface until native code confirms a complete presented game frame. */
     private static final class StartupLoadingView extends View {
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final RectF arc = new RectF();
         private final float density;
         private Shader background;
+        private boolean slowStartup;
 
         StartupLoadingView(Context context) {
             super(context);
@@ -133,6 +137,11 @@ public final class GameActivity extends NativeActivity {
             setClickable(true);
             setFocusable(true);
             setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        }
+
+        void showSlowStartupMessage() {
+            slowStartup = true;
+            invalidate();
         }
 
         @Override
@@ -192,8 +201,24 @@ public final class GameActivity extends NativeActivity {
             paint.setLetterSpacing(0.18f);
             paint.setTextSize(Math.max(10f * density, radius * 0.22f));
             paint.setColor(0xff9cb2d5);
-            String loading = "ru".equals(Locale.getDefault().getLanguage()) ? "ЗАГРУЗКА" : "LOADING";
+            boolean russian = "ru".equals(Locale.getDefault().getLanguage());
+            String loading = russian ? "ЗАГРУЗКА" : "LOADING";
             canvas.drawText(loading, cx, cy + radius + 64f * density, paint);
+
+            if (slowStartup) {
+                paint.setLetterSpacing(0.04f);
+                paint.setTextSize(Math.max(9f * density, radius * 0.18f));
+                paint.setColor(0xffffcf70);
+                String delayed = russian ? "ЗАПУСК ЗАНИМАЕТ БОЛЬШЕ ВРЕМЕНИ"
+                        : "STARTUP IS TAKING LONGER THAN EXPECTED";
+                canvas.drawText(delayed, cx, cy + radius + 91f * density, paint);
+                paint.setLetterSpacing(0.01f);
+                paint.setTextSize(Math.max(8f * density, radius * 0.16f));
+                paint.setColor(0xffb9c7df);
+                String retry = russian ? "ЕСЛИ ЭКРАН НЕ ИЗМЕНИТСЯ, ПЕРЕЗАПУСТИТЕ ИГРУ"
+                        : "IF THIS MESSAGE STAYS, RESTART THE GAME";
+                canvas.drawText(retry, cx, cy + radius + 112f * density, paint);
+            }
 
             postInvalidateOnAnimation();
         }
@@ -892,14 +917,24 @@ public final class GameActivity extends NativeActivity {
 
     private void showStartupLoading() {
         if (startupLoadingView != null) return;
-        startupLoadingView = new StartupLoadingView(this);
+        final StartupLoadingView loading = new StartupLoadingView(this);
+        startupLoadingView = loading;
         FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT);
-        addContentView(startupLoadingView, params);
-        startupLoadingView.bringToFront();
+        addContentView(loading, params);
+        loading.bringToFront();
+        Log.i(STARTUP_TAG, "LOADER_ATTACHED");
+        loading.postDelayed(new Runnable() {
+            @Override public void run() {
+                if (startupLoadingView == loading && loading.getVisibility() == View.VISIBLE) {
+                    loading.showSlowStartupMessage();
+                    Log.w(STARTUP_TAG, "LOADER_STILL_VISIBLE_AFTER_8_SECONDS");
+                }
+            }
+        }, 8000L);
     }
 
-    /** Called from the native loop after its first game frame is submitted. */
+    /** Called from the native loop only after a complete frame was presented. */
     public void hideStartupLoading() {
         runOnUiThread(new Runnable() {
             @Override public void run() {
@@ -910,6 +945,7 @@ public final class GameActivity extends NativeActivity {
                     @Override public void run() {
                         loading.setVisibility(View.GONE);
                         if (startupLoadingView == loading) startupLoadingView = null;
+                        Log.i(STARTUP_TAG, "LOADER_HIDDEN_AFTER_PRESENT");
                     }
                 }).start();
             }
@@ -918,7 +954,9 @@ public final class GameActivity extends NativeActivity {
 
     @Override
     protected void onCreate(Bundle state) {
+        Log.i(STARTUP_TAG, "ACTIVITY_ON_CREATE_BEGIN nativeReady=" + nativeReady);
         super.onCreate(state);
+        Log.i(STARTUP_TAG, "NATIVE_ACTIVITY_SUPER_RETURNED");
         getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         allowDisplayCutout();
         enterImmersiveMode();
