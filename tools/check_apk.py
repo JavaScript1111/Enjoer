@@ -21,6 +21,7 @@ REQUIRED = [
     "assets/boss1_punch.png",
     "assets/fonts/ComicRelief-Regular.ttf",
     "assets/fonts/SorbonneZirkular.ttf",
+    "assets/sounds/tracks/calm.wav",
     "assets/sounds/tracks/disco_01_roller_rink_sunset.wav",
     "assets/sounds/tracks/Eclipse Of Two.wav",
     "assets/hack/h4c4k0r.bin",

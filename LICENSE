@@ -29,10 +29,10 @@ RU:
 
 МУЗЫКА И ЗВУКИ. Вся музыка и все звуковые эффекты игры (файлы
 `assets/audio/tracks/*.wav` и `assets/audio/sfx/*.wav`) созданы для проекта,
-кроме `assets/audio/sfx/azum_meme_dash.wav`, предоставленного пользователем.
-Этот файл включён по запросу владельца репозитория, но его правообладатель и
-разрешение на распространение не проверялись независимо; он не заявляется как
-оригинальная запись проекта. Остальные звуки синтезированы генераторами проекта.
+кроме `assets/audio/sfx/azum_meme_dash.wav` и `assets/audio/tracks/calm.wav`, предоставленных пользователем.
+Эти файлы включены по запросу владельца репозитория, но их правообладатели и
+разрешения на распространение не проверялись независимо; они не заявляются как
+оригинальные записи проекта. Остальные звуки синтезированы генераторами проекта.
 Использование любого из этих звуков отдельно от игры - в видео, играх, сборках
 или иных проектах - требует письменного разрешения соответствующего
 правообладателя.
@@ -61,10 +61,11 @@ charge; that does not grant any rights to its source code.
 
 MUSIC AND SOUNDS. All music and sound effects of the game (the files
 `assets/audio/tracks/*.wav` and `assets/audio/sfx/*.wav`) were made for the
-project, except for `assets/audio/sfx/azum_meme_dash.wav`, provided by the user.
-This file is included at the repository owner's request, but its copyright holder
-and distribution permission have not been independently verified; it is not
-represented as an original project recording. The remaining sounds are
+project, except for `assets/audio/sfx/azum_meme_dash.wav` and
+`assets/audio/tracks/calm.wav`, provided by the user. These files are included at
+the repository owner's request, but their copyright holders and distribution
+permissions have not been independently verified; they are not represented as
+original project recordings. The remaining sounds are
 synthesised by the project's generators. Use of any sound apart from the game
 requires written permission from the corresponding rights holder.
 

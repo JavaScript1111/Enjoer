@@ -51,7 +51,7 @@ jobs:
             exit 1
           }
           cat pc-build.log
-          python3 tools/check_embedded_assets.py build/pc/CubicBattle4.exe
+          python3 tools/check_embedded_assets.py build/pc/CubicBattle4.exe --require-calm
           python3 tools/gen_pc_icon.py --check-exe build/pc/CubicBattle4.exe
           python3 tools/sign_pc_exe.py --check --require-signature build/pc/CubicBattle4.exe
 
@@ -229,6 +229,7 @@ jobs:
             assets/ordinary_gold.png \
             assets/astra_xastra_card.png \
             assets/sounds/tracks/lobby.wav \
+            assets/sounds/tracks/calm.wav \
             assets/sounds/tracks/Eclipse\ Of\ Two.wav \
             assets/fonts/ComicRelief-Regular.ttf \
             assets/fonts/SorbonneZirkular.ttf \

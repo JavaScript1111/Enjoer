@@ -507,7 +507,7 @@ login_btn_gap = 22;
 login_nick = "";
 login_pass = "";
 login_pin2 = "";
-LOBBY_MUSIC = "lobby.wav";
+LOBBY_MUSIC = "calm.wav";
 LOBBY_MUSIC_WINTER = "lobby_winter.wav";
 /* Quiet ambient beds under the two menu themes (own level, own fade). */
 AMBIENT_ORDINARY = "ambient_lobby.wav";

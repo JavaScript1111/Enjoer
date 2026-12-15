@@ -385,6 +385,7 @@ def check_assets() -> None:
     required = (
         ROOT / "assets" / "textures" / "astra_xastra_card.png",
         ROOT / "assets" / "audio" / "tracks" / "lobby.wav",
+        ROOT / "assets" / "audio" / "tracks" / "calm.wav",
         ROOT / "assets" / "audio" / "tracks" / "winter_lobby.wav",
         ROOT / "assets" / "audio" / "tracks" / "ambient_lobby.wav",
         ROOT / "assets" / "audio" / "tracks" / "ambient_winter.wav",
@@ -431,6 +432,7 @@ def check_assets() -> None:
         "The activity must restore cutout drawing after focus and resume"
 
     durations = {
+        "calm.wav": 40.3,
         "lobby.wav": 70,
         "winter_lobby.wav": 70,
         "ambient_lobby.wav": 32,
@@ -443,6 +445,16 @@ def check_assets() -> None:
             assert audio.getnchannels() == 2 and audio.getsampwidth() == 2, f"Wrong music format: {name}"
             duration = audio.getnframes() / audio.getframerate()
             assert abs(duration - expected) < 0.001, f"Wrong duration for {name}: {duration}"
+
+    # The user's supplied master must be the audible ordinary lobby music;
+    # importing it may add metadata, but may not change the samples or speed.
+    config = (ROOT / "src/game/state/create/core/config.inc").read_text(encoding="utf-8")
+    assert 'LOBBY_MUSIC = "calm.wav";' in config
+    with wave.open(str(ROOT / "calm.wav"), "rb") as master, \
+         wave.open(str(ROOT / "assets/audio/tracks/calm.wav"), "rb") as shipped:
+        assert master.getparams() == shipped.getparams(), "Calm audio format changed"
+        assert master.readframes(master.getnframes()) == shipped.readframes(shipped.getnframes()), \
+            "Calm PCM samples changed during import"
 
     # The old "Azum vs Astra" song and its reference mp3 must stay removed.
     assert not (ROOT / "assets" / "audio" / "azum_vs_astra.wav").exists(), "The old song azum_vs_astra.wav is back"
@@ -507,6 +519,12 @@ def check_audio_rights() -> None:
     for path in files:
         info = audio_rights.read_info(path)
         name = path.relative_to(ROOT).as_posix()
+        if path.name == "calm.wav":
+            assert info.get("IART") == audio_rights.USER_CALM_ARTIST, f"{name}: missing user-provided attribution"
+            assert info.get("ICOP") == audio_rights.USER_CALM_COPYRIGHT, f"{name}: rights status must not be overstated"
+            assert info.get("ICMT") == audio_rights.USER_CALM_ORIGIN, f"{name}: missing source/permission caveat"
+            assert info.get("INAM") == "calm", f"{name}: incorrect track name"
+            continue
         if path.name == "azum_meme_dash.wav":
             assert info.get("IART") == audio_rights.USER_MEME_DASH_ARTIST, f"{name}: missing user-provided attribution"
             assert info.get("ICOP") == audio_rights.USER_MEME_DASH_COPYRIGHT, f"{name}: rights status must not be overstated"

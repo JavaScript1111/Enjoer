@@ -53,8 +53,8 @@ def pe_payload_end(handle, file_size: int) -> int:
 
 
 def main(argv: list[str]) -> int:
-    if len(argv) != 1:
-        print("usage: check_embedded_assets.py <binary>", file=sys.stderr)
+    if len(argv) not in (1, 2) or (len(argv) == 2 and argv[1] != "--require-calm"):
+        print("usage: check_embedded_assets.py <binary> [--require-calm]", file=sys.stderr)
         return 2
     binary = Path(argv[0])
     if not binary.is_file():
@@ -112,6 +112,9 @@ def main(argv: list[str]) -> int:
         names += 1
     if names != count:
         print(f"{binary.name}: index is incomplete ({names} of {count})", file=sys.stderr)
+        return 1
+    if len(argv) == 2 and not any(name == "sounds/tracks/calm.wav" for name, _, _ in entries):
+        print(f"{binary.name}: missing the calm lobby track", file=sys.stderr)
         return 1
 
     with binary.open("rb") as handle:
