@@ -267,8 +267,9 @@ jobs:
         if: failure()
         run: |
           STAGE="$(cat android-startup-stage.txt 2>/dev/null || echo 'smoke script did not start')"
-          LOG="$( (grep -E 'CubicBattleStartup|CubicBattle|FATAL EXCEPTION|DEBUG' android-startup.log 2>/dev/null || true) | tail -n 24 | tr '\n' ' ' | cut -c1-3000)"
-          DETAILS="stage=$STAGE; $LOG"
+          LOG="$( (grep -E 'CubicBattleStartup|CubicBattle|FATAL EXCEPTION|DEBUG' android-startup.log 2>/dev/null || true) | tail -n 24 | tr '\n' ' ' | cut -c1-2600)"
+          SCREENSHOT="$(tr '\n' ' ' < android-startup-screenshot.txt 2>/dev/null || true)"
+          DETAILS="stage=$STAGE; screenshot=$SCREENSHOT; $LOG"
           DETAILS="${DETAILS//'%'/'%25'}"
           DETAILS="${DETAILS//$'\r'/'%0D'}"
           echo "::error title=Android startup smoke failed::$DETAILS"

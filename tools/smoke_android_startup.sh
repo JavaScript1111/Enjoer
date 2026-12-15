@@ -42,12 +42,15 @@ if [[ "$READY" != 1 ]]; then
 fi
 
 # Wait for the 220 ms Java loader fade before inspecting what the user sees.
-stage "checking presented screenshot"
+stage "capturing presented screenshot"
 sleep 1
 "$ADB" exec-out screencap -p > android-startup.png
-python3 tools/check_android_screenshot.py android-startup.png
+stage "checking screenshot pixels"
+python3 tools/check_android_screenshot.py android-startup.png 2>&1 | tee android-startup-screenshot.txt
+stage "checking resumed activity"
 "$ADB" shell dumpsys activity activities \
     | grep -E 'mResumedActivity.*com\.cb4|topResumedActivity.*com\.cb4'
+stage "checking fatal startup log entries"
 if grep -Eq 'FATAL EXCEPTION|Fatal signal|FIRST_FRAME_TIMEOUT' android-startup.log; then
     stage "fatal startup error in logcat"
     echo "Android runtime failure found in startup log" >&2
