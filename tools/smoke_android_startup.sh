@@ -26,6 +26,11 @@ done
 "$ADB" logcat -d > android-startup.log
 grep -E 'CubicBattleStartup|CubicBattle|FATAL EXCEPTION|DEBUG' android-startup.log || true
 if [[ "$READY" != 1 ]]; then
+    SUMMARY="$( (grep -E 'CubicBattleStartup|CubicBattle|FATAL EXCEPTION|DEBUG' android-startup.log || true) \
+        | tail -n 24 | tr '\n' ' ' | cut -c1-3500)"
+    SUMMARY="${SUMMARY//'%'/'%25'}"
+    SUMMARY="${SUMMARY//$'\r'/'%0D'}"
+    echo "::error title=Android startup did not present a game frame::$SUMMARY"
     echo "No complete game frame was presented" >&2
     exit 1
 fi
