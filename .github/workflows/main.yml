@@ -262,7 +262,7 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -noaudio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 2048
           script: |
-            set -euo pipefail
+            set -eu
             ADB="$ANDROID_HOME/platform-tools/adb"
             "$ADB" install -r Game.apk
             "$ADB" logcat -c
