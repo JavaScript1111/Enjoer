@@ -151,10 +151,12 @@ public final class GameActivity extends NativeActivity {
             invalidate();
         }
 
-        void allowContinue(Runnable action) {
+        void allowContinue(final Runnable action) {
             slowStartup = true;
             allowContinue = true;
-            setOnClickListener(v -> action.run());
+            setOnClickListener(new OnClickListener() {
+                @Override public void onClick(View view) { action.run(); }
+            });
             invalidate();
         }
 
@@ -992,6 +994,12 @@ public final class GameActivity extends NativeActivity {
         }).start();
     }
 
+    private void scheduleStartupSurfaceCheck(final StartupLoadingView loading) {
+        loading.postDelayed(new Runnable() {
+            @Override public void run() { checkStartupSurface(loading); }
+        }, 400L);
+    }
+
     private void checkStartupSurface(final StartupLoadingView loading) {
         if (startupLoadingView != loading || !startupFrameCheckRunning || isFinishing()) return;
         if (SystemClock.uptimeMillis() - startupFrameCheckStarted >= STARTUP_FRAME_CHECK_LIMIT_MS) {
@@ -999,36 +1007,40 @@ public final class GameActivity extends NativeActivity {
             Log.w(STARTUP_TAG, "VISIBLE_FRAME_UNCONFIRMED");
             /* Some device compositors do not support PixelCopy for a native
              * surface. Never strand the player if that happens. */
-            loading.allowContinue(() -> finishStartupLoading(loading));
+            loading.allowContinue(new Runnable() {
+                @Override public void run() { finishStartupLoading(loading); }
+            });
             return;
         }
         SurfaceView surface = findNativeSurface(getWindow().getDecorView());
         if (surface == null || !surface.getHolder().getSurface().isValid()) {
             startupVisibleSamples = 0;
-            loading.postDelayed(() -> checkStartupSurface(loading), 400L);
+            scheduleStartupSurfaceCheck(loading);
             return;
         }
         final Bitmap sample = Bitmap.createBitmap(96, 64, Bitmap.Config.ARGB_8888);
         try {
-            PixelCopy.request(surface, sample, result -> {
-                if (startupLoadingView != loading || !startupFrameCheckRunning) {
+            PixelCopy.request(surface, sample, new PixelCopy.OnPixelCopyFinishedListener() {
+                @Override public void onPixelCopyFinished(int result) {
+                    if (startupLoadingView != loading || !startupFrameCheckRunning) {
+                        sample.recycle();
+                        return;
+                    }
+                    boolean visible = result == PixelCopy.SUCCESS && startupFrameHasVisiblePixels(sample);
                     sample.recycle();
-                    return;
-                }
-                boolean visible = result == PixelCopy.SUCCESS && startupFrameHasVisiblePixels(sample);
-                sample.recycle();
-                startupVisibleSamples = visible ? startupVisibleSamples + 1 : 0;
-                if (startupVisibleSamples >= 3) {
-                    Log.i(STARTUP_TAG, "VISIBLE_GAME_SURFACE_CONFIRMED");
-                    finishStartupLoading(loading);
-                } else {
-                    loading.postDelayed(() -> checkStartupSurface(loading), 400L);
+                    startupVisibleSamples = visible ? startupVisibleSamples + 1 : 0;
+                    if (startupVisibleSamples >= 3) {
+                        Log.i(STARTUP_TAG, "VISIBLE_GAME_SURFACE_CONFIRMED");
+                        finishStartupLoading(loading);
+                    } else {
+                        scheduleStartupSurfaceCheck(loading);
+                    }
                 }
             }, new Handler(getMainLooper()));
         } catch (IllegalArgumentException | IllegalStateException error) {
             sample.recycle();
             startupVisibleSamples = 0;
-            loading.postDelayed(() -> checkStartupSurface(loading), 400L);
+            scheduleStartupSurfaceCheck(loading);
         }
     }
 
