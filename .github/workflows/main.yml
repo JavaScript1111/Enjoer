@@ -263,6 +263,23 @@ jobs:
           emulator-options: -no-window -noaudio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 2048
           script: bash tools/smoke_android_startup.sh Game.apk
 
+      - name: Report Android startup smoke failure
+        if: failure()
+        run: |
+          STAGE="$(cat android-startup-stage.txt 2>/dev/null || echo 'smoke script did not start')"
+          LOG="$( (grep -E 'CubicBattleStartup|CubicBattle|FATAL EXCEPTION|DEBUG' android-startup.log 2>/dev/null || true) | tail -n 24 | tr '\n' ' ' | cut -c1-3000)"
+          DETAILS="stage=$STAGE; $LOG"
+          DETAILS="${DETAILS//'%'/'%25'}"
+          DETAILS="${DETAILS//$'\r'/'%0D'}"
+          echo "::error title=Android startup smoke failed::$DETAILS"
+          {
+            echo "### Android startup smoke failed"
+            echo "- Stage: $STAGE"
+            echo '```text'
+            tail -n 80 android-startup.log 2>/dev/null || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
       - name: Publish Android APK to Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
