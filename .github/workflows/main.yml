@@ -246,71 +246,46 @@ jobs:
           sha256sum CubicBattle4.apk > CubicBattle4.apk.sha256
 
       - name: Smoke test APK on Android 15 emulator
-        timeout-minutes: 12
-        run: |
-          set -euo pipefail
-          SDKM="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
-          AVDMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager"
-          ADB="$ANDROID_HOME/platform-tools/adb"
-          IMAGE="system-images;android-35;default;x86_64"
-          yes | "$SDKM" --licenses > /dev/null || true
-          "$SDKM" "platform-tools" "emulator" "$IMAGE"
-          echo no | "$AVDMANAGER" create avd --force --name cb4-startup-ci --package "$IMAGE"
-          if [ -e /dev/kvm ]; then
-            sudo chmod 666 /dev/kvm
-          fi
-          "$ANDROID_HOME/emulator/emulator" \
-            -avd cb4-startup-ci -no-window -noaudio -no-boot-anim -no-snapshot \
-            -gpu swiftshader_indirect -memory 2048 > emulator.log 2>&1 &
-          EMULATOR_PID=$!
-          cleanup() {
-            "$ADB" emu kill >/dev/null 2>&1 || true
-            kill "$EMULATOR_PID" >/dev/null 2>&1 || true
-          }
-          trap cleanup EXIT
-          timeout 180 "$ADB" wait-for-device
-          BOOTED=0
-          for attempt in $(seq 1 90); do
-            if [ "$("$ADB" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ]; then
-              BOOTED=1
-              break
-            fi
-            sleep 2
-          done
-          if [ "$BOOTED" != 1 ]; then
-            cat emulator.log
-            exit 1
-          fi
-          "$ADB" install -r Game.apk
-          "$ADB" logcat -c
-          "$ADB" shell am force-stop com.cb4
-          "$ADB" shell am start -W -n com.cb4/.GameActivity
-          READY=0
-          for attempt in $(seq 1 60); do
-            if "$ADB" logcat -d -s CubicBattleStartup:I '*:S' | grep -Fq FIRST_GAME_FRAME_PRESENTED; then
-              READY=1
-              break
-            fi
-            if ! "$ADB" shell pidof com.cb4 >/dev/null; then
-              echo "::error::Cubic Battle process exited during startup"
-              break
+        timeout-minutes: 15
+        uses: ReactiveCircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: default
+          disable-animations: true
+          emulator-options: -no-window -noaudio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 2048
+          script: |
+            set -euo pipefail
+            ADB="$ANDROID_HOME/platform-tools/adb"
+            "$ADB" install -r Game.apk
+            "$ADB" logcat -c
+            "$ADB" shell am force-stop com.cb4
+            "$ADB" shell am start -W -n com.cb4/.GameActivity
+            READY=0
+            for attempt in $(seq 1 60); do
+              if "$ADB" logcat -d -s CubicBattleStartup:I '*:S' | grep -Fq FIRST_GAME_FRAME_PRESENTED; then
+                READY=1
+                break
+              fi
+              if ! "$ADB" shell pidof com.cb4 >/dev/null; then
+                echo "::error::Cubic Battle process exited during startup"
+                break
+              fi
+              sleep 1
+            done
+            "$ADB" logcat -d > android-startup.log
+            grep -E 'CubicBattleStartup|CubicBattle|FATAL EXCEPTION|DEBUG' android-startup.log || true
+            if [ "$READY" != 1 ]; then
+              exit 1
             fi
             sleep 1
-          done
-          "$ADB" logcat -d > android-startup.log
-          grep -E 'CubicBattleStartup|CubicBattle|FATAL EXCEPTION|DEBUG' android-startup.log || true
-          if [ "$READY" != 1 ]; then
-            cat emulator.log
-            exit 1
-          fi
-          sleep 1
-          "$ADB" exec-out screencap -p > android-startup.png
-          python3 tools/check_android_screenshot.py android-startup.png
-          "$ADB" shell dumpsys activity activities | grep -E 'mResumedActivity.*com\.cb4|topResumedActivity.*com\.cb4'
-          if grep -Eq 'FATAL EXCEPTION|Fatal signal|FIRST_FRAME_TIMEOUT' android-startup.log; then
-            echo "::error::Android runtime failure found in startup log"
-            exit 1
-          fi
+            "$ADB" exec-out screencap -p > android-startup.png
+            python3 tools/check_android_screenshot.py android-startup.png
+            "$ADB" shell dumpsys activity activities | grep -E 'mResumedActivity.*com\.cb4|topResumedActivity.*com\.cb4'
+            if grep -Eq 'FATAL EXCEPTION|Fatal signal|FIRST_FRAME_TIMEOUT' android-startup.log; then
+              echo "::error::Android runtime failure found in startup log"
+              exit 1
+            fi
 
       - name: Publish Android APK to Release
         env:
