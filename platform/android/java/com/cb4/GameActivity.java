@@ -42,7 +42,9 @@ import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.PixelCopy;
 import android.view.Surface;
+import android.view.SurfaceView;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
 import android.view.WindowManager;
 import android.view.inputmethod.EditorInfo;
@@ -94,6 +96,10 @@ public final class GameActivity extends NativeActivity {
     private static final long RECORDING_FRAME_NS = 1000000000L / 30L;
 
     private StartupLoadingView startupLoadingView;
+    private boolean startupFrameCheckRunning;
+    private long startupFrameCheckStarted;
+    private int startupVisibleSamples;
+    private static final long STARTUP_FRAME_CHECK_LIMIT_MS = 20000L;
     private int recordingPreset;
     private MediaRecorder recordingRecorder;
     private Surface recordingInputSurface;
@@ -130,6 +136,7 @@ public final class GameActivity extends NativeActivity {
         private final float density;
         private Shader background;
         private boolean slowStartup;
+        private boolean allowContinue;
 
         StartupLoadingView(Context context) {
             super(context);
@@ -141,6 +148,13 @@ public final class GameActivity extends NativeActivity {
 
         void showSlowStartupMessage() {
             slowStartup = true;
+            invalidate();
+        }
+
+        void allowContinue(Runnable action) {
+            slowStartup = true;
+            allowContinue = true;
+            setOnClickListener(v -> action.run());
             invalidate();
         }
 
@@ -215,8 +229,10 @@ public final class GameActivity extends NativeActivity {
                 paint.setLetterSpacing(0.01f);
                 paint.setTextSize(Math.max(8f * density, radius * 0.16f));
                 paint.setColor(0xffb9c7df);
-                String retry = russian ? "ЕСЛИ ЭКРАН НЕ ИЗМЕНИТСЯ, ПЕРЕЗАПУСТИТЕ ИГРУ"
-                        : "IF THIS MESSAGE STAYS, RESTART THE GAME";
+                String retry = allowContinue
+                        ? (russian ? "НАЖМИТЕ, ЧТОБЫ ПРОДОЛЖИТЬ" : "TAP TO CONTINUE")
+                        : (russian ? "ЕСЛИ ЭКРАН НЕ ИЗМЕНИТСЯ, ПЕРЕЗАПУСТИТЕ ИГРУ"
+                                   : "IF THIS MESSAGE STAYS, RESTART THE GAME");
                 canvas.drawText(retry, cx, cy + radius + 112f * density, paint);
             }
 
@@ -934,20 +950,98 @@ public final class GameActivity extends NativeActivity {
         }, 8000L);
     }
 
-    /** Called from the native loop only after a complete frame was presented. */
+    private static SurfaceView findNativeSurface(View view) {
+        if (view instanceof SurfaceView) return (SurfaceView) view;
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                SurfaceView surface = findNativeSurface(group.getChildAt(i));
+                if (surface != null) return surface;
+            }
+        }
+        return null;
+    }
+
+    /* QueuePresent only means the GPU accepted work, not that the user can
+     * already see non-black pixels. Sample the native SurfaceView itself (not
+     * the Window, which also includes our loader) before removing the overlay. */
+    private static boolean startupFrameHasVisiblePixels(Bitmap sample) {
+        int visible = 0;
+        int count = sample.getWidth() * sample.getHeight();
+        for (int y = 0; y < sample.getHeight(); y++) {
+            for (int x = 0; x < sample.getWidth(); x++) {
+                int pixel = sample.getPixel(x, y);
+                if (Math.max(Color.red(pixel), Math.max(Color.green(pixel), Color.blue(pixel))) >= 32)
+                    visible++;
+            }
+        }
+        return visible >= Math.max(16, count / 100);
+    }
+
+    private void finishStartupLoading(final StartupLoadingView loading) {
+        if (startupLoadingView != loading) return;
+        startupFrameCheckRunning = false;
+        loading.setOnClickListener(null);
+        loading.animate().cancel();
+        loading.animate().alpha(0f).setDuration(220L).withEndAction(new Runnable() {
+            @Override public void run() {
+                loading.setVisibility(View.GONE);
+                if (startupLoadingView == loading) startupLoadingView = null;
+                Log.i(STARTUP_TAG, "LOADER_HIDDEN_AFTER_PRESENT");
+            }
+        }).start();
+    }
+
+    private void checkStartupSurface(final StartupLoadingView loading) {
+        if (startupLoadingView != loading || !startupFrameCheckRunning || isFinishing()) return;
+        if (SystemClock.uptimeMillis() - startupFrameCheckStarted >= STARTUP_FRAME_CHECK_LIMIT_MS) {
+            startupFrameCheckRunning = false;
+            Log.w(STARTUP_TAG, "VISIBLE_FRAME_UNCONFIRMED");
+            /* Some device compositors do not support PixelCopy for a native
+             * surface. Never strand the player if that happens. */
+            loading.allowContinue(() -> finishStartupLoading(loading));
+            return;
+        }
+        SurfaceView surface = findNativeSurface(getWindow().getDecorView());
+        if (surface == null || !surface.getHolder().getSurface().isValid()) {
+            startupVisibleSamples = 0;
+            loading.postDelayed(() -> checkStartupSurface(loading), 400L);
+            return;
+        }
+        final Bitmap sample = Bitmap.createBitmap(96, 64, Bitmap.Config.ARGB_8888);
+        try {
+            PixelCopy.request(surface, sample, result -> {
+                if (startupLoadingView != loading || !startupFrameCheckRunning) {
+                    sample.recycle();
+                    return;
+                }
+                boolean visible = result == PixelCopy.SUCCESS && startupFrameHasVisiblePixels(sample);
+                sample.recycle();
+                startupVisibleSamples = visible ? startupVisibleSamples + 1 : 0;
+                if (startupVisibleSamples >= 3) {
+                    Log.i(STARTUP_TAG, "VISIBLE_GAME_SURFACE_CONFIRMED");
+                    finishStartupLoading(loading);
+                } else {
+                    loading.postDelayed(() -> checkStartupSurface(loading), 400L);
+                }
+            }, new Handler(getMainLooper()));
+        } catch (IllegalArgumentException | IllegalStateException error) {
+            sample.recycle();
+            startupVisibleSamples = 0;
+            loading.postDelayed(() -> checkStartupSurface(loading), 400L);
+        }
+    }
+
+    /** Native presentation is the starting point, not proof of visible pixels. */
     public void hideStartupLoading() {
         runOnUiThread(new Runnable() {
             @Override public void run() {
                 final StartupLoadingView loading = startupLoadingView;
-                if (loading == null) return;
-                loading.animate().cancel();
-                loading.animate().alpha(0f).setDuration(220L).withEndAction(new Runnable() {
-                    @Override public void run() {
-                        loading.setVisibility(View.GONE);
-                        if (startupLoadingView == loading) startupLoadingView = null;
-                        Log.i(STARTUP_TAG, "LOADER_HIDDEN_AFTER_PRESENT");
-                    }
-                }).start();
+                if (loading == null || startupFrameCheckRunning) return;
+                startupFrameCheckRunning = true;
+                startupFrameCheckStarted = SystemClock.uptimeMillis();
+                startupVisibleSamples = 0;
+                checkStartupSurface(loading);
             }
         });
     }

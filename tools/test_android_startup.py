@@ -24,6 +24,11 @@ def forbid(text: str, token: str, where: str) -> None:
 
 require(JAVA, "LOADER_ATTACHED", "GameActivity")
 require(JAVA, "LOADER_HIDDEN_AFTER_PRESENT", "GameActivity")
+require(JAVA, "PixelCopy.request(surface, sample", "GameActivity")
+require(JAVA, "startupFrameHasVisiblePixels(sample)", "GameActivity")
+require(JAVA, "startupVisibleSamples >= 3", "GameActivity")
+require(JAVA, "VISIBLE_FRAME_UNCONFIRMED", "GameActivity")
+require(JAVA, "loading.allowContinue", "GameActivity")
 require(JAVA, "showSlowStartupMessage", "GameActivity")
 require(JAVA, "STARTUP IS TAKING LONGER THAN EXPECTED", "GameActivity")
 require(MAIN, "FIRST_GAME_FRAME_PRESENTED", "android_main")

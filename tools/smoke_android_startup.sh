@@ -41,7 +41,22 @@ if [[ "$READY" != 1 ]]; then
     exit 1
 fi
 
-# Wait for the 220 ms Java loader fade before inspecting what the user sees.
+# A queued frame is not enough: ensure the native surface is visibly non-black
+# and the Java loader really completed its fade before inspecting the screen.
+stage "waiting for visible surface and loader handoff"
+HIDDEN=0
+for _attempt in $(seq 1 30); do
+    if "$ADB" logcat -d -s CubicBattleStartup:I '*:S' | grep -Fq LOADER_HIDDEN_AFTER_PRESENT; then
+        HIDDEN=1
+        break
+    fi
+    sleep 1
+done
+"$ADB" logcat -d > android-startup.log
+if [[ "$HIDDEN" != 1 ]] || ! grep -Fq VISIBLE_GAME_SURFACE_CONFIRMED android-startup.log; then
+    echo "Startup loader did not confirm a visible native surface" >&2
+    exit 1
+fi
 stage "capturing presented screenshot"
 sleep 1
 "$ADB" exec-out screencap -p > android-startup.png
