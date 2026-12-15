@@ -52,6 +52,16 @@ static double enemy_observed_punch_threat(void) {
     return enemy_in_danger();
 }
 
+/* A normal punch hits immediately but its animation lasts longer than the
+ * old punish threshold. Recognise its visible follow-through rather than
+ * waiting for a cooldown window which ordinary punches never have. */
+static double enemy_counter_window(void) {
+    if (enemy_free_window() == 1) return 1;
+    return enemy_class == CLASS_ORDINARY && punch != NULL && punch->active == 1 &&
+           enemy->player_attack_seen == 1 && enemy->player_attack_age >= enemy->react && punch_left > 0 &&
+           punch_cd > 0 && enemy_in_danger() == 0;
+}
+
 /* Maintain a short-lived tactical model of the player.  It records attacks
  * after they happen, measures approach/retreat from observed velocity, and
  * chooses one of three intentions.  No HP, damage, speed or cooldown value is
@@ -80,7 +90,7 @@ static void enemy_tactics_tick(double d, double reach) {
     double rx = enemy->x - player->x;
     double ry = enemy->y - player->y;
     double approach = d > 1 ? (enemy->pvx * rx + enemy->pvy * ry) / d : 0;
-    double vulnerable = player_stun > 0 || player_freeze > 0 || player_santa_slow > 0 || enemy_free_window() == 1;
+    double vulnerable = player_stun > 0 || player_freeze > 0 || player_santa_slow > 0 || enemy_counter_window() == 1;
     double threatened = enemy_observed_punch_threat();
 
     if (vulnerable == 1 || approach < -70) {
@@ -155,6 +165,15 @@ static void enemy_engage(double desired) {
     }
     double radial = clamp((d - desired) * enemy_close_gain, -bot_speed, bot_speed);
     double orbit = bot_strafe_speed * enemy->strafe * 0.5;
+    /* Against repeated aimed punches, approach off-axis rather than walking
+     * directly into the next hit. Keep the same maximum movement speed. */
+    double toward_enemy = ((enemy->x - player->x) * cos(player->angle) +
+                           (enemy->y - player->y) * sin(player->angle)) / d;
+    if (enemy_class == CLASS_ORDINARY && enemy->attack_pressure >= 1.0 &&
+        toward_enemy > 0.65 && d < 175 && punch_cd < 0.24) {
+        radial = fmin(radial, 0);
+        orbit = bot_speed * enemy->strafe;
+    }
     if (d > desired + 110) {
         orbit = orbit * 0.4;
     }
@@ -267,7 +286,14 @@ static void update_enemy(void) {
         return;
     }
     if (enemy->state == 5) {
-        enemy_ice_coast();
+        /* Maintain the attack lane during the readable windup instead of
+         * standing still while a retreating target walks out of reach. */
+        if (enemy_class == CLASS_ORDINARY) {
+            enemy_predict(enemy_lead);
+            enemy_engage(reach * 0.66);
+        } else {
+            enemy_ice_coast();
+        }
         enemy_face_attack();
         enemy->state_time = enemy->state_time - dt;
         if (enemy->state_time <= 0) {
@@ -351,7 +377,7 @@ static void update_enemy(void) {
     }
     if (enemy->state == 3) {
         enemy->state_time = enemy->state_time - dt;
-        if (enemy_free_window() == 0 && d < reach * 0.85) {
+        if (enemy_counter_window() == 0 && d < reach * 0.85) {
             enemy_predict(0);
             enemy_engage(reach * 0.95);
         } else {
@@ -390,6 +416,15 @@ static void update_enemy(void) {
         enemy_begin_dodge(ref_x, ref_y);
         return;
     }
+    /* Repeated, observed punches reveal a rhythm: sidestep the aimed lane
+     * before the next likely swing, without changing dodge speed or cooldown. */
+    if (enemy_class == CLASS_ORDINARY && enemy->attack_pressure >= 0.3 && enemy->dodge_cd <= 0 &&
+        punch_cd > 0 && punch_cd < 0.12 && d < reach * 1.45 &&
+        ((enemy->x - player->x) * cos(player->angle) +
+         (enemy->y - player->y) * sin(player->angle)) / d > 0.80) {
+        enemy_begin_dodge(cos(player->angle), sin(player->angle));
+        return;
+    }
     /* Respect Astra's purple parry shield every time: orbit and wait for the
      * real punish window instead of donating a guaranteed counter-strike. */
     if (astra_parry_active() == 1) {
@@ -405,7 +440,7 @@ static void update_enemy(void) {
         enemy_face_motion();
         return;
     }
-    if (enemy_free_window() == 1) {
+    if (enemy_counter_window() == 1) {
         enemy->think = 0;
         if (enemy->cooldown <= 0 && (d <= reach || enemy_would_hit() == 1)) {
             if (start_enemy_attack() == 1) {
