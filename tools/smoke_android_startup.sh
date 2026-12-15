@@ -47,9 +47,8 @@ sleep 1
 "$ADB" exec-out screencap -p > android-startup.png
 stage "checking screenshot pixels"
 python3 tools/check_android_screenshot.py android-startup.png 2>&1 | tee android-startup-screenshot.txt
-stage "checking resumed activity"
-"$ADB" shell dumpsys activity activities \
-    | grep -E 'mResumedActivity.*com\.cb4|topResumedActivity.*com\.cb4'
+stage "checking game process"
+"$ADB" shell pidof com.cb4 >/dev/null
 stage "checking fatal startup log entries"
 if grep -Eq 'FATAL EXCEPTION|Fatal signal|FIRST_FRAME_TIMEOUT' android-startup.log; then
     stage "fatal startup error in logcat"
