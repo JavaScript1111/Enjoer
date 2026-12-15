@@ -42,9 +42,8 @@ import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.PixelCopy;
 import android.view.Surface;
-import android.view.SurfaceView;
+import android.view.SurfaceHolder;
 import android.view.View;
-import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
 import android.view.WindowManager;
 import android.view.inputmethod.EditorInfo;
@@ -96,6 +95,7 @@ public final class GameActivity extends NativeActivity {
     private static final long RECORDING_FRAME_NS = 1000000000L / 30L;
 
     private StartupLoadingView startupLoadingView;
+    private SurfaceHolder startupNativeSurface;
     private boolean startupFrameCheckRunning;
     private long startupFrameCheckStarted;
     private int startupVisibleSamples;
@@ -952,21 +952,19 @@ public final class GameActivity extends NativeActivity {
         }, 8000L);
     }
 
-    private static SurfaceView findNativeSurface(View view) {
-        if (view instanceof SurfaceView) return (SurfaceView) view;
-        if (view instanceof ViewGroup) {
-            ViewGroup group = (ViewGroup) view;
-            for (int i = 0; i < group.getChildCount(); i++) {
-                SurfaceView surface = findNativeSurface(group.getChildAt(i));
-                if (surface != null) return surface;
-            }
-        }
-        return null;
+    @Override public void surfaceCreated(SurfaceHolder holder) {
+        startupNativeSurface = holder;
+        super.surfaceCreated(holder);
+    }
+
+    @Override public void surfaceDestroyed(SurfaceHolder holder) {
+        if (startupNativeSurface == holder) startupNativeSurface = null;
+        super.surfaceDestroyed(holder);
     }
 
     /* QueuePresent only means the GPU accepted work, not that the user can
-     * already see non-black pixels. Sample the native SurfaceView itself (not
-     * the Window, which also includes our loader) before removing the overlay. */
+     * already see non-black pixels. Sample NativeActivity's surface itself,
+     * rather than the Window that also contains our loading overlay. */
     private static boolean startupFrameHasVisiblePixels(Bitmap sample) {
         int visible = 0;
         int count = sample.getWidth() * sample.getHeight();
@@ -1012,8 +1010,8 @@ public final class GameActivity extends NativeActivity {
             });
             return;
         }
-        SurfaceView surface = findNativeSurface(getWindow().getDecorView());
-        if (surface == null || !surface.getHolder().getSurface().isValid()) {
+        Surface surface = startupNativeSurface == null ? null : startupNativeSurface.getSurface();
+        if (surface == null || !surface.isValid()) {
             startupVisibleSamples = 0;
             scheduleStartupSurfaceCheck(loading);
             return;
