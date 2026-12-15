@@ -44,7 +44,13 @@ jobs:
           set -euo pipefail
           # build_pc embeds the complete prepared asset tree before signing, so
           # the release needs only this one executable and no assets directory.
-          python3 tools/build_pc.py --windows
+          python3 tools/build_pc.py --windows > pc-build.log 2>&1 || {
+            DETAILS="$(tail -n 12 pc-build.log | tr '\n' ' ' | cut -c1-3000)"
+            DETAILS="${DETAILS//'%'/'%25'}"
+            echo "::error title=Windows build failed::$DETAILS"
+            exit 1
+          }
+          cat pc-build.log
           python3 tools/check_embedded_assets.py build/pc/CubicBattle4.exe
           python3 tools/gen_pc_icon.py --check-exe build/pc/CubicBattle4.exe
           python3 tools/sign_pc_exe.py --check --require-signature build/pc/CubicBattle4.exe
@@ -158,7 +164,13 @@ jobs:
         run: |
           python3 tools/test_android_startup.py
           python3 tools/test_android_recording.py
-          python3 stage_assets.py assets staging/assets
+          python3 stage_assets.py assets staging/assets > android-stage.log 2>&1 || {
+            DETAILS="$(tail -n 12 android-stage.log | tr '\n' ' ' | cut -c1-3000)"
+            DETAILS="${DETAILS//'%'/'%25'}"
+            echo "::error title=Android asset staging failed::$DETAILS"
+            exit 1
+          }
+          cat android-stage.log
 
       - name: Build native libraries
         env:
