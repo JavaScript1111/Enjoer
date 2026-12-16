@@ -33,6 +33,25 @@ int main(void) {
     pick_class(CLASS_RUBY); assert(player_class == CLASS_RUBY);
     game_state = ST_SOLO;
     reset_battle();
+    /* The existing level screen opens upgrades in sequence, persists both
+     * selected and unlocked levels, and each upgrade changes the stated skill. */
+    set_class_progress(CLASS_RUBY, 0, 0);
+    cups = 100000; level_action(CLASS_RUBY, 1);
+    assert(class_level_of(CLASS_RUBY) == 1 && class_unlocked_of(CLASS_RUBY) == 1);
+    level_action(CLASS_RUBY, 2); level_action(CLASS_RUBY, 3); level_action(CLASS_RUBY, 4);
+    assert(player_level == 4 && stub_ruby_level == 4 && stub_ruby_unlocked == 4);
+    select_level(CLASS_RUBY, 2);
+    assert(player_level == 2 && stub_ruby_level == 2 && stub_ruby_unlocked == 4);
+    player->max_hp = 100; player->hp = 50; ruby_drain_t = 999; dt = 1;
+    fire_super(); assert(ruby_stone_t == 4 && super_cd == 12);
+    for (int i = 0; i < 4; i++) tick_second_super();
+    assert(fabs(player->hp - 62) < 1e-6);
+    reset_second_super(); player->hp = 50; enemy->hp = 0;
+    fire_super2(); assert(fabs(player->hp - 44) < 1e-6 && super2_cd == 5);
+    select_level(CLASS_RUBY, 4); reset_second_super(); super_cd = 0; player->hp = 50;
+    fire_super(); assert(super_cd == 10);
+    fire_super2(); assert(super2_cd == 4);
+    set_class_progress(CLASS_RUBY, 0, 0); sync_selected_class(); reset_battle();
     player->max_hp = 100; player->hp = 50;
     fire_super(); assert(ruby_stone_t == 4 && player->hp == 50);
     assert(player_walk_speed() < joy_speed * CUBE_SPEED_MULT * 0.2);

@@ -86,7 +86,12 @@ static const char *tr_level_unlock_cost(double cost) {
 }
 
 static const char *tr_class_level_effect(double cls, double n) {
-    if (cls == CLASS_RUBY) return language == 1 ? "Без улучшений" : "No upgrades";
+    if (cls == CLASS_RUBY) {
+        if (n == 1) return language == 1 ? "Камень: лечение 12% HP" : "Stone: heal 12% HP";
+        if (n == 2) return language == 1 ? "Толчок: цена 6% HP" : "Push: costs 6% HP";
+        if (n == 3) return language == 1 ? "Камень: откат 10 с" : "Stone: cooldown 10 s";
+        if (n == 4) return language == 1 ? "Толчок: откат 4 с" : "Push: cooldown 4 s";
+    }
     if (cls == CLASS_CODECRACKER) {
         /* CodeCracker level descriptions. */
         if (n == 1) {

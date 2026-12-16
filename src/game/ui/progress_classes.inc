@@ -522,6 +522,7 @@ static void sync_selected_class(void) {
 
 static void select_level(double cls, double n) {
     set_class_progress(cls, n, class_unlocked_of(cls));
+    if (cls == CLASS_RUBY) net_save_ruby_levels(n, class_unlocked_of(cls));
     if (cls == player_class) {
         sync_selected_class();
     }
@@ -552,6 +553,7 @@ static double buy_level(double cls, double n) {
         if (cups < 0) cups = 0;
     }
     set_class_progress(cls, n, n);
+    if (cls == CLASS_RUBY) net_save_ruby_levels(n, n);
     if (cls == player_class) {
         sync_selected_class();
     }
@@ -561,7 +563,6 @@ static double buy_level(double cls, double n) {
 }
 
 static void level_action(double cls, double n) {
-    if (cls == CLASS_RUBY) return; /* Ruby currently has no upgrade track. */
     if (n < 1 || n > max_level) {
         return;
     }
@@ -584,7 +585,6 @@ static void level_action(double cls, double n) {
 }
 
 static const char *level_status_of(double cls, double n) {
-    if (cls == CLASS_RUBY) return language == 1 ? "Без улучшений" : "No upgrades";
     if (n <= class_unlocked_of(cls)) {
         return tr_level_status_open();
     }

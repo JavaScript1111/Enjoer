@@ -276,6 +276,9 @@ static void progress_from_storage(void) {
     set_class_progress(CLASS_ASTRA, net_load_astra_level(), net_load_astra_levels_unlocked());
     set_class_progress(CLASS_CODECRACKER, net_load_codecracker_level(), net_load_codecracker_levels_unlocked());
     set_class_progress(CLASS_IZUM, net_load_izum_level(), net_load_izum_levels_unlocked());
+    set_class_progress(CLASS_RUBY, net_load_ruby_level(), net_load_ruby_levels_unlocked());
+    if (ruby_allowed() == 1 && class_unlocked_of(CLASS_RUBY) > 0)
+        net_save_ruby_levels(class_level_of(CLASS_RUBY), class_unlocked_of(CLASS_RUBY));
     astra_ability_refresh();
     codecracker_refresh();
     double skins = net_load_azum_skin();

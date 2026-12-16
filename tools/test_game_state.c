@@ -1069,6 +1069,10 @@ void net_save_codecracker(double owned, double level, double levels_unlocked) {
     (void)levels_unlocked;
 }
 static double stub_last_izum;
+static double stub_ruby_level, stub_ruby_unlocked;
+double net_load_ruby_level(void) { return stub_ruby_level; }
+double net_load_ruby_levels_unlocked(void) { return stub_ruby_unlocked; }
+void net_save_ruby_levels(double l, double u) { stub_ruby_level = l; stub_ruby_unlocked = u; }
 double net_load_izum(void) { return 0; }
 double net_load_izum_level(void) { return 0; }
 double net_load_izum_levels_unlocked(void) { return 0; }

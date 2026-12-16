@@ -145,7 +145,7 @@ static void fire_super(void) {
         ruby_stone_t = 4;
         punch_lunge_left = 0;
         player_vel_reset();
-        super_cd = admin_cheat_nocd() == 1 ? 0 : 12;
+        super_cd = admin_cheat_nocd() == 1 ? 0 : (player_level >= 3 ? 10 : 12);
         return;
     }
 

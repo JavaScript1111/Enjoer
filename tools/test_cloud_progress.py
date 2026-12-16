@@ -64,6 +64,22 @@ static const char *CLOUD_LEGACY_ASTRA =
     "\"ebuc\":0,\"astra\":0,\"azum_skin\":1,\"level\":2,\"levels\":3,\"astra_level\":2,"
     "\"astra_levels\":3}";
 
+static int run_ruby_progress(const char *dir) {
+    net_set_data_path(dir);
+    assert(net_load_ruby_level() == 0 && net_load_ruby_levels_unlocked() == 0);
+    net_save_ruby_levels(4, 4);
+    net_save_ruby_levels(2, 4);
+    assert(net_load_ruby_level() == 2 && net_load_ruby_levels_unlocked() == 4);
+    ruby_progress_merge_cloud("{\"ruby_level\":1,\"ruby_levels\":1}");
+    assert(net_load_ruby_level() == 2 && net_load_ruby_levels_unlocked() == 4);
+    ruby_progress_merge_cloud("{\"ruby_level\":3,\"ruby_levels\":4}");
+    assert(net_load_ruby_level() == 3 && net_load_ruby_levels_unlocked() == 4);
+    ruby_progress_merge_cloud("{}");
+    assert(net_load_ruby_level() == 3 && net_load_ruby_levels_unlocked() == 4);
+    puts("Ruby levels: saved locally, selectable and merged with cloud");
+    return 0;
+}
+
 static int run_first_save(const char *dir) {
     net_set_data_path(dir);
 
@@ -587,6 +603,7 @@ int main(int argc, char **argv) {
     if (strcmp(argv[1], "lower-cups") == 0) return run_lower_cups(argv[2]);
     if (strcmp(argv[1], "clean") == 0) return run_clean(argv[2]);
     if (strcmp(argv[1], "wheel-progress") == 0) return run_wheel_progress(argv[2]);
+    if (strcmp(argv[1], "ruby-progress") == 0) return run_ruby_progress(argv[2]);
     if (strcmp(argv[1], "class-ranks") == 0) return run_class_ranks(argv[2]);
     if (strcmp(argv[1], "playtime") == 0) return run_playtime(argv[2]);
     if (strcmp(argv[1], "astra") == 0) return run_astra(argv[2]);
@@ -685,6 +702,10 @@ def main():
         subprocess.run([*run, "wheel-progress", str(wheel)], check=True)
         saved = (wheel / "progress.dat").read_text(encoding="utf-8").split()
         assert len(saved) == 30 and saved[17] == "48" and saved[25:27] == ["4", "5"] and saved[27:] == ["0", "0", "0"], saved
+
+        ruby = temp / "ruby"
+        ruby.mkdir()
+        subprocess.run([*run, "ruby-progress", str(ruby)], check=True)
 
         ranks = temp / "ranks"
         ranks.mkdir()

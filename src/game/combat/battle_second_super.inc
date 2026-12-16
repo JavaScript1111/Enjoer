@@ -57,7 +57,7 @@ static void tick_second_super(void) {
     if (player_class == CLASS_RUBY && finished == 0 && player->hp > 0) {
         /* Spread the same 10% heal evenly over the four-second stone form. */
         double heal_dt = fmin(fmax(dt, 0), ruby_stone_t);
-        player->hp = clamp(player->hp + player->max_hp * 0.10 * heal_dt / 4.0, 0, player->max_hp);
+        player->hp = clamp(player->hp + player->max_hp * (player_level >= 1 ? 0.12 : 0.10) * heal_dt / 4.0, 0, player->max_hp);
         ruby_drain_t -= dt;
         while (ruby_drain_t <= 0 && player->hp > 0) {
             ruby_drain_t += 1;
@@ -223,8 +223,8 @@ static void fire_super2(void) {
     if (player_class == CLASS_RUBY) {
         if (ruby_allowed() != 1 || finished != 0 || super2_cd > 0 || player_stun > 0 ||
             player_freeze > 0 || player_grabbed() == 1) return;
-        super2_cd = admin_cheat_nocd() == 1 ? 0 : 5;
-        player->hp = clamp(player->hp - player->max_hp * 0.08, ruby_stone_t > 0 ? 0.01 : 0, player->max_hp);
+        super2_cd = admin_cheat_nocd() == 1 ? 0 : (player_level >= 4 ? 4 : 5);
+        player->hp = clamp(player->hp - player->max_hp * (player_level >= 2 ? 0.06 : 0.08), ruby_stone_t > 0 ? 0.01 : 0, player->max_hp);
         if (player->hp <= 0) { death_resolve_player(); return; }
         ruby_push_x = player->x; ruby_push_y = player->y;
         ruby_push_dx = cos(player->angle); ruby_push_dy = sin(player->angle);
