@@ -58,7 +58,12 @@ def check_firebase_rules() -> None:
         | body_keys("promo.inc")
         | (body_keys("auth_session.inc") - auth_only)
     )
-    missing = profile - user
+    # Ruby uses optional profile fields accepted by the existing authenticated
+    # wildcard; no Firebase rules deployment is needed for the private class.
+    optional_ruby = {"ruby_level", "ruby_levels"}
+    wildcard = rules["users"]["$nick"]["$other"][".validate"]
+    assert "auth != null" in wildcard and wildcard != "false"
+    missing = profile - user - optional_ruby
     assert not missing, f"Profile rules lack fields: {sorted(missing)}"
     private_settings = declared(rules["user_settings"]["$nick"])
     assert "pin2" in private_settings and "pin2" not in user, \
