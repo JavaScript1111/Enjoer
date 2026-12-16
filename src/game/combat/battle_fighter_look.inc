@@ -223,12 +223,16 @@ static void draw_fighter_body_stretched(double x, double y, double ang, double l
     if (look == LOOK_VOID) {
         static double void_phase = 0;
         void_phase += clamp(dt, 0, 0.05) * 1.7;
-        for (int i = 0; i < 10; i++) {
-            double a = void_phase + i * 2 * pi / 10;
-            double r = half_px * (1.15 + 0.26 * sin(void_phase * 2 + i));
+        /* Keep particles beyond even a diagonally rotated cube and its
+         * hands. A bright greyscale palette remains visible on dark arenas. */
+        for (int i = 0; i < 14; i++) {
+            double a = void_phase + i * 2 * pi / 14;
+            double r = half_px * (2.15 + 0.25 * sin(void_phase * 1.8 + i * 1.7));
             double px = x + cos(a) * r;
-            double py = y + sin(a * 1.17) * r * 0.75;
-            circle(px, py, 1.5 + (i % 3), ui_alpha_color(0x6B24A5, alpha * 0.6));
+            double py = y + sin(a) * r;
+            unsigned grey = i % 4 == 0 ? 245 : (i % 3 == 0 ? 205 : 150);
+            uint32_t color = RGB(grey, grey, grey);
+            circle(px, py, 3.0 + (i % 3), ui_alpha_color(color, alpha * 0.90));
         }
     }
     if (look == LOOK_NONE) {

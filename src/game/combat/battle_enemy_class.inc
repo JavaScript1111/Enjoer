@@ -147,7 +147,7 @@ static double enemy_izum_reroll(void) {
     }
     enemy_izum_ability = next;
     enemy_izum_reroll_cd = izum_reroll_cd_time;
-    ability_snd(REROLL_SOUND);
+    ability_snd(enemy_skin == SKIN_SPECIAL ? "void_reroll.wav" : REROLL_SOUND);
     ds_log("enemy Izum reroll -> %g", enemy_izum_ability);
     return 1;
 }

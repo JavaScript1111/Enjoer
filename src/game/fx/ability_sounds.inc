@@ -15,7 +15,7 @@ static void ability_sounds_stop(void) {
         SNOWFLAKE_SOUND, SNOWBALL_SOUND, BALL_SOUND, SHIELD_SOUND, STRIKE_SOUND,
         BACK_DASH_SOUND, REROLL_SOUND, CANCEL_SOUND, OVERCLOCK_SOUND,
         ZOMBIE_PUNCH_SOUND, ZOMBIE_DASH_SOUND, AZUM_MEME_DASH_SOUND,
-        "puppet_punch.wav", "puppet_strings.wav", "void_punch.wav"
+        "puppet_punch.wav", "puppet_strings.wav", "void_punch.wav", "void_reroll.wav"
     };
     int count = (int)(sizeof(names) / sizeof(names[0]));
     int i = 0;
@@ -32,7 +32,7 @@ static void ability_sounds_init(void) {
         SNOWFLAKE_SOUND, SNOWBALL_SOUND, BALL_SOUND, SHIELD_SOUND, STRIKE_SOUND,
         BACK_DASH_SOUND, REROLL_SOUND, CANCEL_SOUND, OVERCLOCK_SOUND,
         ZOMBIE_PUNCH_SOUND, ZOMBIE_DASH_SOUND, AZUM_MEME_DASH_SOUND,
-        "puppet_punch.wav", "puppet_strings.wav", "void_punch.wav"
+        "puppet_punch.wav", "puppet_strings.wav", "void_punch.wav", "void_reroll.wav"
     };
     int count = (int)(sizeof(names) / sizeof(names[0]));
     int i = 0;

@@ -71,6 +71,13 @@ def void_punch(t: float, i: int) -> float:
                         0.25 * math.sin(2 * math.pi * (670 * t - 350 * t * t)))
 
 
+def void_reroll(t: float, i: int) -> float:
+    # A hollow, dark rising shimmer ending in a soft low resonant pulse.
+    envelope = math.sin(math.pi * min(1.0, t / 0.38)) ** 1.3
+    phase = 2 * math.pi * (180 * t + 240 * t * t)
+    return 0.50 * envelope * (math.sin(phase) + 0.28 * math.sin(phase * 2.03))
+
+
 def main() -> int:
     OUT.mkdir(parents=True, exist_ok=True)
     rng = random.Random(42)
@@ -221,6 +228,7 @@ def main() -> int:
         return math.sin(math.pi * min(1.0, t / 0.5)) * (0.5 * moan + 0.3 * nz(t * 0.7))
     save("zombie_dash.wav", synth(0.50, zdash))
     save("void_punch.wav", synth(0.40, void_punch))
+    save("void_reroll.wav", synth(0.38, void_reroll))
     save("puppet_punch.wav", synth(0.20, puppet_punch))
     save("puppet_strings.wav", synth(0.35, puppet_strings))
     return 0

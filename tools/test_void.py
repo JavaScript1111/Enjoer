@@ -21,8 +21,28 @@ int main(void) {
     assert(stub_void_owned == 1 && stub_void_selected == 1);
     assert(current_skin() == SKIN_SPECIAL && class_look(CLASS_IZUM, SKIN_SPECIAL) == LOOK_VOID);
     punch_snd(); assert(strcmp(stub_last_snd, "void_punch.wav") == 0);
+    finished = 0; player_stun = 0; izum_reroll_cd = 0;
+    izum_reroll_first_ability(); assert(strcmp(stub_last_snd, "void_reroll.wav") == 0);
+    izum_start_back_dash(); assert(strcmp(stub_last_snd, "back_dash.wav") == 0);
+    quick_dash_t = 0;
+    /* Actual rendered particles must be monochrome, visible, and fully
+     * outside the rotated cube rather than hidden beneath its black sprite. */
+    adm_circle_n = 0; dt = 0.016;
+    draw_fighter_body_stretched(500, 350, 0, LOOK_VOID, 0, 1, 0);
+    assert(adm_circle_n == 14);
+    double half = fighter_sprite_half(player_scale); int white = 0;
+    for (int i = 0; i < adm_circle_n; i++) {
+        unsigned c = adm_circle_colors[i];
+        unsigned r = (c >> 16) & 255, g = (c >> 8) & 255, b = c & 255;
+        assert(r == g && g == b && r >= 140 && (c >> 24) > 200);
+        if (r >= 240) white++;
+        assert(hypot(adm_circle_xs[i] - 500, adm_circle_ys[i] - 350) - adm_circle_rs[i] > half * 1.42);
+    }
+    assert(white > 0);
     pick_skin(0); assert(current_skin() == SKIN_NORMAL && stub_void_selected == 0);
     punch_snd(); assert(strcmp(stub_last_snd, "punch.wav") == 0);
+    izum_reroll_cd = 0; izum_reroll_first_ability();
+    assert(strcmp(stub_last_snd, "reroll.wav") == 0);
     pick_skin(1); assert(cups == 0 && current_skin() == SKIN_SPECIAL);
     /* The killer crosses the target, fades, reappears where it started, then
      * the victim collapses. No other class gets the special finisher. */

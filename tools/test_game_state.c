@@ -70,6 +70,7 @@ static double adm_last_circle_r;
 static double adm_last_circle_x, adm_last_circle_y;
 static int adm_circle_n;
 static uint32_t adm_circle_colors[32];
+static double adm_circle_xs[32], adm_circle_ys[32], adm_circle_rs[32];
 static void adm_record_color(uint32_t c) {
     if (adm_color_n < ADM_COLOR_MAX)
         adm_colors[adm_color_n++] = c;
@@ -888,8 +889,10 @@ void circle(float x, float y, float r, uint32_t color) {
     adm_last_circle_r = r;
     adm_last_circle_x = x;
     adm_last_circle_y = y;
-    if (adm_circle_n < (int)(sizeof(adm_circle_colors) / sizeof(adm_circle_colors[0])))
+    if (adm_circle_n < (int)(sizeof(adm_circle_colors) / sizeof(adm_circle_colors[0]))) {
+        adm_circle_xs[adm_circle_n] = x; adm_circle_ys[adm_circle_n] = y; adm_circle_rs[adm_circle_n] = r;
         adm_circle_colors[adm_circle_n++] = color;
+    }
     adm_record_color(color);
 }
 /* The gradient buttons live in C++ (src/game/cpp/ui_fx.cpp); the state test

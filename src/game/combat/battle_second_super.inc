@@ -171,7 +171,7 @@ static void izum_reroll_first_ability(void) {
     izum_reroll_cd = admin_cheat_nocd() == 1 ? 0 : izum_reroll_cd_time;
     super2_cd = izum_reroll_cd;
     queued_super = 0;
-    ability_snd(REROLL_SOUND);
+    ability_snd(current_skin() == SKIN_SPECIAL ? "void_reroll.wav" : REROLL_SOUND);
     ds_log("izum rerolled first ability to %s", izum_borrowed_label());
 }
 
