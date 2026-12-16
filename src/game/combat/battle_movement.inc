@@ -1,6 +1,9 @@
 #define PUNCH_LUNGE_TIME 0.16
 #define PUNCH_KNOCKBACK_TIME 0.18
 
+static double player_push_distance;
+static double enemy_push_distance;
+
 static double player_walk_speed(void) {
     double spd = joy_speed * CUBE_SPEED_MULT;
     if (player_class == CLASS_RUBY && ruby_stone_t > 0) spd *= 0.1;
@@ -219,17 +222,17 @@ static void punch_knockback_reset(void) {
 }
 
 /* Return this frame's eased slice of the fixed knockback distance. */
-static double punch_knockback_step(double *left) {
+static double punch_knockback_step(double *left, double distance) {
     if (*left <= 0) return 0;
     double old_p = clamp(1 - *left / PUNCH_KNOCKBACK_TIME, 0, 1);
     *left = *left - dt;
     if (*left < 0) *left = 0;
     double new_p = clamp(1 - *left / PUNCH_KNOCKBACK_TIME, 0, 1);
-    return punch_knockback_distance * (punch_motion_ease(new_p) - punch_motion_ease(old_p));
+    return distance * (punch_motion_ease(new_p) - punch_motion_ease(old_p));
 }
 
 static void tick_punch_knockback(void) {
-    double step = punch_knockback_step(&punch_player_push_left);
+    double step = punch_knockback_step(&punch_player_push_left, player_push_distance);
     if (step > 0) {
         ice_move_body(&player->x, &player->y, player_half(),
                       player->x + punch_player_push_dx * step,
@@ -237,7 +240,7 @@ static void tick_punch_knockback(void) {
         player->x = clamp(player->x, player->size, battle_world_w() - player->size);
         player->y = clamp(player->y, player->size, battle_world_h() - player->size);
     }
-    step = punch_knockback_step(&punch_enemy_push_left);
+    step = punch_knockback_step(&punch_enemy_push_left, enemy_push_distance);
     if (step > 0) {
         ice_move_enemy_body(&enemy->x, &enemy->y, enemy_half(),
                             enemy->x + punch_enemy_push_dx * step,
@@ -253,6 +256,7 @@ static void punch_knockback_enemy(double dx, double dy) {
     punch_enemy_push_dx = dx / len;
     punch_enemy_push_dy = dy / len;
     punch_enemy_push_left = PUNCH_KNOCKBACK_TIME;
+    enemy_push_distance = punch_knockback_distance;
     enemy->svx = 0;
     enemy->svy = 0;
 }
@@ -263,6 +267,7 @@ static void punch_knockback_player(double dx, double dy) {
     punch_player_push_dx = dx / len;
     punch_player_push_dy = dy / len;
     punch_player_push_left = PUNCH_KNOCKBACK_TIME;
+    player_push_distance = punch_knockback_distance;
     player_vx = 0;
     player_vy = 0;
     player_stop_from = 0;

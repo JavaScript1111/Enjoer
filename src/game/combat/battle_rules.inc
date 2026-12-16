@@ -1,4 +1,8 @@
 #define CUBE_SPEED_MULT 1.32
+#define RUBY_PUSH_REACH 140
+#define RUBY_PUSH_WIDTH 110
+#define RUBY_PUSH_DISTANCE 110
+#define RUBY_PUSH_BOX_TIME 0.28
 
 static FighterSpritePair look_sprite_pair(double look) {
     FighterSpritePair pair = {"", ""};
@@ -148,6 +152,9 @@ static const char *class_card_tex(double cls, double skin) {
     if (cls == CLASS_AZUM && skin == SKIN_MEME) {
         return AZUM_MEME_AVATAR_TEX;
     }
+    if (cls == CLASS_AZUM && skin == SKIN_ZOMBIE) return AZUM_ZOMBIE_CARD_TEX;
+    if (cls == CLASS_EBUC && skin == SKIN_SPECIAL) return EBUC_ELF_CARD_TEX;
+    if (cls == CLASS_ASTRA && skin == SKIN_SPECIAL) return ASTRA_XASTRA_CARD_TEX;
     if (cls == CLASS_AZUM && skin == SKIN_NORMAL) {
         return AZUM_CARD_TEX;
     }

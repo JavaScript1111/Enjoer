@@ -138,6 +138,7 @@ CLASS_IZUM = 7;
 CLASS_RUBY = 8;
 ruby_stone_t = 0;
 ruby_drain_t = 1;
+ruby_push_t = 0; ruby_push_x = 0; ruby_push_y = 0; ruby_push_dx = 1; ruby_push_dy = 0;
 player_class = 0;
 azum_revived = 0;
 azum_revive_fx_t = 0;

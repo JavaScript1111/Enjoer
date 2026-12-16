@@ -161,7 +161,7 @@ static double death_victim_sprite_half(void) {
 /* Close shared standoff used by local, bot, boss, and online finishers. The
  * art overlaps a little so the punches connect instead of stopping far away. */
 static double death_strike_distance(void) {
-    return death_killer_sprite_half() + death_victim_sprite_half() - DEATH_STRIKE_OVERLAP;
+    return (death_killer_sprite_half() + death_victim_sprite_half() - DEATH_STRIKE_OVERLAP) * 1.10;
 }
 
 static double death_point_in_arena(double x, double y, double margin) {

@@ -145,7 +145,6 @@ static void fire_super(void) {
         ruby_stone_t = 4;
         punch_lunge_left = 0;
         player_vel_reset();
-        player->hp = clamp(player->hp + player->max_hp * 0.10, 0, player->max_hp);
         super_cd = admin_cheat_nocd() == 1 ? 0 : 12;
         return;
     }

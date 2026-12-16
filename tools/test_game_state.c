@@ -4645,7 +4645,10 @@ void tex_round(float x, float y, const char *name, float scale, float radius) {
     (void)radius;
     tex(x, y, name, 0, scale);
 }
+static int stub_rect_rot_calls;
+static float stub_rect_rot_w, stub_rect_rot_h;
 void rect_rot(float x, float y, float w, float h, float angle, uint32_t color) {
+    stub_rect_rot_calls++; stub_rect_rot_w = w; stub_rect_rot_h = h;
     (void)angle;
     rect(x, y, w, h, color);
 }
@@ -8013,8 +8016,12 @@ static void test_skin_metadata_matrix(void) {
             assert(index < skin_count_for(classes[i]));
             last_ground = NULL;
             draw_skin_card(index);
-            const char *expected = classes[i] == CLASS_AZUM && skins[i] == SKIN_MEME
-                                       ? AZUM_MEME_AVATAR_TEX : look_idle_tex(looks[i]);
+            const char *expected = look_idle_tex(looks[i]);
+            if (classes[i] == CLASS_AZUM && skins[i] == SKIN_MEME) expected = AZUM_MEME_AVATAR_TEX;
+            if (classes[i] == CLASS_AZUM && skins[i] == SKIN_ZOMBIE) expected = AZUM_ZOMBIE_CARD_TEX;
+            if (classes[i] == CLASS_EBUC && skins[i] == SKIN_SPECIAL) expected = EBUC_ELF_CARD_TEX;
+            if (classes[i] == CLASS_ASTRA && skins[i] == SKIN_SPECIAL) expected = ASTRA_XASTRA_CARD_TEX;
+            if (classes[i] == CLASS_ASTRA && skins[i] == SKIN_ASTRA_ARCTIC) expected = ASTRA_ARCTIC_CARD_TEX;
             assert(last_ground != NULL && strcmp(last_ground, expected) == 0);
         }
         player_class = saved_cls;
@@ -8231,7 +8238,7 @@ int main(void) {
     assert(strcmp(astra_pair.idle, ASTRA_BASE_TEX) == 0 && strcmp(astra_pair.punch, ASTRA_BASE_PUNCH_TEX) == 0);
     assert(strcmp(class_card_tex(CLASS_ASTRA, SKIN_NORMAL), PLACEHOLDER_CARD_TEX) == 0);
     assert(strcmp(class_card_tex(CLASS_AZUM, SKIN_NORMAL), AZUM_CARD_TEX) == 0);
-    assert(strcmp(class_card_tex(CLASS_AZUM, SKIN_ZOMBIE), PLACEHOLDER_CARD_TEX) == 0);
+    assert(strcmp(class_card_tex(CLASS_AZUM, SKIN_ZOMBIE), AZUM_ZOMBIE_CARD_TEX) == 0);
     assert(strcmp(class_card_tex(CLASS_EBUC, SKIN_NORMAL), PLACEHOLDER_CARD_TEX) == 0);
     assert(strcmp(class_card_tex(CLASS_CODECRACKER, SKIN_NORMAL), PLACEHOLDER_CARD_TEX) == 0);
     assert(strcmp(class_card_tex(CLASS_IZUM, SKIN_NORMAL), PLACEHOLDER_CARD_TEX) == 0);
@@ -9528,7 +9535,7 @@ int main(void) {
     pick_skin(SKIN_SPECIAL);
     assert(current_skin() == SKIN_SPECIAL && class_skin_of(CLASS_ASTRA) == SKIN_SPECIAL);
     assert(skin_flags() == 4);
-    assert(strcmp(class_card_tex(CLASS_ASTRA, SKIN_SPECIAL), PLACEHOLDER_CARD_TEX) == 0);
+    assert(strcmp(class_card_tex(CLASS_ASTRA, SKIN_SPECIAL), ASTRA_XASTRA_CARD_TEX) == 0);
     assert(strcmp(class_card_tex(CLASS_ASTRA, SKIN_NORMAL), PLACEHOLDER_CARD_TEX) == 0);
     assert(strcmp(class_card_tex(CLASS_ORDINARY, SKIN_SPECIAL), ORDINARY_CARD_TEX) == 0);
     assert(strcmp(class_card_tex(CLASS_ORDINARY, SKIN_NORMAL), ORDINARY_CARD_TEX) == 0);
@@ -12982,8 +12989,8 @@ int main(void) {
             double fixed_stop = death_strike_distance();
             assert(DEATH_MAX_STEP == 112 && DEATH_STRIKE_OVERLAP == 36 &&
                    DEATH_COLLAPSE_SLIDE == 6 && DEATH_ZOMBIE_BACK_GAP == 4);
-            assert(fabs(fixed_stop - fighter_sprite_half(player_scale) - fighter_sprite_half(enemy_scale) +
-                        DEATH_STRIKE_OVERLAP) < 1e-9);
+            assert(fabs(fixed_stop - (fighter_sprite_half(player_scale) + fighter_sprite_half(enemy_scale) -
+                                      DEATH_STRIKE_OVERLAP) * 1.10) < 1e-9);
             assert(fixed_stop < fighter_sprite_half(player_scale) + fighter_sprite_half(enemy_scale));
             assert(fixed_stop > player_half() + enemy_half());
             double point_start_x = player->x;

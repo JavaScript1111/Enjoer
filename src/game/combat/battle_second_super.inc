@@ -46,13 +46,18 @@ static void reset_second_super(void) {
     super2_cd = 0;
     ruby_stone_t = 0;
     ruby_drain_t = 1;
+    ruby_push_t = 0;
     izum_reroll_cd = 0;
     /* A battle opens with a real borrowed ability, not an empty pad. */
     izum_first_ability = rand() % IZUM_BORROW_COUNT;
 }
 
 static void tick_second_super(void) {
+    ruby_push_t = tick_down(ruby_push_t);
     if (player_class == CLASS_RUBY && finished == 0 && player->hp > 0) {
+        /* Spread the same 10% heal evenly over the four-second stone form. */
+        double heal_dt = fmin(fmax(dt, 0), ruby_stone_t);
+        player->hp = clamp(player->hp + player->max_hp * 0.10 * heal_dt / 4.0, 0, player->max_hp);
         ruby_drain_t -= dt;
         while (ruby_drain_t <= 0 && player->hp > 0) {
             ruby_drain_t += 1;
@@ -221,14 +226,22 @@ static void fire_super2(void) {
         super2_cd = admin_cheat_nocd() == 1 ? 0 : 5;
         player->hp = clamp(player->hp - player->max_hp * 0.08, ruby_stone_t > 0 ? 0.01 : 0, player->max_hp);
         if (player->hp <= 0) { death_resolve_player(); return; }
+        ruby_push_x = player->x; ruby_push_y = player->y;
+        ruby_push_dx = cos(player->angle); ruby_push_dy = sin(player->angle);
+        ruby_push_t = RUBY_PUSH_BOX_TIME;
         if (game_state == ST_ONLINE) {
             /* Fractional sequence marks a Ruby push, not a normal punch. */
             punch->active = 0; punch_left = 0;
             punch->x = player->x; punch->y = player->y;
             punch->dx = cos(player->angle); punch->dy = sin(player->angle);
             punch->shot = floor(punch->shot) + 1.5;
-        } else if (enemy->hp > 0 && dist(player->x, player->y, enemy->x, enemy->y) <= punch_reach + enemy->size) {
+        } else if ((game_state == ST_SOLO || game_state == ST_BOSS) && enemy->hp > 0 &&
+                   punch_hits_enemy(ruby_push_x, ruby_push_y, ruby_push_dx, ruby_push_dy,
+                                    RUBY_PUSH_REACH, RUBY_PUSH_WIDTH) == 1 &&
+                   ice_blocks_punch(ruby_push_x, ruby_push_y, ruby_push_dx, ruby_push_dy,
+                                    RUBY_PUSH_REACH, RUBY_PUSH_WIDTH, enemy->x, enemy->y) == 0) {
             punch_knockback_enemy(enemy->x - player->x, enemy->y - player->y);
+            enemy_push_distance = RUBY_PUSH_DISTANCE;
         }
         return;
     }

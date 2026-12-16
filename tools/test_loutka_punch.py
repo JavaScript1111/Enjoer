@@ -20,7 +20,7 @@ int main(void) {
     const double a = 1.25, turn = 0.13962634015954636;
     state_create();
     assert(strcmp(class_card_tex(CLASS_AZUM, SKIN_NORMAL), AZUM_CARD_TEX) == 0);
-    assert(strcmp(class_card_tex(CLASS_AZUM, SKIN_ZOMBIE), PLACEHOLDER_CARD_TEX) == 0);
+    assert(strcmp(class_card_tex(CLASS_AZUM, SKIN_ZOMBIE), AZUM_ZOMBIE_CARD_TEX) == 0);
     assert(strcmp(class_card_tex(CLASS_AZUM, SKIN_MEME), AZUM_MEME_AVATAR_TEX) == 0);
     death_phase = DEATH_PHASE_NONE;
     punch_left = 0;

@@ -134,6 +134,7 @@ double CLASS_IZUM;
 double CLASS_RUBY;
 double ruby_stone_t;
 double ruby_drain_t;
+double ruby_push_t, ruby_push_x, ruby_push_y, ruby_push_dx, ruby_push_dy;
 double player_class;
 double azum_revived;
 double azum_revive_fx_t;

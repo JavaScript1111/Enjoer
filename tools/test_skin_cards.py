@@ -15,7 +15,7 @@ int main(void) {
     state_create();
     test_skin_metadata_matrix();
     state_destroy();
-    puts("Skin cards: Meme portrait restored and other class/skin previews intact");
+    puts("Skin cards: dedicated portraits and other class/skin previews intact");
     return 0;
 }
 '''

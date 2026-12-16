@@ -35,6 +35,7 @@ jobs:
           python3 tools/test_ruby.py
           python3 tools/test_solo_ordinary_ai.py
           python3 tools/test_skin_cards.py
+          python3 tools/test_combat_finishers.py
 
       - name: Install Zig and Authenticode tools
         run: pip install ziglang cryptography asn1crypto lief

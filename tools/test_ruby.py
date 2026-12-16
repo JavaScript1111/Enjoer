@@ -17,7 +17,12 @@ harness = r'''
 #include "tools/test_game_state.c"
 #undef main
 int main(void) {
+    screen_w = 1280; screen_h = 720;
     state_create();
+    death_killer = DEATH_KILLER_LOCAL; death_actor = DEATH_ACTOR_ENEMY;
+    assert(fabs(death_strike_distance() -
+           (death_killer_sprite_half() + death_victim_sprite_half() - DEATH_STRIKE_OVERLAP) * 1.10) < 1e-8);
+    death_reset();
     stub_login_status = 2; stub_local_profile = 0;
     snprintf(stub_login_nick, sizeof(stub_login_nick), "qwertyuiopaj1234");
     assert(!ruby_allowed() && !class_visible(CLASS_RUBY));
@@ -29,17 +34,38 @@ int main(void) {
     game_state = ST_SOLO;
     reset_battle();
     player->max_hp = 100; player->hp = 50;
-    fire_super(); assert(ruby_stone_t == 4 && player->hp == 60);
+    fire_super(); assert(ruby_stone_t == 4 && player->hp == 50);
     assert(player_walk_speed() < joy_speed * CUBE_SPEED_MULT * 0.2);
-    take_damage(20); assert(player->hp == 60);
+    take_damage(20); assert(player->hp == 50);
     fire_quick_dash(); assert(quick_dash_t == 0);
-    dt = 1; tick_second_super(); assert(fabs(player->hp - 59) < 1e-6 && ruby_stone_t == 3);
+    dt = 1; tick_second_super(); assert(fabs(player->hp - 51.5) < 1e-6 && ruby_stone_t == 3);
     tick_second_super(); tick_second_super(); tick_second_super();
     assert(ruby_stone_t == 0 && fabs(player->hp - 56) < 1e-6);
     take_damage(2); assert(player->hp < 56);
-    player->hp = 50; player->x = 100; player->y = 100;
-    enemy->x = 110; enemy->y = 100; enemy->hp = 100;
+    screen_w = 1280; screen_h = 720; dt = 0.02;
+    player->hp = 50; player->x = 400; player->y = 300; player->angle = 0;
+    enemy->x = 525; enemy->y = 300; enemy->hp = 100; enemy->size = 25;
+    double enemy_start = enemy->x;
     fire_super2(); assert(fabs(player->hp - 42) < 1e-6 && punch_enemy_push_left > 0);
+    assert(ruby_push_t > 0 && show_hitboxes == 1);
+    stub_rect_rot_calls = 0; draw_player_hitbox_layer();
+    assert(stub_rect_rot_calls > 0 && fabs(stub_rect_rot_w - RUBY_PUSH_REACH) < 1e-6 &&
+           fabs(stub_rect_rot_h - RUBY_PUSH_WIDTH) < 1e-6);
+    for (int i = 0; i < 12; i++) tick_punch_knockback();
+    assert(enemy->x > enemy_start + 100 && enemy->hp == 100);
+    reset_second_super(); player->hp = 50; enemy->x = 300; enemy->y = 300;
+    fire_super2(); assert(punch_enemy_push_left == 0); /* behind Ruby */
+    reset_second_super(); player->hp = 50; enemy->x = 525; enemy->y = 300;
+    ice_reset(); ice_blocks[0].on = 1; ice_blocks[0].x = 465;
+    ice_blocks[0].y = 300; ice_blocks[0].r = 15;
+    fire_super2(); assert(punch_enemy_push_left == 0); /* blocked by ice */
+    ice_reset();
+    reset_second_super(); game_state = ST_BOSS; player->hp = 50;
+    enemy->x = 525; enemy->y = 300; enemy->hp = 100;
+    fire_super2(); assert(punch_enemy_push_left > 0);
+    for (int i = 0; i < 12; i++) tick_punch_knockback();
+    assert(enemy->x > 625 && enemy->hp == 100);
+    game_state = ST_SOLO;
     reset_second_super(); player->hp = 0.5; dt = 1; tick_second_super();
     assert(player->hp == 0);
     /* Ruby uses an existing, invalid class/skin pair on the wire, so the
@@ -56,11 +82,15 @@ int main(void) {
     player_class = CLASS_ORDINARY; game_state = ST_ONLINE; finished = 0;
     death_reset(); player->max_hp = 100; player->hp = 100;
     player->x = battle_world_w() * 0.5; player->y = battle_world_h() * 0.5;
-    stub_rx[1] = (player->x - 20) / battle_world_w(); stub_ry[1] = player->y / battle_world_h();
-    arr_set(remotes, remote_fields + 1, player->x - 20); arr_set(remotes, remote_fields + 2, player->y);
+    stub_rx[1] = (player->x - 125) / battle_world_w(); stub_ry[1] = player->y / battle_world_h();
+    arr_set(remotes, remote_fields + 1, player->x - 125); arr_set(remotes, remote_fields + 2, player->y);
     arr_set(remotes, remote_fields + 5, 1); start_remote_punch(1);
     update_remote_punches();
     assert(player->hp == 100 && punch_player_push_left > 0);
+    double player_start = player->x;
+    dt = 0.02;
+    for (int i = 0; i < 12; i++) tick_punch_knockback();
+    assert(player->x > player_start + 100 && player->hp == 100);
     snprintf(stub_nicks[1], sizeof(stub_nicks[1]), "someone_else");
     start_remote_punch(1); assert(arr_get(remote_punches, punch_fields + 6) == 0);
     state_destroy(); puts("Ruby access, stone, drain, lethal damage, push and online identity OK");

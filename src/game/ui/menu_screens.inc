@@ -292,9 +292,11 @@ static void draw_skin_card(double index) {
     double sprite = 50 * skin_preview_scale() * card_scale;
     double sx = x + (w - sprite) / 2;
     double preview_y = top + (skin_preview_y() - skins_top()) * card_scale;
-    /* Normal uses its class portrait; Meme Azum has its own original portrait.
-     * Other skins keep their own fighter preview, not generic class artwork. */
-    if (skin == SKIN_NORMAL || (player_class == CLASS_AZUM && skin == SKIN_MEME)) {
+    /* Only use dedicated art belonging to this exact class/skin pair.
+     * Other skins fall back to their own fighter, never another skin's art. */
+    if (skin == SKIN_NORMAL || (player_class == CLASS_AZUM && (skin == SKIN_MEME || skin == SKIN_ZOMBIE)) ||
+        (player_class == CLASS_EBUC && skin == SKIN_SPECIAL) ||
+        (player_class == CLASS_ASTRA && (skin == SKIN_SPECIAL || skin == SKIN_ASTRA_ARCTIC))) {
         draw_class_render(player_class, skin, sx, preview_y, sprite);
     } else {
         draw_card_look(card_look(player_class, skin), sx, preview_y, sprite / 50);

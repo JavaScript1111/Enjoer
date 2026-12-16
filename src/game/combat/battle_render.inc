@@ -333,6 +333,10 @@ static void draw_player_hitbox_layer(void) {
     if (aim_a > 0) {
         draw_punch_box(punch->x, punch->y, punch->dx, punch->dy, punch_reach, punch_width, aim_a);
     }
+    if (ruby_push_t > 0 && player_class == CLASS_RUBY) {
+        draw_punch_box(ruby_push_x, ruby_push_y, ruby_push_dx, ruby_push_dy,
+                       RUBY_PUSH_REACH, RUBY_PUSH_WIDTH, 1);
+    }
 }
 
 static void draw_guard(double x, double y, double angle, double on, double scale) {

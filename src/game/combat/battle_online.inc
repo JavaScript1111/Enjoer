@@ -106,7 +106,7 @@ static void tick_remote_punches(void) {
                 clear_remote_punch(s);
             } else {
                 arr_set(remote_punches, rb + 5, t);
-                if (arr_get(remotes, b) == 1 && arr_get(remotes, b + 5) == 1) {
+                if (arr_get(remote_punches, rb + 6) != 1 && arr_get(remotes, b) == 1 && arr_get(remotes, b + 5) == 1) {
                     double ra = arr_get(remotes, b + 3);
                     arr_set(remote_punches, rb + 1, arr_get(remotes, b + 1));
                     arr_set(remote_punches, rb + 2, arr_get(remotes, b + 2));
@@ -127,9 +127,24 @@ static void update_remote_punches(void) {
             if (arr_get(remotes, s * remote_fields + 5) == 0) {
                 clear_remote_punch(s);
             } else if (arr_get(remote_punches, rb) == 1 && arr_get(remote_punches, rb + 5) >= PUNCH_WINDUP - 1e-9) {
-                double target = punch_resolve_target(arr_get(remote_punches, rb + 1), arr_get(remote_punches, rb + 2),
-                                                     arr_get(remote_punches, rb + 3), arr_get(remote_punches, rb + 4),
-                                                     punch_reach, punch_width);
+                double ruby_push = arr_get(remotes, s * remote_fields + 10) == CLASS_RUBY &&
+                                   arr_get(remote_punches, rb + 6) == 1;
+                double reach = ruby_push ? RUBY_PUSH_REACH : punch_reach;
+                double width = ruby_push ? RUBY_PUSH_WIDTH : punch_width;
+                double target = ruby_push
+                    ? (punch_hits_player(arr_get(remote_punches, rb + 1), arr_get(remote_punches, rb + 2),
+                                         arr_get(remote_punches, rb + 3), arr_get(remote_punches, rb + 4),
+                                         reach, width) == 1 ? 0 : -1)
+                    : punch_resolve_target(arr_get(remote_punches, rb + 1), arr_get(remote_punches, rb + 2),
+                                           arr_get(remote_punches, rb + 3), arr_get(remote_punches, rb + 4),
+                                           reach, width);
+                /* A push is resolved once at cast time, like the Solo action;
+                 * a target cannot walk into an already missed network hit. */
+                if (ruby_push && target < 0) {
+                    arr_set(remote_punches, rb, 2);
+                    s = s + 1;
+                    continue;
+                }
                 if (target == 0 || (target >= 1 && target <= turret_max)) {
                     double rcls = arr_get(remotes, s * remote_fields + 10);
                     double rdmg = astra_ability_punch_damage_net(rcls, net_player_level(s),
@@ -145,13 +160,15 @@ static void update_remote_punches(void) {
                         continue;
                     }
                     if (target == 0) {
-                        if (ice_blocks_punch(px, py, pdx, pdy, punch_reach, punch_width, player->x, player->y) == 1) {
+                        if (ice_blocks_punch(px, py, pdx, pdy, reach, width, player->x, player->y) == 1) {
                             ds_log("remote punch blocked by ice");
                         } else if (revive_prot <= 0) {
                             double parried = astra_parry_active();
                             if (rcls == CLASS_RUBY && arr_get(remote_punches, rb + 6) == 1) {
-                                if (!parried && !(player_class == CLASS_RUBY && ruby_stone_t > 0))
+                                if (!parried && !(player_class == CLASS_RUBY && ruby_stone_t > 0)) {
                                     punch_knockback_player(pdx, pdy);
+                                    player_push_distance = RUBY_PUSH_DISTANCE;
+                                }
                                 arr_set(remote_punches, rb, 2);
                                 s = s + 1;
                                 continue;
