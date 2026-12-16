@@ -340,15 +340,25 @@ static void enemy_activate_second_life(void) {
 static double enemy_tick_quick_dash(void) {
     enemy_quick_dash_cd = tick_down(enemy_quick_dash_cd);
     if (enemy_quick_dash_t > 0) {
+        double old_x = enemy->x, old_y = enemy->y;
         double step = dt < enemy_quick_dash_t ? dt : enemy_quick_dash_t;
         ice_move_enemy_body(&enemy->x, &enemy->y, enemy_half(),
                             enemy->x + enemy_quick_dash_dx * quick_dash_speed * step,
                             enemy->y + enemy_quick_dash_dy * quick_dash_speed * step);
         enemy->x = clamp(enemy->x, enemy->size, battle_world_w() - enemy->size);
         enemy->y = clamp(enemy->y, enemy->size, battle_world_h() - enemy->size);
+        if (enemy_santa_back_active && !enemy_santa_back_hit && player->hp > 0 &&
+            ball_seg_hits_fighter(old_x, old_y, enemy->x, enemy->y, SANTA_BACK_HIT_RADIUS,
+                                  player->x, player->y, player->angle, player_scale) &&
+            !ice_segment_hits(enemy->x, enemy->y, player->x, player->y, 0)) {
+            enemy_santa_back_hit = 1;
+            if (revive_prot <= 0)
+                take_damage_at(SANTA_BACK_DAMAGE * enemy_damage_mult_for(CLASS_SANTA), enemy->x, enemy->y);
+        }
         enemy->angle = atan2(enemy_quick_dash_dy, enemy_quick_dash_dx);
         enemy_quick_dash_t = tick_down(enemy_quick_dash_t);
         if (enemy_quick_dash_t <= 0) {
+            enemy_santa_back_active = 0;
             if (enemy_quick_dash_boost_suppressed == 0) {
                 enemy_quick_dash_boost_t = quick_dash_boost_time;
             }
@@ -404,7 +414,7 @@ static double enemy_izum_cast_borrowed(double d) {
         if (d <= 150) {
             double bx = enemy->x - player->x;
             double by = enemy->y - player->y;
-            enemy_start_quick_dash_custom(bx, by, quick_dash_time * SANTA_BACK_DASH_SCALE, enemy_quick_dash_cd, 1,
+            enemy_start_quick_dash_custom(bx, by, quick_dash_time * (0.78 * 1.10), enemy_quick_dash_cd, 1,
                                           BACK_DASH_SOUND);
             enemy_super_cd = izum_ability_cd_time;
             return 1;
@@ -504,6 +514,7 @@ static double enemy_tick_class_abilities(void) {
         }
         if (enemy_super2_cd <= 0 && enemy_quick_dash_t <= 0 && d <= 125 && enemy->hp < enemy->max_hp * 0.85) {
             enemy_super2_cd = 4.2;
+            enemy_santa_back_active = 1; enemy_santa_back_hit = 0;
             enemy_start_quick_dash_custom(enemy->x - player->x, enemy->y - player->y,
                                           quick_dash_time * SANTA_BACK_DASH_SCALE, enemy_quick_dash_cd, 1,
                                           BACK_DASH_SOUND);

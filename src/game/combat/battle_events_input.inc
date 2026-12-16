@@ -234,6 +234,8 @@ static void draw_online(void) {
                 sya = ry + sin(ra) * rsh;
             }
             death_collapse_pose(FLOOK_REMOTE + i, &sxa, &sya, &ra);
+            if (arr_get(remotes, b + 10) == CLASS_SANTA && remote_dash_get(i, DASH_ACTIVE) == 1)
+                ra += (1 - remote_dash_get(i, DASH_TIME_LEFT) / (quick_dash_time * SANTA_BACK_DASH_SCALE)) * 4 * pi;
             ra = fighter_loutka_draw_angle(FLOOK_REMOTE + i, fighter_look_of(FLOOK_REMOTE + i), ra);
             draw_fighter_shadow(sxa, sya, ra, fighter_look_of(FLOOK_REMOTE + i),
                                 fighter_pose_of(FLOOK_REMOTE + i, death_strike_pose(FLOOK_REMOTE + i, punching)),
@@ -317,6 +319,8 @@ static void draw_online(void) {
             double balpha = death_fade_of(FLOOK_REMOTE + i) * death_killer_fade_of(FLOOK_REMOTE + i);
             death_collapse_pose(FLOOK_REMOTE + i, &bxa, &bya, &ra);
             double bpose = fighter_pose_of(FLOOK_REMOTE + i, death_strike_pose(FLOOK_REMOTE + i, punching));
+            if (arr_get(remotes, b + 10) == CLASS_SANTA && remote_dash_get(i, DASH_ACTIVE) == 1)
+                ra += (1 - remote_dash_get(i, DASH_TIME_LEFT) / (quick_dash_time * SANTA_BACK_DASH_SCALE)) * 4 * pi;
             double draw_angle = fighter_loutka_draw_angle(FLOOK_REMOTE + i, fighter_look_of(FLOOK_REMOTE + i), ra);
             double remote_stretch = 0;
             if (death_active() == 0 && arr_get(remote_punches, rb) > 0 && punch_time > 0.001) {

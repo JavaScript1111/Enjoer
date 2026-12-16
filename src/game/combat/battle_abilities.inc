@@ -141,7 +141,8 @@ static void remote_dash_set(double slot, double field, double value) {
 
 static void remote_dash_begin(double slot) {
     remote_dash_set(slot, DASH_ACTIVE, 1);
-    remote_dash_set(slot, DASH_TIME_LEFT, azum_dash_time);
+    remote_dash_set(slot, DASH_TIME_LEFT, arr_get(remotes, slot * remote_fields + 10) == CLASS_SANTA
+                                      ? quick_dash_time * SANTA_BACK_DASH_SCALE : azum_dash_time);
     remote_dash_set(slot, DASH_HIT_DONE, 0);
 }
 
@@ -171,6 +172,18 @@ static double remote_dash_track(double slot) {
 }
 
 static double remote_dash_apply_hit(double slot, double leg) {
+    if (arr_get(remotes, slot * remote_fields + 10) == CLASS_SANTA) {
+        double x = remote_dash_get(slot, DASH_X), y = remote_dash_get(slot, DASH_Y);
+        double nx = net_player_x(slot) * battle_world_w(), ny = net_player_y(slot) * battle_world_h();
+        if (ball_seg_hits_fighter(x, y, nx, ny, SANTA_BACK_HIT_RADIUS,
+                                  player->x, player->y, player->angle, player_scale) &&
+            !ice_segment_hits(nx, ny, player->x, player->y, 0)) {
+            remote_dash_set(slot, DASH_HIT_DONE, 1);
+            if (revive_prot <= 0) take_damage_at(player_damage_bonus(SANTA_BACK_DAMAGE), nx, ny);
+            return finished != 0;
+        }
+        return 0;
+    }
     double target = dash_resolve_target(remote_dash_get(slot, DASH_X), remote_dash_get(slot, DASH_Y),
                                         remote_dash_get(slot, DASH_DIR_X), remote_dash_get(slot, DASH_DIR_Y), leg);
     if (target == 0) {
@@ -209,13 +222,11 @@ static double update_remote_dash(double slot) {
         time_left = 0;
     }
     remote_dash_set(slot, DASH_TIME_LEFT, time_left);
-    if (time_left <= 0) {
-        remote_dash_stop(slot);
-        return 0;
+    if (remote_dash_get(slot, DASH_HIT_DONE) == 0 && finished == 0 &&
+        (leg > 0 || arr_get(remotes, slot * remote_fields + 10) == CLASS_SANTA)) {
+        if (remote_dash_apply_hit(slot, leg) == 1) return 1;
     }
-    if (remote_dash_get(slot, DASH_HIT_DONE) == 0 && finished == 0 && leg > 0) {
-        return remote_dash_apply_hit(slot, leg);
-    }
+    if (time_left <= 0) remote_dash_stop(slot);
     return 0;
 }
 
@@ -303,6 +314,7 @@ static void tick_quick_dash(void) {
     if (quick_dash_t > 0) {
         quick_dash_t = tick_down(quick_dash_t);
         if (quick_dash_t <= 0) {
+            santa_back_active = 0;
             if (quick_dash_boost_suppressed == 0) {
                 quick_dash_boost_t = quick_dash_boost_time;
             } else {

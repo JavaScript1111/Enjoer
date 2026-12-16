@@ -8,7 +8,9 @@
 #define IZUM_BORROW_OVERCLOCK 7
 #define IZUM_BORROW_CANCEL 8
 #define IZUM_BORROW_COUNT 9
-#define SANTA_BACK_DASH_SCALE (0.78 * 1.10)
+#define SANTA_BACK_DASH_SCALE 1.70
+#define SANTA_BACK_HIT_RADIUS 38
+#define SANTA_BACK_DAMAGE 1.5
 
 /* A second, independent class-super button.  It is 15% smaller than the
  * punch and universal-dash pads, keeping both abilities reachable at once. */

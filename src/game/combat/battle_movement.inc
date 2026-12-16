@@ -1,3 +1,6 @@
+/* The boss shield is defined later in the combined combat translation unit. */
+static double boss_shield_t;
+
 #define PUNCH_LUNGE_TIME 0.16
 #define PUNCH_KNOCKBACK_TIME 0.18
 
@@ -308,6 +311,7 @@ static void move_player(void) {
     }
     if (quick_dash_t > 0) {
         /* Clamp the last frame so dash travel stays stable. */
+        double old_x = player->x, old_y = player->y;
         double step = dt;
         if (step > quick_dash_t) {
             step = quick_dash_t;
@@ -329,6 +333,18 @@ static void move_player(void) {
             player->x = x0;
             player->y = y0;
             ice_move_body(&player->x, &player->y, player_half(), nx, ny);
+        }
+        if (santa_back_active && !santa_back_hit &&
+            (game_state == ST_SOLO || game_state == ST_BOSS) && enemy->hp > 0 &&
+            ball_seg_hits_fighter(old_x, old_y, player->x, player->y, SANTA_BACK_HIT_RADIUS,
+                                  enemy->x, enemy->y, enemy->angle, enemy_scale) &&
+            !ice_segment_hits(player->x, player->y, enemy->x, enemy->y, 0)) {
+            santa_back_hit = 1;
+            if (enemy_revive_prot <= 0) {
+                double dmg = player_damage_bonus(SANTA_BACK_DAMAGE);
+                if (game_state == ST_BOSS && boss_shield_t > 0) dmg *= 0.25;
+                enemy_apply_damage_at(dmg, player->x, player->y);
+            }
         }
         tick_dust(quick_dash_dx, quick_dash_dy, 1);
         return;

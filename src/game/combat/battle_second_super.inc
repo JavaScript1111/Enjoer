@@ -44,6 +44,7 @@ static const char *super_label_for(double cls, double slot) {
 
 static void reset_second_super(void) {
     super2_cd = 0;
+    santa_back_active = 0; santa_back_hit = 0;
     ruby_stone_t = 0;
     ruby_drain_t = 1;
     ruby_push_t = 0;
@@ -175,7 +176,7 @@ static void izum_reroll_first_ability(void) {
 }
 
 /* A backward escape uses the already collision-safe quick-dash path, but is
- * shorter and has its own cooldown: it is Santa's second super, not the
+ * longer and has its own cooldown: it is Santa's second super, not the
  * universal quick dash. */
 static void start_santa_back_dash(void) {
     if (player_class != CLASS_SANTA || finished != 0 || super2_cd > 0 || quick_dash_t > 0 || player_stun > 0 ||
@@ -185,6 +186,10 @@ static void start_santa_back_dash(void) {
     quick_dash_dx = -cos(player->angle);
     quick_dash_dy = -sin(player->angle);
     quick_dash_t = quick_dash_time * SANTA_BACK_DASH_SCALE;
+    santa_back_active = 1; santa_back_hit = 0;
+    dash_x0 = player->x; dash_y0 = player->y;
+    dash_dx = quick_dash_dx; dash_dy = quick_dash_dy;
+    dash_seq = floor(dash_seq) + 1; dash_pub = 0;
     quick_dash_boost_t = 0;
     quick_dash_boost_suppressed = 1;
     super2_cd = admin_cheat_nocd() == 1 ? 0 : super_cd_time;

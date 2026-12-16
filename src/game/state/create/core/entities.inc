@@ -28,6 +28,8 @@ enemy_dash_cd = 0;
 enemy_dash_x0 = 0;
 enemy_dash_y0 = 0;
 enemy_quick_dash_t = 0;
+santa_back_active = 0; santa_back_hit = 0;
+enemy_santa_back_active = 0; enemy_santa_back_hit = 0;
 enemy_quick_dash_cd = 0;
 enemy_quick_dash_dx = 1;
 enemy_quick_dash_dy = 0;

@@ -33,6 +33,7 @@ jobs:
           python3 tools/test_resources.py
           python3 tools/test_loutka_punch.py
           python3 tools/test_ruby.py
+          python3 tools/test_santa_back.py
           python3 tools/test_solo_ordinary_ai.py
           python3 tools/test_skin_cards.py
           python3 tools/test_combat_finishers.py

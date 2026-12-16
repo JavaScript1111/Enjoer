@@ -321,6 +321,8 @@ static void draw_player_shadow_layer(void) {
     double py = player->y + sin(pang) * sh;
     double alpha = death_fade_of(FLOOK_ME) * death_killer_fade_of(FLOOK_ME);
     death_collapse_pose(FLOOK_ME, &px, &py, &pang);
+    if (santa_back_active && quick_dash_t > 0)
+        pang += (1 - quick_dash_t / (quick_dash_time * SANTA_BACK_DASH_SCALE)) * 4 * pi;
     pang = fighter_loutka_draw_angle(FLOOK_ME, fighter_look_of(FLOOK_ME), pang);
     draw_fighter_shadow(px, py, pang, fighter_look_of(FLOOK_ME),
                         fighter_pose_of(FLOOK_ME, death_strike_pose(FLOOK_ME, player_visual_punching())), alpha);
@@ -375,6 +377,8 @@ static void draw_player_body_layer(void) {
     double py = player->y + sin(pang) * sh;
     double alpha = death_fade_of(FLOOK_ME) * death_killer_fade_of(FLOOK_ME);
     death_collapse_pose(FLOOK_ME, &px, &py, &pang);
+    if (santa_back_active && quick_dash_t > 0)
+        pang += (1 - quick_dash_t / (quick_dash_time * SANTA_BACK_DASH_SCALE)) * 4 * pi;
     double draw_angle = fighter_loutka_draw_angle(FLOOK_ME, look, pang);
     if (look != LOOK_NONE && alpha >= 1) {
         draw_motion_ghosts(px, py, mb_dx, mb_dy, fighter_sprite_half(player_scale),
@@ -431,6 +435,8 @@ static void draw_enemy_shadow(void) {
     double ey = enemy->y + sin(eang) * esh;
     double alpha = death_fade_of(FLOOK_BOT) * death_killer_fade_of(FLOOK_BOT);
     death_collapse_pose(FLOOK_BOT, &ex, &ey, &eang);
+    if (enemy_santa_back_active && enemy_quick_dash_t > 0)
+        eang += (1 - enemy_quick_dash_t / (quick_dash_time * SANTA_BACK_DASH_SCALE)) * 4 * pi;
     eang = fighter_loutka_draw_angle(FLOOK_BOT, look, eang);
     double sx = ex - shadow_off;
     double sy = ey + shadow_off;
@@ -472,6 +478,8 @@ static void draw_enemy_body(void) {
     double ey = enemy->y + sin(eang) * esh;
     double alpha = death_fade_of(FLOOK_BOT) * death_killer_fade_of(FLOOK_BOT);
     death_collapse_pose(FLOOK_BOT, &ex, &ey, &eang);
+    if (enemy_santa_back_active && enemy_quick_dash_t > 0)
+        eang += (1 - enemy_quick_dash_t / (quick_dash_time * SANTA_BACK_DASH_SCALE)) * 4 * pi;
     double draw_angle = fighter_loutka_draw_angle(FLOOK_BOT, look, eang);
     if (look != LOOK_NONE && alpha >= 1) {
         draw_motion_ghosts(ex, ey, mb_edx, mb_edy, ehw, es, look_tex(look, punching), sprite_a(draw_angle));

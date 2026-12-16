@@ -27,6 +27,7 @@ static void enemy_reset_class_state(void) {
     enemy_dash_x0 = 0;
     enemy_dash_y0 = 0;
     enemy_quick_dash_t = 0;
+    enemy_santa_back_active = 0; enemy_santa_back_hit = 0;
     enemy_quick_dash_cd = 0;
     enemy_quick_dash_dx = 1;
     enemy_quick_dash_dy = 0;
@@ -163,6 +164,7 @@ static double enemy_apply_damage(double dmg) {
         return 1;
     }
     dmg = dmg * weak_hit_damage_mult();
+    if (enemy_class == CLASS_SANTA && enemy_santa_back_active && enemy_quick_dash_t > 0) dmg *= 1.10;
     dmg = dmg * admin_cheat_damage_mult();
     if (enemy_revive_prot > 0) {
         dmg_from_k = 0;

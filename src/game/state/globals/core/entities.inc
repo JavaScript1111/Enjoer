@@ -136,6 +136,8 @@ double dash_travel;
 double enemy_dash_travel;
 /* Player's short universal dash and its follow-up movement boost. */
 double quick_dash_t;
+double santa_back_active, santa_back_hit;
+double enemy_santa_back_active, enemy_santa_back_hit;
 double quick_dash_dx;
 double quick_dash_dy;
 double quick_dash_cd;

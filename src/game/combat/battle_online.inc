@@ -439,6 +439,15 @@ static void push_self(void) {
             dash_pub = 0;
         }
     }
+    if (player_class == CLASS_SANTA) {
+        if (santa_back_active && quick_dash_t > 0 && dash_pub == 0) {
+            net_publish_dash(dash_x0 / battle_world_w(), dash_y0 / battle_world_h(), dash_dx, dash_dy, dash_seq);
+            dash_pub = 1;
+        } else if ((!santa_back_active || quick_dash_t <= 0) && dash_pub == 1) {
+            net_publish_dash(0, 0, 0, 0, 0);
+            dash_pub = 0;
+        }
+    }
     net_publish(player->x / battle_world_w(), player->y / battle_world_h(), player->angle, player->hp, alive);
 }
 
