@@ -223,16 +223,22 @@ static void draw_fighter_body_stretched(double x, double y, double ang, double l
     if (look == LOOK_VOID) {
         static double void_phase = 0;
         void_phase += clamp(dt, 0, 0.05) * 1.7;
-        /* Keep particles beyond even a diagonally rotated cube and its
-         * hands. A bright greyscale palette remains visible on dark arenas. */
+        /* A close circular orbit, with stable per-particle pseudo-random
+         * colours, speeds and gentle radial drift. Never use the gameplay RNG:
+         * rendering must not change enemy decisions or combat outcomes. */
         for (int i = 0; i < 14; i++) {
-            double a = void_phase + i * 2 * pi / 14;
-            double r = half_px * (2.15 + 0.25 * sin(void_phase * 1.8 + i * 1.7));
+            uint32_t h = 0x9e3779b9u * (uint32_t)(i + 1);
+            h ^= h >> 16; h *= 0x85ebca6bu; h ^= h >> 13;
+            double speed = 0.72 + (h & 15u) / 30.0;
+            double jitter = ((h >> 4) & 15u) / 75.0 - 0.10;
+            double a = void_phase * speed + i * 2 * pi / 14 + jitter;
+            double r = half_px * (1.34 + 0.09 * sin(void_phase * 1.2 + i * 1.7));
             double px = x + cos(a) * r;
             double py = y + sin(a) * r;
-            unsigned grey = i % 4 == 0 ? 245 : (i % 3 == 0 ? 205 : 150);
-            uint32_t color = RGB(grey, grey, grey);
-            circle(px, py, 3.0 + (i % 3), ui_alpha_color(color, alpha * 0.90));
+            unsigned red = 96 + ((h >> 8) & 159u);
+            unsigned green = 96 + ((h >> 16) & 159u);
+            unsigned blue = 96 + ((h >> 24) & 159u);
+            circle(px, py, 3.0 + (i % 3), ui_alpha_color(RGB(red, green, blue), alpha * 0.90));
         }
     }
     if (look == LOOK_NONE) {

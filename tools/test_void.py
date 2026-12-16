@@ -25,20 +25,25 @@ int main(void) {
     izum_reroll_first_ability(); assert(strcmp(stub_last_snd, "void_reroll.wav") == 0);
     izum_start_back_dash(); assert(strcmp(stub_last_snd, "back_dash.wav") == 0);
     quick_dash_t = 0;
-    /* Actual rendered particles must be monochrome, visible, and fully
-     * outside the rotated cube rather than hidden beneath its black sprite. */
+    /* Close circular orbit, varied RGB colours and motion across frames. */
     adm_circle_n = 0; dt = 0.016;
     draw_fighter_body_stretched(500, 350, 0, LOOK_VOID, 0, 1, 0);
     assert(adm_circle_n == 14);
-    double half = fighter_sprite_half(player_scale); int white = 0;
+    double half = fighter_sprite_half(player_scale);
+    int colorful = 0, different = 0;
     for (int i = 0; i < adm_circle_n; i++) {
         unsigned c = adm_circle_colors[i];
         unsigned r = (c >> 16) & 255, g = (c >> 8) & 255, b = c & 255;
-        assert(r == g && g == b && r >= 140 && (c >> 24) > 200);
-        if (r >= 240) white++;
-        assert(hypot(adm_circle_xs[i] - 500, adm_circle_ys[i] - 350) - adm_circle_rs[i] > half * 1.42);
+        if (r != g || g != b) colorful++;
+        if (i && (c & 0xffffff) != (adm_circle_colors[0] & 0xffffff)) different++;
+        double distance = hypot(adm_circle_xs[i] - 500, adm_circle_ys[i] - 350);
+        assert(distance > half * 1.20 && distance < half * 1.50 && (c >> 24) > 200);
     }
-    assert(white > 0);
+    assert(colorful > 10 && different > 10);
+    double particle_x = adm_circle_xs[0], particle_y = adm_circle_ys[0];
+    adm_circle_n = 0; dt = 0.05;
+    draw_fighter_body_stretched(500, 350, 0, LOOK_VOID, 0, 1, 0);
+    assert(hypot(adm_circle_xs[0] - particle_x, adm_circle_ys[0] - particle_y) > 0.1);
     pick_skin(0); assert(current_skin() == SKIN_NORMAL && stub_void_selected == 0);
     punch_snd(); assert(strcmp(stub_last_snd, "punch.wav") == 0);
     izum_reroll_cd = 0; izum_reroll_first_ability();
