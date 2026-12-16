@@ -652,15 +652,11 @@ static void death_killer_pose(double *x, double *y, double *ang) {
     double walk_time = DEATH_APPROACH_TIME - DEATH_APPROACH_TURN_TIME - DEATH_APPROACH_FACE_TIME;
 
     if (death_void_finisher == 1 && death_phase != DEATH_PHASE_APPROACH) {
-        if (death_phase == DEATH_PHASE_STRIKE || death_phase == DEATH_PHASE_ZOMBIE_FADE_OUT) {
-            double travel = death_phase == DEATH_PHASE_STRIKE ? death_ease(clamp(death_t / DEATH_STRIKE_TIME, 0, 1)) : 1;
-            double tx = death_vx + dx * (death_strike_distance() + 12);
-            double ty = death_vy + dy * (death_strike_distance() + 12);
-            *x = nx + (tx - nx) * travel; *y = ny + (ty - ny) * travel;
-            *ang = atan2(dy, dx);
-        } else {
-            *x = death_kx; *y = death_ky; *ang = death_kangle;
-        }
+        double travel = death_phase == DEATH_PHASE_STRIKE ? death_ease(clamp(death_t / DEATH_STRIKE_TIME, 0, 1)) : 1;
+        double tx = death_vx + dx * (death_strike_distance() + 12);
+        double ty = death_vy + dy * (death_strike_distance() + 12);
+        *x = nx + (tx - nx) * travel; *y = ny + (ty - ny) * travel;
+        *ang = atan2(dy, dx);
         death_killer_keep_in_arena(x, y);
         return;
     }
@@ -739,7 +735,9 @@ static void death_update(void) {
         if (death_t >= DEATH_STRIKE_TIME) {
             death_t = death_t - DEATH_STRIKE_TIME;
             death_struck = death_struck + 1;
-            if ((death_zombie_finisher == 1 || death_void_finisher == 1) && death_struck == 1) {
+            if (death_void_finisher == 1) {
+                death_phase = DEATH_PHASE_COLLAPSE;
+            } else if (death_zombie_finisher == 1 && death_struck == 1) {
                 death_phase = DEATH_PHASE_ZOMBIE_FADE_OUT;
             } else {
                 death_phase = death_struck < 2 ? DEATH_PHASE_RECOVER : DEATH_PHASE_COLLAPSE;

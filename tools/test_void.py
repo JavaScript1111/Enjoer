@@ -25,32 +25,35 @@ int main(void) {
     izum_reroll_first_ability(); assert(strcmp(stub_last_snd, "void_reroll.wav") == 0);
     izum_start_back_dash(); assert(strcmp(stub_last_snd, "back_dash.wav") == 0);
     quick_dash_t = 0;
-    /* Close circular orbit, varied RGB colours and motion across frames. */
+    /* Particles render over the body, from its centre to outside its edge,
+     * using only grey shades and moving without gameplay RNG. */
     adm_circle_n = 0; dt = 0.016;
     draw_fighter_body_stretched(500, 350, 0, LOOK_VOID, 0, 1, 0);
-    assert(adm_circle_n == 14);
+    assert(adm_circle_n == 42);
     double half = fighter_sprite_half(player_scale);
-    int colorful = 0, different = 0;
+    int inside = 0, outside = 0, near_centre = 0;
     for (int i = 0; i < adm_circle_n; i++) {
         unsigned c = adm_circle_colors[i];
         unsigned r = (c >> 16) & 255, g = (c >> 8) & 255, b = c & 255;
-        if (r != g || g != b) colorful++;
-        if (i && (c & 0xffffff) != (adm_circle_colors[0] & 0xffffff)) different++;
         double distance = hypot(adm_circle_xs[i] - 500, adm_circle_ys[i] - 350);
-        assert(distance > half * 1.20 && distance < half * 1.50 && (c >> 24) > 200);
+        assert(r == g && g == b && r >= 135 && (c >> 24) > 200);
+        assert(distance <= half * 1.49);
+        if (distance < half * 0.8) inside++;
+        if (distance < half * 0.35) near_centre++;
+        if (distance > half * 1.05) outside++;
     }
-    assert(colorful > 10 && different > 10);
+    assert(inside > 0 && outside > 0 && near_centre > 0);
     double particle_x = adm_circle_xs[0], particle_y = adm_circle_ys[0];
     adm_circle_n = 0; dt = 0.05;
     draw_fighter_body_stretched(500, 350, 0, LOOK_VOID, 0, 1, 0);
-    assert(hypot(adm_circle_xs[0] - particle_x, adm_circle_ys[0] - particle_y) > 0.1);
+    assert(adm_circle_n == 42 && hypot(adm_circle_xs[0] - particle_x, adm_circle_ys[0] - particle_y) > 0.1);
     pick_skin(0); assert(current_skin() == SKIN_NORMAL && stub_void_selected == 0);
     punch_snd(); assert(strcmp(stub_last_snd, "punch.wav") == 0);
     izum_reroll_cd = 0; izum_reroll_first_ability();
     assert(strcmp(stub_last_snd, "reroll.wav") == 0);
     pick_skin(1); assert(cups == 0 && current_skin() == SKIN_SPECIAL);
-    /* The killer crosses the target, fades, reappears where it started, then
-     * the victim collapses. No other class gets the special finisher. */
+    /* Void crosses the target, then stands still while the victim fades.
+     * No other class receives this finisher. */
     game_state = ST_SOLO; reset_battle(); finished = 0;
     player->x = 400; player->y = 300; player->angle = 0;
     enemy->x = 500; enemy->y = 300; enemy->angle = 0;
@@ -60,19 +63,28 @@ int main(void) {
     death_killer_pose(&ax, &ay, &aa);
     death_t = DEATH_STRIKE_TIME; death_killer_pose(&bx, &by, &ba);
     assert(ax < death_vx && bx > death_vx);
+    double end_x = bx, end_y = by;
     death_t = 0; dt = DEATH_STRIKE_TIME; death_update();
-    assert(death_phase == DEATH_PHASE_ZOMBIE_FADE_OUT);
-    dt = DEATH_ZOMBIE_FADE_TIME / 2; death_update();
-    assert(death_killer_fade_of(FLOOK_ME) < 1);
-    death_update(); assert(death_phase == DEATH_PHASE_ZOMBIE_FADE_IN);
-    death_killer_pose(&bx, &by, &ba); assert(fabs(bx - death_kx) < 1e-6);
-    dt = DEATH_ZOMBIE_FADE_TIME; death_update(); assert(death_phase == DEATH_PHASE_COLLAPSE);
+    assert(death_phase == DEATH_PHASE_COLLAPSE && death_killer_fade_of(FLOOK_ME) == 1);
+    death_killer_pose(&bx, &by, &ba); assert(fabs(bx - end_x) < 1e-6 && fabs(by - end_y) < 1e-6);
+    dt = DEATH_VICTIM_FADE_TIME; death_update();
+    assert(death_fade_of(FLOOK_BOT) < 1 && death_killer_fade_of(FLOOK_ME) == 1);
+    death_killer_pose(&bx, &by, &ba); assert(fabs(bx - end_x) < 1e-6 && fabs(by - end_y) < 1e-6);
     death_reset(); player_class = CLASS_ORDINARY; death_begin_enemy(); assert(death_void_finisher == 0);
     death_reset();
     /* Remote Izum uses the same class/skin-pair finisher. */
     death_killer = DEATH_KILLER_REMOTE; death_killer_index = 1;
     arr_set(remotes, remote_fields + 10, CLASS_IZUM); arr_set(remotes, remote_fields + 11, SKIN_SPECIAL);
     assert(death_killer_is_void() == 1);
+    game_state = ST_ONLINE; finished = 0; player->x = 500; player->y = 300;
+    arr_set(remotes, remote_fields + 1, 400); arr_set(remotes, remote_fields + 2, 300);
+    arr_set(remotes, remote_fields + 3, 0); arr_set(remotes, remote_fields + 5, 1);
+    death_begin(DEATH_ACTOR_PLAYER, DEATH_ROLE_VICTIM, DEATH_KILLER_REMOTE, -1, 1, 2);
+    assert(death_void_finisher == 1);
+    death_phase = DEATH_PHASE_STRIKE; death_t = 0; dt = DEATH_STRIKE_TIME; death_update();
+    assert(death_phase == DEATH_PHASE_COLLAPSE && death_killer_fade_of(FLOOK_REMOTE + 1) == 1);
+    dt = DEATH_VICTIM_FADE_TIME; death_update(); assert(death_fade_of(FLOOK_ME) < 1);
+    death_reset(); death_killer = DEATH_KILLER_REMOTE; death_killer_index = 1;
     arr_set(remotes, remote_fields + 10, CLASS_AZUM); assert(death_killer_is_void() == 0);
     state_destroy(); puts("Void: 500-cup purchase, selection, custom punch and finisher OK");
     return 0;

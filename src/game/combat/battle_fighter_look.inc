@@ -220,27 +220,6 @@ static void draw_fighter_body_stretched(double x, double y, double ang, double l
     if (alpha <= 0) {
         return;
     }
-    if (look == LOOK_VOID) {
-        static double void_phase = 0;
-        void_phase += clamp(dt, 0, 0.05) * 1.7;
-        /* A close circular orbit, with stable per-particle pseudo-random
-         * colours, speeds and gentle radial drift. Never use the gameplay RNG:
-         * rendering must not change enemy decisions or combat outcomes. */
-        for (int i = 0; i < 14; i++) {
-            uint32_t h = 0x9e3779b9u * (uint32_t)(i + 1);
-            h ^= h >> 16; h *= 0x85ebca6bu; h ^= h >> 13;
-            double speed = 0.72 + (h & 15u) / 30.0;
-            double jitter = ((h >> 4) & 15u) / 75.0 - 0.10;
-            double a = void_phase * speed + i * 2 * pi / 14 + jitter;
-            double r = half_px * (1.34 + 0.09 * sin(void_phase * 1.2 + i * 1.7));
-            double px = x + cos(a) * r;
-            double py = y + sin(a) * r;
-            unsigned red = 96 + ((h >> 8) & 159u);
-            unsigned green = 96 + ((h >> 16) & 159u);
-            unsigned blue = 96 + ((h >> 24) & 159u);
-            circle(px, py, 3.0 + (i % 3), ui_alpha_color(RGB(red, green, blue), alpha * 0.90));
-        }
-    }
     if (look == LOOK_NONE) {
         if (blend > 0 && prev != LOOK_NONE && look_ready(prev) == 1) {
             tex_tint(x - half_px, y - half_px, look_tex(prev, punching), sprite_a(ang), sprite_scale,
@@ -265,6 +244,23 @@ static void draw_fighter_body_stretched(double x, double y, double ang, double l
     } else {
         /* The shared death collapse fades the fallen fighter out. */
         tex_alpha(x - half_px, y - half_px, art, sprite_a(ang), sprite_scale, alpha);
+    }
+    if (look == LOOK_VOID) {
+        static double void_phase = 0;
+        void_phase += clamp(dt, 0, 0.05) * 1.7;
+        /* Draw after the black body: particles span the centre, the surface
+         * and the space just outside the cube. Each keeps a smooth orbit. */
+        for (int i = 0; i < 42; i++) {
+            uint32_t h = 0x9e3779b9u * (uint32_t)(i + 1);
+            h ^= h >> 16; h *= 0x85ebca6bu; h ^= h >> 13;
+            double speed = 0.72 + (h & 15u) / 30.0;
+            double a = void_phase * speed + i * 2 * pi / 42 + ((h >> 4) & 15u) / 50.0;
+            double base = sqrt(((h >> 8) & 65535u) / 65535.0);
+            double r = half_px * clamp(0.05 + 1.35 * base + 0.05 * sin(void_phase * 1.2 + i * 1.7), 0, 1.48);
+            unsigned grey = 135 + ((h >> 24) % 121u);
+            circle(x + cos(a) * r, y + sin(a) * r, 2.2 + (i % 3),
+                   ui_alpha_color(RGB(grey, grey, grey), alpha * 0.90));
+        }
     }
 }
 
