@@ -334,7 +334,7 @@ static const char *skin_name_for(double cls, double skin) {
         /* The class card already says Astra, so the skin label stays one word. */
         return language == 1 ? "Арктическая" : "Arctic";
     }
-    if (cls == CLASS_CODECRACKER && skin == SKIN_PUPPET) return "Loutka";
+    if (cls == CLASS_CODECRACKER && skin == SKIN_PUPPET) return "Puppet";
     return "";
 }
 
@@ -363,7 +363,7 @@ static const char *skin_hint_for(double cls, double skin) {
         return language == 1 ? "Награда 8-го уровня Баттл-пасса" : "Battle Pass tier 8 reward";
     }
     if (cls == CLASS_CODECRACKER && skin == SKIN_PUPPET) {
-        return language == 1 ? "Награда за opravdová marioneta" : "opravdová marioneta reward";
+        return language == 1 ? "Награда за True Puppet" : "True Puppet reward";
     }
     return "";
 }

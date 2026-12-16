@@ -201,13 +201,13 @@ static const char *tr_achievement_eax229(void) { return "mov eax, 0x229"; }
 
 static const char *tr_achievement_eax229_desc(void) { return "???"; }
 
-static const char *tr_achievement_true_puppet(void) { return "opravdová marioneta"; }
+static const char *tr_achievement_true_puppet(void) { return "True Puppet"; }
 
 static const char *tr_achievement_true_puppet_desc(void) {
     if (language == 1) {
-        return "Побывать на ивенте с Дедом Морозом, который швыряется конфетами. Награда: скин Loutka для CodeCracker";
+        return "Побывать на ивенте с Дедом Морозом, который швыряется конфетами. Награда: скин Puppet для CodeCracker";
     }
-    return "Visit the candy-throwing Ded Moroz event. Reward: CodeCracker's Loutka skin";
+    return "Visit the candy-throwing Ded Moroz event. Reward: CodeCracker's Puppet skin";
 }
 
 static const char *tr_achievement_buk(void) {

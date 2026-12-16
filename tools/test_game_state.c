@@ -4247,7 +4247,7 @@ static void test_eax229_and_rooms(void) {
     assert(achievement_bit(5) == ACH_TRUE_PUPPET);
     assert(strcmp(tr_achievement_eax229(), "mov eax, 0x229") == 0);
     assert(strcmp(tr_achievement_eax229_desc(), "???") == 0);
-    assert(strcmp(tr_achievement_true_puppet(), "opravdová marioneta") == 0);
+    assert(strcmp(tr_achievement_true_puppet(), "True Puppet") == 0);
     assert(strstr(tr_achievement_true_puppet_desc(), "Ded Moroz") != NULL);
     language = 1;
     assert(strcmp(tr_class_ebuc(), "буК") == 0);
@@ -4493,7 +4493,7 @@ static void test_eax229_and_rooms(void) {
         adm_reset_log();
         draw_achievements();
         assert(adm_has_text("mov eax, 0x229") == 0);
-        assert(adm_has_text("opravdová marioneta") == 1);
+        assert(adm_has_text("True Puppet") == 1);
         logic_touch(ach_x() + 80, ach_view_top() + 260, 0, 91);
         logic_touch(ach_x() + 80, ach_view_top() + 120, 2, 91);
         logic_touch(ach_x() + 80, ach_view_top() + 120, 1, 91);
@@ -4551,7 +4551,7 @@ static void test_eax229_and_rooms(void) {
         adm_reset_log();
         draw_achievements();
         assert(stub_scissor_calls >= 2 && stub_scissor_active == 0);
-        assert(adm_has_text("opravdová marioneta") == 1);
+        assert(adm_has_text("True Puppet") == 1);
         screen_w = saved_w;
         screen_h = saved_h;
     }
@@ -7916,7 +7916,7 @@ static void test_skin_metadata_matrix(void) {
         "Normal", "Arctic",
         "Normal", "Elf",
         "Normal", "Xastra", "Arctic",
-        "Normal", "Loutka"
+        "Normal", "Puppet"
     };
     const char *names_ru[] = {
         "Обычный", "Тыква", "Гирлянда",
@@ -7924,7 +7924,7 @@ static void test_skin_metadata_matrix(void) {
         "Обычный", "Арктический",
         "Обычный", "Эльф",
         "Обычный", "Xastra", "Арктическая",
-        "Обычный", "Loutka"
+        "Обычный", "Puppet"
     };
     const char *hints_en[] = {
         "", "Exclusive skin", "Battle Pass tier 5 reward",
@@ -7932,7 +7932,7 @@ static void test_skin_metadata_matrix(void) {
         "", "Battle Pass tier 12 reward",
         "", "Battle Pass tier 3 reward",
         "", "Unlocked with Astra", "Battle Pass tier 8 reward",
-        "", "opravdová marioneta reward"
+        "", "True Puppet reward"
     };
     const char *hints_ru[] = {
         "", "Эксклюзивный скин", "Награда 5-го уровня Баттл-пасса",
@@ -7940,7 +7940,7 @@ static void test_skin_metadata_matrix(void) {
         "", "Награда 12-го уровня Баттл-пасса",
         "", "Награда 3-го уровня Баттл-пасса",
         "", "Открывается при покупке Астры", "Награда 8-го уровня Баттл-пасса",
-        "", "Награда за opravdová marioneta"
+        "", "Награда за True Puppet"
     };
     const size_t pair_count = sizeof(classes) / sizeof(classes[0]);
     double saved_language = language, saved_login = stub_login_status;
@@ -8032,9 +8032,9 @@ static void test_skin_metadata_matrix(void) {
      * and invalid indexes never fall through to Legends or Arctic Santa. */
     language = 0;
     assert(achievement_bit(0) == ACH_LEGENDS && achievement_bit(5) == ACH_TRUE_PUPPET);
-    assert(strcmp(achievement_title(5), "opravdová marioneta") == 0);
+    assert(strcmp(achievement_title(5), "True Puppet") == 0);
     assert(strstr(achievement_desc(0), "Azum's Zombie skin") != NULL);
-    assert(strstr(achievement_desc(5), "CodeCracker's Loutka skin") != NULL);
+    assert(strstr(achievement_desc(5), "CodeCracker's Puppet skin") != NULL);
     assert(achievement_bit(6) == 0 && strcmp(achievement_title(6), "") == 0 &&
            strcmp(achievement_desc(6), "") == 0);
     assert(strcmp(bp_reward_text(3), "Elf ebuC") == 0);
@@ -8044,7 +8044,7 @@ static void test_skin_metadata_matrix(void) {
     assert(strcmp(bp_reward_text(0), "") == 0 && strcmp(bp_reward_text(13), "") == 0);
     language = 1;
     assert(strstr(achievement_desc(0), "скин «Зомби» для Азума") != NULL);
-    assert(strstr(achievement_desc(5), "скин Loutka для CodeCracker") != NULL);
+    assert(strstr(achievement_desc(5), "скин Puppet для CodeCracker") != NULL);
     assert(strcmp(bp_reward_text(3), "Эльф буКа") == 0);
     assert(strcmp(bp_reward_text(5), "Гирлянда") == 0);
     assert(strcmp(bp_reward_text(8), "Арктическая Астра") == 0);
@@ -8112,10 +8112,10 @@ static void test_skin_metadata_matrix(void) {
         pick_skin(1);
         assert(skin_msg_t == msg_time && skin_msg_class == CLASS_CODECRACKER && skin_msg_skin == SKIN_PUPPET);
         language = 0;
-        assert(strcmp(tr_skins_note_for(skin_msg_class, skin_msg_skin), "opravdová marioneta reward") == 0);
+        assert(strcmp(tr_skins_note_for(skin_msg_class, skin_msg_skin), "True Puppet reward") == 0);
         assert(strstr(tr_skins_note_for(skin_msg_class, skin_msg_skin), "Legends") == NULL);
         language = 1;
-        assert(strcmp(tr_skins_note_for(skin_msg_class, skin_msg_skin), "Награда за opravdová marioneta") == 0);
+        assert(strcmp(tr_skins_note_for(skin_msg_class, skin_msg_skin), "Награда за True Puppet") == 0);
         assert(strstr(tr_skins_note_for(skin_msg_class, skin_msg_skin), "Легенды") == NULL);
         player_class = saved_cls;
         codecracker_skin = saved_code_skin;
@@ -12064,7 +12064,7 @@ int main(void) {
     codecracker_skin = SKIN_NORMAL;
     player_class = CLASS_CODECRACKER;
     assert(class_has_skins(CLASS_CODECRACKER) == 1);
-    assert(strcmp(skin_name_for(CLASS_CODECRACKER, SKIN_PUPPET), "Loutka") == 0);
+    assert(strcmp(skin_name_for(CLASS_CODECRACKER, SKIN_PUPPET), "Puppet") == 0);
     assert(skin_unlocked_for(CLASS_CODECRACKER, SKIN_PUPPET) == 1);
     pick_skin(1);
     assert(current_skin() == SKIN_PUPPET && ((int)skin_flags() & 2048) == 2048);
