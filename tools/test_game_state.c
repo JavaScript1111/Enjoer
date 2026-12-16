@@ -1069,6 +1069,10 @@ void net_save_codecracker(double owned, double level, double levels_unlocked) {
     (void)levels_unlocked;
 }
 static double stub_last_izum;
+static double stub_void_owned, stub_void_selected;
+double net_load_void_owned(void) { return stub_void_owned; }
+double net_load_void_selected(void) { return stub_void_selected; }
+void net_save_void_skin(double o, double s) { stub_void_owned = o; stub_void_selected = s; }
 static double stub_ruby_level, stub_ruby_unlocked;
 double net_load_ruby_level(void) { return stub_ruby_level; }
 double net_load_ruby_levels_unlocked(void) { return stub_ruby_unlocked; }
@@ -7957,7 +7961,7 @@ static void test_skin_metadata_matrix(void) {
     assert(skin_count_for(CLASS_AZUM) == 3 && skin_at_index(CLASS_AZUM, 2) == SKIN_MEME);
     assert(skin_count_for(CLASS_SANTA) == 2 && skin_count_for(CLASS_EBUC) == 2);
     assert(skin_count_for(CLASS_ASTRA) == 3 && skin_at_index(CLASS_ASTRA, 2) == SKIN_ASTRA_ARCTIC);
-    assert(skin_count_for(CLASS_CODECRACKER) == 2 && skin_count_for(CLASS_IZUM) == 0);
+    assert(skin_count_for(CLASS_CODECRACKER) == 2 && skin_count_for(CLASS_IZUM) == 2);
 
     language = 0;
     for (size_t i = 0; i < pair_count; i++) {
@@ -7984,9 +7988,9 @@ static void test_skin_metadata_matrix(void) {
     /* Shared IDs cannot import another class's name, requirement or preview. */
     {
         double bad_classes[] = { CLASS_ORDINARY, CLASS_AZUM, CLASS_SANTA, CLASS_EBUC,
-                                 CLASS_ASTRA, CLASS_CODECRACKER, CLASS_IZUM };
+                                 CLASS_ASTRA, CLASS_CODECRACKER };
         double bad_skins[] = { SKIN_MEME, SKIN_ASTRA_ARCTIC, SKIN_GARLAND, SKIN_GARLAND,
-                               SKIN_MEME, SKIN_GARLAND, SKIN_SPECIAL };
+                               SKIN_MEME, SKIN_GARLAND };
         for (size_t i = 0; i < sizeof(bad_classes) / sizeof(bad_classes[0]); i++) {
             assert(skin_valid_for_class(bad_classes[i], bad_skins[i]) == 0);
             assert(skin_listed_for(bad_classes[i], bad_skins[i]) == 0);

@@ -310,6 +310,7 @@ static void progress_read(void);
 static void class_ranks_read(void);
 static void class_ranks_write_snapshot(const int ranks[8]);
 static void class_ranks_merge_cloud(const char *json);
+static void void_progress_read(int *owned, int *selected);
 static void ruby_progress_read(int *level, int *unlocked);
 static int ruby_progress_owner(const char *nick);
 static void strv(const char *json, const char *path, char *out, size_t cap);

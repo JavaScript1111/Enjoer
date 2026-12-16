@@ -1,11 +1,14 @@
 #define CUBE_SPEED_MULT 1.32
+#define LOOK_VOID 16
 #define RUBY_PUSH_RADIUS 140
 #define RUBY_PUSH_DISTANCE 110
 #define RUBY_PUSH_BOX_TIME 0.28
 
 static FighterSpritePair look_sprite_pair(double look) {
     FighterSpritePair pair = {"", ""};
-    if (look == LOOK_AZUM) {
+    if (look == LOOK_VOID) {
+        pair.idle = "void_idle.png"; pair.punch = "void_punch.png";
+    } else if (look == LOOK_AZUM) {
         pair.idle = AZUM_TEX;
         pair.punch = AZUM_PUNCH_TEX;
     } else if (look == LOOK_MEME) {
@@ -88,6 +91,7 @@ static double class_is_astra(double cls) { return cls == CLASS_ASTRA; }
 
 static double class_look(double cls, double skin) {
     if (skin_valid_for_class(cls, skin) != 1) skin = SKIN_NORMAL;
+    if (cls == CLASS_IZUM && skin == SKIN_SPECIAL) return LOOK_VOID;
     if (cls == CLASS_CODECRACKER && skin == SKIN_PUPPET) {
         return LOOK_CODECRACKER_LOUTKA;
     }

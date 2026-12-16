@@ -7,7 +7,7 @@ static char s_acct_del_pass[64];
 
 static void acct_wipe_local(void) {
     static const char *const files[] = {SESSION_FILE, PROGRESS_FILE, CLASS_RANK_FILE, PLAYTIME_FILE,
-                                        ACHIEVEMENTS_FILE, PROGRESS_DIRTY_FILE, PROMO_FILE};
+                                        ACHIEVEMENTS_FILE, PROGRESS_DIRTY_FILE, PROMO_FILE, VOID_PROGRESS_FILE};
     char path[320], deleted_nick[LOGIN_NICK_MAX + 2] = "";
     size_t i;
     lg_lock();

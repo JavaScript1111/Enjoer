@@ -64,6 +64,13 @@ def puppet_strings(t: float, i: int) -> float:
     return 0.45 * (twang + 0.35 * creak * math.exp(-t * 7)) * min(1.0, t / 0.008)
 
 
+def void_punch(t: float, i: int) -> float:
+    # A deep, descending synthetic pulse with a faint high spectral overtone.
+    e = math.exp(-t * 8) * min(1.0, t / 0.006)
+    return 0.65 * e * (math.sin(2 * math.pi * (160 * t - 130 * t * t)) +
+                        0.25 * math.sin(2 * math.pi * (670 * t - 350 * t * t)))
+
+
 def main() -> int:
     OUT.mkdir(parents=True, exist_ok=True)
     rng = random.Random(42)
@@ -213,6 +220,7 @@ def main() -> int:
         moan = math.sin(2 * math.pi * f * t) * (0.65 + 0.35 * math.sin(2 * math.pi * 9 * t))
         return math.sin(math.pi * min(1.0, t / 0.5)) * (0.5 * moan + 0.3 * nz(t * 0.7))
     save("zombie_dash.wav", synth(0.50, zdash))
+    save("void_punch.wav", synth(0.40, void_punch))
     save("puppet_punch.wav", synth(0.20, puppet_punch))
     save("puppet_strings.wav", synth(0.35, puppet_strings))
     return 0

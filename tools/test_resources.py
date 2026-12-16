@@ -60,7 +60,7 @@ def check_firebase_rules() -> None:
     )
     # Ruby uses optional profile fields accepted by the existing authenticated
     # wildcard; no Firebase rules deployment is needed for the private class.
-    optional_ruby = {"ruby_level", "ruby_levels"}
+    optional_ruby = {"ruby_level", "ruby_levels", "void_owned", "void_selected"}
     wildcard = rules["users"]["$nick"]["$other"][".validate"]
     assert "auth != null" in wildcard and wildcard != "false"
     missing = profile - user - optional_ruby

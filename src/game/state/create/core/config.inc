@@ -177,6 +177,7 @@ SKIN_PUPPET = 1;
 /* Azum has Normal, Zombie and the private Meme skin; Astra has an Arctic skin. */
 SKIN_COUNT = 4;
 codecracker_skin = 0;
+void_skin_owned = 0; void_skin_selected = 0;
 ordinary_gold_skin = 0;
 ordinary_gold_owned = 0;
 ordinary_garland_owned = 0;

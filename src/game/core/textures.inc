@@ -1,5 +1,6 @@
 static void load_textures(void) {
     grass_tex_ok = png_load(GRASS);
+    png_load("void_idle.png"); png_load("void_punch.png");
     ordinary_tex_ok = png_load(ORDINARY_TEX);
     ordinary_punch_tex_ok = png_load(PUNCH_TEX);
     ordinary_gold_tex_ok = png_load(ORDINARY_GOLD_TEX);

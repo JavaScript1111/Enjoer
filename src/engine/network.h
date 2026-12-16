@@ -221,6 +221,9 @@ double net_load_codecracker_levels_unlocked(void);
 void net_save_codecracker(double owned, double level, double levels_unlocked);
 
 /* Izum ownership and independent level state. */
+double net_load_void_owned(void);
+double net_load_void_selected(void);
+void net_save_void_skin(double owned, double selected);
 double net_load_ruby_level(void);
 double net_load_ruby_levels_unlocked(void);
 void net_save_ruby_levels(double level, double levels_unlocked);

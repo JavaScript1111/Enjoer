@@ -169,6 +169,7 @@ double SKIN_MEME;
 double SKIN_PUPPET;
 double SKIN_COUNT;
 double codecracker_skin;
+double void_skin_owned, void_skin_selected;
 double ordinary_gold_skin;
 double ordinary_gold_owned;
 double ordinary_garland_owned;

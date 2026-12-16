@@ -94,6 +94,31 @@ static int run_ruby_progress(const char *dir) {
     return 0;
 }
 
+static int run_void_progress(const char *dir) {
+    net_set_data_path(dir);
+    assert(net_load_void_owned() == 0);
+    net_save_void_skin(1, 1);
+    assert(net_load_void_owned() == 1 && net_load_void_selected() == 1);
+    void_progress_merge_cloud("{\"void_owned\":0,\"void_selected\":0}");
+    assert(net_load_void_owned() == 1 && net_load_void_selected() == 1);
+    void_progress_merge_cloud("{\"void_owned\":1,\"void_selected\":0}");
+    assert(net_load_void_owned() == 1 && net_load_void_selected() == 0);
+    net_save_void_skin(1, 1); cloud_dirty_set(1);
+    void_progress_merge_cloud("{\"void_owned\":1,\"void_selected\":0}");
+    assert(net_load_void_selected() == 1 && void_progress_needs_cloud("{\"void_owned\":1,\"void_selected\":0}"));
+    snprintf(lg.session_nick, sizeof(lg.session_nick), "tester");
+    lg.status = NET_LOGIN_OK; lg.local_profile = 0;
+    snprintf(net.base, sizeof(net.base), "https://example.invalid");
+    progress_sync_running = 1;
+    net_save_progress_all(100, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+    assert(strstr(progress_sync_body, "\"cups\":100") != NULL);
+    assert(strstr(progress_sync_body, "\"void_owned\":1") != NULL);
+    assert(strstr(progress_sync_body, "\"void_selected\":1") != NULL);
+    progress_sync_running = 0; progress_sync_pending = 0;
+    puts("Void ownership and selection: local, cloud and full progress patch OK");
+    return 0;
+}
+
 static int run_first_save(const char *dir) {
     net_set_data_path(dir);
 
@@ -617,6 +642,7 @@ int main(int argc, char **argv) {
     if (strcmp(argv[1], "lower-cups") == 0) return run_lower_cups(argv[2]);
     if (strcmp(argv[1], "clean") == 0) return run_clean(argv[2]);
     if (strcmp(argv[1], "wheel-progress") == 0) return run_wheel_progress(argv[2]);
+    if (strcmp(argv[1], "void-progress") == 0) return run_void_progress(argv[2]);
     if (strcmp(argv[1], "ruby-progress") == 0) return run_ruby_progress(argv[2]);
     if (strcmp(argv[1], "class-ranks") == 0) return run_class_ranks(argv[2]);
     if (strcmp(argv[1], "playtime") == 0) return run_playtime(argv[2]);
@@ -716,6 +742,10 @@ def main():
         subprocess.run([*run, "wheel-progress", str(wheel)], check=True)
         saved = (wheel / "progress.dat").read_text(encoding="utf-8").split()
         assert len(saved) == 30 and saved[17] == "48" and saved[25:27] == ["4", "5"] and saved[27:] == ["0", "0", "0"], saved
+
+        void = temp / "void"
+        void.mkdir()
+        subprocess.run([*run, "void-progress", str(void)], check=True)
 
         ruby = temp / "ruby"
         ruby.mkdir()

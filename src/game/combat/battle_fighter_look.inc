@@ -220,6 +220,17 @@ static void draw_fighter_body_stretched(double x, double y, double ang, double l
     if (alpha <= 0) {
         return;
     }
+    if (look == LOOK_VOID) {
+        static double void_phase = 0;
+        void_phase += clamp(dt, 0, 0.05) * 1.7;
+        for (int i = 0; i < 10; i++) {
+            double a = void_phase + i * 2 * pi / 10;
+            double r = half_px * (1.15 + 0.26 * sin(void_phase * 2 + i));
+            double px = x + cos(a) * r;
+            double py = y + sin(a * 1.17) * r * 0.75;
+            circle(px, py, 1.5 + (i % 3), ui_alpha_color(0x6B24A5, alpha * 0.6));
+        }
+    }
     if (look == LOOK_NONE) {
         if (blend > 0 && prev != LOOK_NONE && look_ready(prev) == 1) {
             tex_tint(x - half_px, y - half_px, look_tex(prev, punching), sprite_a(ang), sprite_scale,
@@ -240,7 +251,7 @@ static void draw_fighter_body_stretched(double x, double y, double ang, double l
         } else {
             tex(x - half_px, y - half_px, art, sprite_a(ang), sprite_scale);
         }
-        draw_fighter_sunlight(x, y, half_px, art, sprite_a(ang), sprite_scale, look);
+        if (look != LOOK_VOID) draw_fighter_sunlight(x, y, half_px, art, sprite_a(ang), sprite_scale, look);
     } else {
         /* The shared death collapse fades the fallen fighter out. */
         tex_alpha(x - half_px, y - half_px, art, sprite_a(ang), sprite_scale, alpha);

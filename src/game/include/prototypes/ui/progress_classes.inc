@@ -49,3 +49,5 @@ static const char *level_status_of(double cls, double n);
 static const char *level_msg_text(void);
 static void select_class(double cls);
 static void pick_class(double cls);
+
+static double balance_can_pay(double bal, double cost);

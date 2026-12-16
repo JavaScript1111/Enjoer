@@ -277,6 +277,8 @@ static void progress_from_storage(void) {
     set_class_progress(CLASS_CODECRACKER, net_load_codecracker_level(), net_load_codecracker_levels_unlocked());
     set_class_progress(CLASS_IZUM, net_load_izum_level(), net_load_izum_levels_unlocked());
     set_class_progress(CLASS_RUBY, net_load_ruby_level(), net_load_ruby_levels_unlocked());
+    void_skin_owned = net_load_void_owned();
+    void_skin_selected = net_load_void_selected();
     astra_ability_refresh();
     codecracker_refresh();
     double skins = net_load_azum_skin();
@@ -333,6 +335,7 @@ static void progress_reset_on_signout(void) {
     azum_skin = SKIN_NORMAL;
     meme_skin_selected = 0;
     codecracker_skin = SKIN_NORMAL;
+    void_skin_owned = 0; void_skin_selected = 0;
     ebuc_skin = SKIN_NORMAL;
     astra_skin = SKIN_NORMAL;
     santa_skin = SKIN_NORMAL;

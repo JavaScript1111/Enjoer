@@ -426,6 +426,13 @@ void net_save_progress_all(double cups, double candies, double cls, double azum,
                              ",\"ruby_level\":%d,\"ruby_levels\":%d}", rlv, run);
             }
         }
+        {
+            int owned, selected; size_t used = strlen(body);
+            void_progress_read(&owned, &selected);
+            if (used && body[used - 1] == '}')
+                snprintf(body + used - 1, sizeof(body) - used + 1,
+                         ",\"void_owned\":%d,\"void_selected\":%d}", owned, selected);
+        }
         cloud_dirty_set(1);
         queue_progress_patch(url, body);
     }

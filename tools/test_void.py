@@ -1,0 +1,62 @@
+#!/usr/bin/env python3
+"""Void purchase, look, custom sound and role-aware finisher."""
+import os
+import subprocess
+import tempfile
+from pathlib import Path
+ROOT = Path(__file__).resolve().parents[1]
+harness = r'''
+#define main unused_full_game_test
+#include "tools/test_game_state.c"
+#undef main
+int main(void) {
+    screen_w = 1280; screen_h = 720; state_create();
+    set_class_owned(CLASS_IZUM, 1); player_class = CLASS_IZUM;
+    void_skin_owned = void_skin_selected = 0; stub_void_owned = stub_void_selected = 0;
+    assert(class_has_skins(CLASS_IZUM) && skin_count_for(CLASS_IZUM) == 2);
+    assert(strcmp(skin_name_for(CLASS_IZUM, SKIN_SPECIAL), "Void") == 0);
+    cups = 499; pick_skin(1); assert(cups == 499 && void_skin_owned == 0);
+    cups = 500; pick_skin(1);
+    assert(cups == 0 && void_skin_owned == 1 && void_skin_selected == 1);
+    assert(stub_void_owned == 1 && stub_void_selected == 1);
+    assert(current_skin() == SKIN_SPECIAL && class_look(CLASS_IZUM, SKIN_SPECIAL) == LOOK_VOID);
+    punch_snd(); assert(strcmp(stub_last_snd, "void_punch.wav") == 0);
+    pick_skin(0); assert(current_skin() == SKIN_NORMAL && stub_void_selected == 0);
+    punch_snd(); assert(strcmp(stub_last_snd, "punch.wav") == 0);
+    pick_skin(1); assert(cups == 0 && current_skin() == SKIN_SPECIAL);
+    /* The killer crosses the target, fades, reappears where it started, then
+     * the victim collapses. No other class gets the special finisher. */
+    game_state = ST_SOLO; reset_battle(); finished = 0;
+    player->x = 400; player->y = 300; player->angle = 0;
+    enemy->x = 500; enemy->y = 300; enemy->angle = 0;
+    death_begin_enemy(); assert(death_void_finisher == 1);
+    death_phase = DEATH_PHASE_STRIKE; death_t = 0;
+    double ax, ay, aa, bx, by, ba;
+    death_killer_pose(&ax, &ay, &aa);
+    death_t = DEATH_STRIKE_TIME; death_killer_pose(&bx, &by, &ba);
+    assert(ax < death_vx && bx > death_vx);
+    death_t = 0; dt = DEATH_STRIKE_TIME; death_update();
+    assert(death_phase == DEATH_PHASE_ZOMBIE_FADE_OUT);
+    dt = DEATH_ZOMBIE_FADE_TIME / 2; death_update();
+    assert(death_killer_fade_of(FLOOK_ME) < 1);
+    death_update(); assert(death_phase == DEATH_PHASE_ZOMBIE_FADE_IN);
+    death_killer_pose(&bx, &by, &ba); assert(fabs(bx - death_kx) < 1e-6);
+    dt = DEATH_ZOMBIE_FADE_TIME; death_update(); assert(death_phase == DEATH_PHASE_COLLAPSE);
+    death_reset(); player_class = CLASS_ORDINARY; death_begin_enemy(); assert(death_void_finisher == 0);
+    death_reset();
+    /* Remote Izum uses the same class/skin-pair finisher. */
+    death_killer = DEATH_KILLER_REMOTE; death_killer_index = 1;
+    arr_set(remotes, remote_fields + 10, CLASS_IZUM); arr_set(remotes, remote_fields + 11, SKIN_SPECIAL);
+    assert(death_killer_is_void() == 1);
+    arr_set(remotes, remote_fields + 10, CLASS_AZUM); assert(death_killer_is_void() == 0);
+    state_destroy(); puts("Void: 500-cup purchase, selection, custom punch and finisher OK");
+    return 0;
+}
+'''
+with tempfile.TemporaryDirectory(prefix="cb4-void-") as tmp:
+    src, exe = Path(tmp)/"test.c", Path(tmp)/"test"
+    src.write_text(harness)
+    subprocess.run([os.environ.get("CC", "cc"), "-std=c99", "-ffunction-sections", "-fdata-sections",
+                    "-I", str(ROOT / "src"), "-I", str(ROOT), "-I", str(ROOT / "tools/host_test/stub"),
+                    str(src), "-Wl,--gc-sections", "-lm", "-o", str(exe)], cwd=ROOT, check=True)
+    subprocess.run([str(exe)], cwd=ROOT, check=True)
