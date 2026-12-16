@@ -48,13 +48,17 @@ int main(void) {
     double enemy_start = enemy->x;
     fire_super2(); assert(fabs(player->hp - 42) < 1e-6 && punch_enemy_push_left > 0);
     assert(ruby_push_t > 0 && show_hitboxes == 1);
-    stub_rect_rot_calls = 0; draw_player_hitbox_layer();
-    assert(stub_rect_rot_calls > 0 && fabs(stub_rect_rot_w - RUBY_PUSH_REACH) < 1e-6 &&
-           fabs(stub_rect_rot_h - RUBY_PUSH_WIDTH) < 1e-6);
+    adm_last_circle_r = 0; draw_player_hitbox_layer();
+    assert(fabs(adm_last_circle_r - RUBY_PUSH_RADIUS) < 1e-6 &&
+           fabs(adm_last_circle_x - player->x) < 1e-6 && fabs(adm_last_circle_y - player->y) < 1e-6);
     for (int i = 0; i < 12; i++) tick_punch_knockback();
     assert(enemy->x > enemy_start + 100 && enemy->hp == 100);
     reset_second_super(); player->hp = 50; enemy->x = 300; enemy->y = 300;
-    fire_super2(); assert(punch_enemy_push_left == 0); /* behind Ruby */
+    fire_super2(); assert(punch_enemy_push_left > 0); /* behind Ruby */
+    for (int i = 0; i < 12; i++) tick_punch_knockback();
+    assert(enemy->x < 200);
+    reset_second_super(); player->hp = 50; enemy->x = 400; enemy->y = 500;
+    fire_super2(); assert(punch_enemy_push_left == 0); /* outside the circle */
     reset_second_super(); player->hp = 50; enemy->x = 525; enemy->y = 300;
     ice_reset(); ice_blocks[0].on = 1; ice_blocks[0].x = 465;
     ice_blocks[0].y = 300; ice_blocks[0].r = 15;
@@ -91,6 +95,18 @@ int main(void) {
     dt = 0.02;
     for (int i = 0; i < 12; i++) tick_punch_knockback();
     assert(player->x > player_start + 100 && player->hp == 100);
+    /* Remote Ruby faces right, but a target behind must be pushed left. */
+    punch_knockback_reset();
+    stub_rx[1] = (player->x + 100) / battle_world_w(); stub_ry[1] = player->y / battle_world_h();
+    arr_set(remotes, remote_fields + 1, player->x + 100);
+    arr_set(remotes, remote_fields + 2, player->y);
+    start_remote_punch(1); update_remote_punches();
+    assert(punch_player_push_left > 0 && punch_player_push_dx < 0);
+    punch_knockback_reset();
+    stub_rx[1] = (player->x + 250) / battle_world_w();
+    arr_set(remotes, remote_fields + 1, player->x + 250);
+    start_remote_punch(1); update_remote_punches();
+    assert(punch_player_push_left == 0 && arr_get(remote_punches, punch_fields) == 2);
     snprintf(stub_nicks[1], sizeof(stub_nicks[1]), "someone_else");
     start_remote_punch(1); assert(arr_get(remote_punches, punch_fields + 6) == 0);
     state_destroy(); puts("Ruby access, stone, drain, lethal damage, push and online identity OK");

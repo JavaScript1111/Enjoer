@@ -129,12 +129,11 @@ static void update_remote_punches(void) {
             } else if (arr_get(remote_punches, rb) == 1 && arr_get(remote_punches, rb + 5) >= PUNCH_WINDUP - 1e-9) {
                 double ruby_push = arr_get(remotes, s * remote_fields + 10) == CLASS_RUBY &&
                                    arr_get(remote_punches, rb + 6) == 1;
-                double reach = ruby_push ? RUBY_PUSH_REACH : punch_reach;
-                double width = ruby_push ? RUBY_PUSH_WIDTH : punch_width;
+                double reach = punch_reach;
+                double width = punch_width;
                 double target = ruby_push
-                    ? (punch_hits_player(arr_get(remote_punches, rb + 1), arr_get(remote_punches, rb + 2),
-                                         arr_get(remote_punches, rb + 3), arr_get(remote_punches, rb + 4),
-                                         reach, width) == 1 ? 0 : -1)
+                    ? (circle_hits_player(arr_get(remote_punches, rb + 1), arr_get(remote_punches, rb + 2),
+                                         RUBY_PUSH_RADIUS) == 1 ? 0 : -1)
                     : punch_resolve_target(arr_get(remote_punches, rb + 1), arr_get(remote_punches, rb + 2),
                                            arr_get(remote_punches, rb + 3), arr_get(remote_punches, rb + 4),
                                            reach, width);
@@ -160,13 +159,14 @@ static void update_remote_punches(void) {
                         continue;
                     }
                     if (target == 0) {
-                        if (ice_blocks_punch(px, py, pdx, pdy, reach, width, player->x, player->y) == 1) {
+                        if ((ruby_push ? ice_segment_hits(px, py, player->x, player->y, 0)
+                                       : ice_blocks_punch(px, py, pdx, pdy, reach, width, player->x, player->y)) == 1) {
                             ds_log("remote punch blocked by ice");
                         } else if (revive_prot <= 0) {
                             double parried = astra_parry_active();
                             if (rcls == CLASS_RUBY && arr_get(remote_punches, rb + 6) == 1) {
                                 if (!parried && !(player_class == CLASS_RUBY && ruby_stone_t > 0)) {
-                                    punch_knockback_player(pdx, pdy);
+                                    punch_knockback_player(player->x - px, player->y - py);
                                     player_push_distance = RUBY_PUSH_DISTANCE;
                                 }
                                 arr_set(remote_punches, rb, 2);

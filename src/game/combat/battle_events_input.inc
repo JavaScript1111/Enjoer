@@ -250,10 +250,14 @@ static void draw_online(void) {
             if (arr_get(rpunch_a, i) > 0) {
                 double ruby_push = arr_get(remote_punches, rb + 6) == 1 &&
                                    arr_get(remotes, i * remote_fields + 10) == CLASS_RUBY;
-                draw_punch_box(arr_get(remote_punches, rb + 1), arr_get(remote_punches, rb + 2),
-                               arr_get(remote_punches, rb + 3), arr_get(remote_punches, rb + 4),
-                               ruby_push ? RUBY_PUSH_REACH : punch_reach,
-                               ruby_push ? RUBY_PUSH_WIDTH : punch_width, arr_get(rpunch_a, i));
+                if (ruby_push) {
+                    draw_hit_circle(arr_get(remote_punches, rb + 1), arr_get(remote_punches, rb + 2),
+                                    RUBY_PUSH_RADIUS, arr_get(rpunch_a, i));
+                } else {
+                    draw_punch_box(arr_get(remote_punches, rb + 1), arr_get(remote_punches, rb + 2),
+                                   arr_get(remote_punches, rb + 3), arr_get(remote_punches, rb + 4),
+                                   punch_reach, punch_width, arr_get(rpunch_a, i));
+                }
             }
             i = i + 1;
         }

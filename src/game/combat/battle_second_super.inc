@@ -236,10 +236,8 @@ static void fire_super2(void) {
             punch->dx = cos(player->angle); punch->dy = sin(player->angle);
             punch->shot = floor(punch->shot) + 1.5;
         } else if ((game_state == ST_SOLO || game_state == ST_BOSS) && enemy->hp > 0 &&
-                   punch_hits_enemy(ruby_push_x, ruby_push_y, ruby_push_dx, ruby_push_dy,
-                                    RUBY_PUSH_REACH, RUBY_PUSH_WIDTH) == 1 &&
-                   ice_blocks_punch(ruby_push_x, ruby_push_y, ruby_push_dx, ruby_push_dy,
-                                    RUBY_PUSH_REACH, RUBY_PUSH_WIDTH, enemy->x, enemy->y) == 0) {
+                   circle_hits_enemy(ruby_push_x, ruby_push_y, RUBY_PUSH_RADIUS) == 1 &&
+                   ice_segment_hits(ruby_push_x, ruby_push_y, enemy->x, enemy->y, 0) == 0) {
             punch_knockback_enemy(enemy->x - player->x, enemy->y - player->y);
             enemy_push_distance = RUBY_PUSH_DISTANCE;
         }
