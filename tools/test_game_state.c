@@ -7998,8 +7998,8 @@ static void test_skin_metadata_matrix(void) {
     assert(strcmp(skin_name_for(CLASS_AZUM, SKIN_MEME), "") == 0);
     snprintf(stub_login_nick, sizeof(stub_login_nick), "%s", ADMIN_NICK);
 
-    /* Skin cards use each non-default fighter model rather than the class's
-     * generic card art. This catches wrong Zombie/Elf/Arctic/Loutka previews. */
+    /* Non-default cards show their own preview; Meme Azum uniquely uses its
+     * dedicated original portrait instead of its in-battle fighter sprite. */
     {
         double saved_cls = player_class;
         const char *saved_ground = last_ground;
@@ -8013,7 +8013,9 @@ static void test_skin_metadata_matrix(void) {
             assert(index < skin_count_for(classes[i]));
             last_ground = NULL;
             draw_skin_card(index);
-            assert(last_ground != NULL && strcmp(last_ground, look_idle_tex(looks[i])) == 0);
+            const char *expected = classes[i] == CLASS_AZUM && skins[i] == SKIN_MEME
+                                       ? AZUM_MEME_AVATAR_TEX : look_idle_tex(looks[i]);
+            assert(last_ground != NULL && strcmp(last_ground, expected) == 0);
         }
         player_class = saved_cls;
         last_ground = saved_ground;

@@ -292,10 +292,9 @@ static void draw_skin_card(double index) {
     double sprite = 50 * skin_preview_scale() * card_scale;
     double sx = x + (w - sprite) / 2;
     double preview_y = top + (skin_preview_y() - skins_top()) * card_scale;
-    /* A non-default skin card previews that skin's actual fighter look. Generic
-     * class-card art is intentionally reserved for the Normal card; otherwise
-     * Zombie, Elf, Xastra, Arctic, Garland and Loutka could all show base art. */
-    if (skin == SKIN_NORMAL) {
+    /* Normal uses its class portrait; Meme Azum has its own original portrait.
+     * Other skins keep their own fighter preview, not generic class artwork. */
+    if (skin == SKIN_NORMAL || (player_class == CLASS_AZUM && skin == SKIN_MEME)) {
         draw_class_render(player_class, skin, sx, preview_y, sprite);
     } else {
         draw_card_look(card_look(player_class, skin), sx, preview_y, sprite / 50);

@@ -174,6 +174,8 @@ def check_assets() -> None:
         assert hashlib.sha256((ROOT / "assets" / "textures" / name).read_bytes()).hexdigest() == digest, \
             f"{name} must use the uploaded Azum skin sprite"
     avatar = ROOT / "assets" / "textures" / "azum_meme_avatar.png"
+    assert hashlib.sha256(avatar.read_bytes()).hexdigest() == "c3d52699c4a871d85b2802f3c399bf66675ce19d64e5674f8ccf312917dc3aae", \
+        "Meme Azum must keep its original portrait"
     avatar_header = avatar.read_bytes()[:24]
     assert avatar_header[:8] == b"\x89PNG\r\n\x1a\n", "Meme Azum avatar must be PNG"
     assert (int.from_bytes(avatar_header[16:20], "big"), int.from_bytes(avatar_header[20:24], "big")) == (500, 500), \
