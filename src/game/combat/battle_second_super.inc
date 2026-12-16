@@ -213,7 +213,7 @@ static void codecracker_cancel_overclock_dash(void) {
     punch->hit = 0;
     punch_left = 0;
     queued_punch = 0;
-    ability_snd(CANCEL_SOUND);
+    ability_snd(current_skin() == SKIN_PUPPET ? "puppet_strings.wav" : CANCEL_SOUND);
 }
 
 /* The second pad is always a specific action for the active class.  It never

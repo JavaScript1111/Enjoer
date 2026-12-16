@@ -44,6 +44,12 @@ int main(void) {
     assert(fabs(fighter_loutka_draw_angle(FLOOK_ME, LOOK_CODECRACKER_LOUTKA, a) - a - turn) < 1e-9);
     death_phase = DEATH_PHASE_RECOVER;
     assert(fabs(fighter_loutka_draw_angle(FLOOK_ME, LOOK_CODECRACKER_LOUTKA, a) - a) < 1e-9);
+    player_class = CLASS_CODECRACKER; codecracker_skin = SKIN_PUPPET;
+    punch_snd(); assert(strcmp(stub_last_snd, "puppet_punch.wav") == 0);
+    dash_snd(); assert(strcmp(stub_last_snd, "puppet_strings.wav") == 0);
+    codecracker_skin = SKIN_NORMAL;
+    punch_snd(); assert(strcmp(stub_last_snd, "punch.wav") == 0);
+    dash_snd(); assert(strcmp(stub_last_snd, "dash.wav") == 0);
     state_destroy();
     puts("Loutka punch snap: local, solo, online and finisher OK");
     return 0;

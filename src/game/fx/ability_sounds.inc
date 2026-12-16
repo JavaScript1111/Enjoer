@@ -14,7 +14,8 @@ static void ability_sounds_stop(void) {
         PUNCH_SOUND, DASH_SOUND, GRAB_SOUND, GIFT_SOUND, STATION_SOUND,
         SNOWFLAKE_SOUND, SNOWBALL_SOUND, BALL_SOUND, SHIELD_SOUND, STRIKE_SOUND,
         BACK_DASH_SOUND, REROLL_SOUND, CANCEL_SOUND, OVERCLOCK_SOUND,
-        ZOMBIE_PUNCH_SOUND, ZOMBIE_DASH_SOUND, AZUM_MEME_DASH_SOUND
+        ZOMBIE_PUNCH_SOUND, ZOMBIE_DASH_SOUND, AZUM_MEME_DASH_SOUND,
+        "puppet_punch.wav", "puppet_strings.wav"
     };
     int count = (int)(sizeof(names) / sizeof(names[0]));
     int i = 0;
@@ -30,7 +31,8 @@ static void ability_sounds_init(void) {
         PUNCH_SOUND, DASH_SOUND, GRAB_SOUND, GIFT_SOUND, STATION_SOUND,
         SNOWFLAKE_SOUND, SNOWBALL_SOUND, BALL_SOUND, SHIELD_SOUND, STRIKE_SOUND,
         BACK_DASH_SOUND, REROLL_SOUND, CANCEL_SOUND, OVERCLOCK_SOUND,
-        ZOMBIE_PUNCH_SOUND, ZOMBIE_DASH_SOUND, AZUM_MEME_DASH_SOUND
+        ZOMBIE_PUNCH_SOUND, ZOMBIE_DASH_SOUND, AZUM_MEME_DASH_SOUND,
+        "puppet_punch.wav", "puppet_strings.wav"
     };
     int count = (int)(sizeof(names) / sizeof(names[0]));
     int i = 0;
@@ -54,11 +56,19 @@ static double player_is_meme_azum(void) {
 }
 
 static void punch_snd(void) {
-    ability_snd(player_is_zombie_azum() == 1 ? ZOMBIE_PUNCH_SOUND : PUNCH_SOUND);
+    if (player_class == CLASS_CODECRACKER && current_skin() == SKIN_PUPPET) {
+        ability_snd("puppet_punch.wav");
+    } else {
+        ability_snd(player_is_zombie_azum() == 1 ? ZOMBIE_PUNCH_SOUND : PUNCH_SOUND);
+    }
 }
 
 static void dash_snd(void) {
-    ability_snd(player_is_zombie_azum() == 1 ? ZOMBIE_DASH_SOUND : DASH_SOUND);
+    if (player_class == CLASS_CODECRACKER && current_skin() == SKIN_PUPPET) {
+        ability_snd("puppet_strings.wav");
+    } else {
+        ability_snd(player_is_zombie_azum() == 1 ? ZOMBIE_DASH_SOUND : DASH_SOUND);
+    }
 }
 
 /* The Meme shout belongs only to the standard dash ability, not every

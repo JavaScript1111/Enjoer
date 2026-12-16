@@ -208,7 +208,7 @@ static void fire_super(void) {
         }
         queued_super = 0;
         codecracker_super_t = codecracker_super_time;
-        ability_snd(OVERCLOCK_SOUND);
+        ability_snd(current_skin() == SKIN_PUPPET ? "puppet_strings.wav" : OVERCLOCK_SOUND);
                 return;
     }
     if (player_class != 2 && player_class != 3) {
