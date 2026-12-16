@@ -20,6 +20,10 @@ static void acct_wipe_local(void) {
         data_file_path(path, sizeof(path), files[i]);
         remove(path);
     }
+    if (ruby_progress_owner(deleted_nick)) {
+        data_file_path(path, sizeof(path), RUBY_PROGRESS_FILE);
+        remove(path);
+    }
     if (deleted_nick[0]) {
         playtime_remote_file_path(path, sizeof(path), deleted_nick);
         remove(path);

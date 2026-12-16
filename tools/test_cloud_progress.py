@@ -70,12 +70,26 @@ static int run_ruby_progress(const char *dir) {
     net_save_ruby_levels(4, 4);
     net_save_ruby_levels(2, 4);
     assert(net_load_ruby_level() == 2 && net_load_ruby_levels_unlocked() == 4);
-    ruby_progress_merge_cloud("{\"ruby_level\":1,\"ruby_levels\":1}");
+    ruby_progress_merge_cloud("{\"nick\":\"Dimasi4ek229\",\"ruby_level\":1,\"ruby_levels\":1}");
     assert(net_load_ruby_level() == 2 && net_load_ruby_levels_unlocked() == 4);
-    ruby_progress_merge_cloud("{\"ruby_level\":3,\"ruby_levels\":4}");
+    ruby_progress_merge_cloud("{\"nick\":\"dimasi4ek229\",\"ruby_level\":3,\"ruby_levels\":4}");
     assert(net_load_ruby_level() == 3 && net_load_ruby_levels_unlocked() == 4);
+    ruby_progress_merge_cloud("{\"nick\":\"another\",\"ruby_level\":4,\"ruby_levels\":4}");
     ruby_progress_merge_cloud("{}");
     assert(net_load_ruby_level() == 3 && net_load_ruby_levels_unlocked() == 4);
+    assert(ruby_progress_needs_cloud("{}") == 1);
+    assert(ruby_progress_needs_cloud("{\"ruby_levels\":4}") == 0);
+    /* The shared coalescing queue must contain both ordinary progress and
+     * Ruby fields, or buying a level would lose one of the two writes. */
+    snprintf(lg.session_nick, sizeof(lg.session_nick), "Dimasi4ek229");
+    lg.status = NET_LOGIN_OK; lg.local_profile = 0;
+    snprintf(net.base, sizeof(net.base), "https://example.invalid");
+    progress_sync_running = 1;
+    net_save_progress_all(100, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+    assert(strstr(progress_sync_body, "\"cups\":100") != NULL);
+    assert(strstr(progress_sync_body, "\"ruby_level\":3") != NULL);
+    assert(strstr(progress_sync_body, "\"ruby_levels\":4") != NULL);
+    progress_sync_running = 0; progress_sync_pending = 0;
     puts("Ruby levels: saved locally, selectable and merged with cloud");
     return 0;
 }

@@ -183,7 +183,7 @@ double net_auth(const char *url, const char *nick, const char *pass) {
                 net_logout();
                 return (double)NET_ERROR;
             }
-            if (restored)
+            if (restored || (ruby_progress_owner(active_nick) && ruby_progress_needs_cloud(resp)))
                 push_pg_to_cloud();
             LOG("logged in: '%s' (cups=%d, candies=%d)", active_nick, num_int(resp, "cups", 0), num_int(resp, "candies", 0));
             return (double)NET_LOGIN_OK;
@@ -229,7 +229,7 @@ double net_auth(const char *url, const char *nick, const char *pass) {
             lg_unlock();
             session_save(active_nick, pass);
             settings_pin2_sync_from_cloud_ex(active_nick, nick);
-            if (restored)
+            if (restored || (ruby_progress_owner(active_nick) && ruby_progress_needs_cloud(resp)))
                 push_pg_to_cloud();
             LOG("logged in: '%s' (cups=%d, candies=%d)", active_nick, num_int(resp, "cups", 0), num_int(resp, "candies", 0));
             return (double)NET_LOGIN_OK;
