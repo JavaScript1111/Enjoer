@@ -1,10 +1,12 @@
-# ПК-версия Cubic Battle 4
+> **Архив:** это описание относится к прежней игре. Текущие управление и сборка Enjoer 0.1 описаны в [README](../README.md) и [описании коридора](horror-corridor.md).
+
+# ПК-версия Enjoer
 
 В репозитории теперь две сборки одной и той же игры:
 
 | | Android | ПК (Windows / Linux) |
 | --- | --- | --- |
-| Что запускается | APK | `CubicBattle4.exe` (Windows x64) |
+| Что запускается | APK | `Enjoer.exe` (Windows x64) |
 | Графика | Vulkan | программный растеризатор (`src/platform/pc/pc_record.inc`) |
 | Звук | AudioTrack через JNI | волновой вывод (waveOut) или тихий микс в харнессе |
 | Сеть | HttpURLConnection через JNI | WinHTTP (Windows), сокеты (Linux-харнесс) |
@@ -18,10 +20,10 @@
 
 ## Скачать готовый .exe
 
-В GitHub Actions бандл `Cubic-Battle-4-PC-Windows` содержит
-`CubicBattle4.exe` и папку `assets/`, но **exe работает и один**: вся папка
+В релизе `latest-build` архив `Enjoer-Windows.zip` содержит
+`Enjoer.exe` и папку `assets/`, но **exe работает и один**: вся папка
 ресурсов вшита в него (см. «Один .exe без папки ресурсов» ниже), поэтому можно
-скачать только `CubicBattle4.exe`, положить куда угодно и запустить - будут
+скачать только `Enjoer.exe`, положить куда угодно и запустить - будут
 и текстуры, и шрифт, и музыка.
 Установка не нужна, Visual C++ Redistributable тоже не нужен: Zig линкует
 рантайм в exe, из системного нужны только `WINHTTP`, `WINMM`, `USER32`,
@@ -36,7 +38,7 @@ pip install ziglang
 python3 tools/build_pc.py --windows
 ```
 
-Результат - `build/pc/CubicBattle4.exe` и `build/pc/assets/` (текстуры лежат
+Результат - `build/pc/Enjoer.exe` и `build/pc/assets/` (текстуры лежат
 в корне, рядом папки `fonts/` и `sounds/` с подпапками `tracks/` и `sfx/` -
 та же раскладка, что внутри APK).
 
@@ -242,7 +244,7 @@ tail -c 8 build/pc/cb4_headless     # CB4EMBED
 не вылезает за границу консоли и не оставляет «квадратик» рядом с ней; приговор
 в конце (бан, причина, `/reconnect`, `ACCESS DENIED`, `exit`) тоже вписан в
 одно окно. Кнопки-приманки, которые валятся в бою, подписаны с большой буквы -
-«Выйти в меню», «Удалить Cubic Battle», - а не капсом.
+«Выйти в меню», «Удалить Enjoer», - а не капсом.
 
 ### Обводка админки
 
@@ -340,7 +342,7 @@ tint), тот же nearest-сэмплинг и то же смешивание. �
   `test/fake_firebase.py`: форма, Firebase Auth, чтение профиля
   (`cups=4200`), удержание сессии.
 * CI собирает `.exe` на каждый пуш и прикладывает артефакт
-  `Cubic-Battle-4-PC-Windows`.
+  `Enjoer-Windows.zip`.
 
 ## Ограничения
 

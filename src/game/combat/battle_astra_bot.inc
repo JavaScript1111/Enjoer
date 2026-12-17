@@ -127,11 +127,20 @@ static void tick_enemy_grab(void) {
             s = astra_ability_lunge_time - egrab_t;
         }
         double lspd = astra_ability_lunge_dist / ASTRA_DASH_TIME;
-        ice_move_enemy_body(&enemy->x, &enemy->y, enemy_half(), enemy->x + egrab_dx * lspd * s,
-                            enemy->y + egrab_dy * lspd * s);
+        /* Bot backward dash. */
+        ice_move_enemy_body(&enemy->x, &enemy->y, enemy_half(), enemy->x - egrab_dx * lspd * s,
+                            enemy->y - egrab_dy * lspd * s);
         enemy->x = clamp(enemy->x, enemy->size, battle_world_w() - enemy->size);
         enemy->y = clamp(enemy->y, enemy->size, battle_world_h() - enemy->size);
-        tick_enemy_dust(egrab_dx * lspd, egrab_dy * lspd);
+        tick_enemy_dust(-egrab_dx * lspd, -egrab_dy * lspd);
+
+        /* Bot contact damage during backward dash. */
+        if (player->hp > 0 && revive_prot <= 0) {
+            double dd = dist(enemy->x, enemy->y, player->x, player->y);
+            if (dd < enemy->size + player->size + 12.0) {
+                take_damage_at(ASTRA_DASH_DAMAGE * dt, enemy->x, enemy->y);
+            }
+        }
     }
     egrab_x = enemy->x;
     egrab_y = enemy->y;

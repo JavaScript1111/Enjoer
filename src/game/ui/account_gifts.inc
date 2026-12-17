@@ -42,11 +42,11 @@ static double acct_gift_panel_h(void) { return acct_gift_head_h() + acct_gift_vi
 static double acct_gift_price(double i) { return net_gift_price(i); }
 static double acct_gift_refund(double i) { return net_gift_refund(i); }
 static const char *acct_gift_name(double i) {
-    if (i == 0) return language == 1 ? "Какашка" : "Poop";
-    if (i == 1) return language == 1 ? "Торт" : "Cake";
-    if (i == 2) return language == 1 ? "Мишка" : "Teddy Bear";
-    if (i == 3) return language == 1 ? "Ракета" : "Rocket";
-    if (i == 4) return language == 1 ? "Изумруд" : "Emerald";
+    if (i == 0) return "Poop";
+    if (i == 1) return "Cake";
+    if (i == 2) return "Teddy Bear";
+    if (i == 3) return "Rocket";
+    if (i == 4) return "Emerald";
     return "";
 }
 static const char *acct_gift_cups_line(double n) {
@@ -230,7 +230,7 @@ static void draw_acct_gift_viewer(void) {
     gift_icon(id, ix, iy, isz);
     name = acct_gift_name(id);
     gift_text_rarity(name, 0, iy + isz + 20, screen_w, 30, id, fit_text_scale(name, screen_w - 24, 0.64));
-    hint = language == 1 ? "Полное разрешение · нажмите, чтобы закрыть" : "Full resolution · tap to close";
+    hint = "Full resolution · tap to close";
     ctext_scaled(hint, iy + isz + 64, text_color, fit_text_scale(hint, fit_w(screen_w), 0.5));
 }
 
@@ -325,7 +325,7 @@ static void acct_gift_draw_field(void) {
     double y = acct_field_y(0);
     double caret = acct_field == 0 && keyboard_visible() == 1;
     const char *shown = caret == 1 ? ds_concat(acct_buf[0], "|") : acct_buf[0];
-    text(language == 1 ? "Ник получателя" : "Recipient nickname", acct_draw_x() + login_lab_ox, y - login_lab, text_color);
+    text("Recipient nickname", acct_draw_x() + login_lab_ox, y - login_lab, text_color);
     roundrect(acct_draw_x(), y, acct_w(), login_fh, field_radius, card_bg);
     text_in_field(shown, acct_draw_x() + field_text_pad, y, login_fh, text_color, 0.6);
 }
@@ -349,7 +349,7 @@ static void acct_gift_card(double id, double owned, double card_y, double clip_t
     uint32_t face = (uint32_t)shade(ui_purple, 1 - PRESS_SHADE * p);
     const char *name = acct_gift_name(id);
     const char *rarity = gift_rarity_name(id);
-    const char *value = owned == 1 ? "" : ds_concat(ds_num_to_string(acct_gift_price(id)), language == 1 ? " куб." : " cups");
+    const char *value = owned == 1 ? "" : ds_concat(ds_num_to_string(acct_gift_price(id)), " cups");
     roundrect(x, card_y, w, full, btn_radius, face);
     if (full < 96) {
         double isz = clamp(full * 0.62, 18, 44);
@@ -424,21 +424,20 @@ static void draw_acct_gifts(void) {
     acct_gift_panel(1);
     acct_gift_draw_list(0);
     if (acct_gift_own_total() < 1) {
-        const char *empty = language == 1 ? "Пока нет подарков" : "No stickers yet";
+        const char *empty = "No stickers yet";
         text_in_box(empty, acct_gift_draw_x(1), vt, acct_gift_col_w(), 22, text_color,
                     fit_text_scale(empty, acct_gift_col_w() - 12, 0.5));
     } else {
         acct_gift_draw_list(1);
     }
-    const char *left = language == 1 ? "Магазин" : "Shop";
-    const char *right = language == 1 ? "Мои подарки" : "My gifts";
+    const char *left = "Shop";
+    const char *right = "My gifts";
     text_in_box(left, acct_gift_draw_x(0), acct_gift_cols_top(), acct_gift_col_w(), 22, text_color,
                 fit_text_scale(left, acct_gift_col_w() - 8, 0.58));
     text_in_box(right, acct_gift_draw_x(1), acct_gift_cols_top(), acct_gift_col_w(), 22, text_color,
                 fit_text_scale(right, acct_gift_col_w() - 8, 0.58));
     /* The title itself is drawn by draw_account(); only the hint is ours. */
-    const char *hint_line = language == 1 ? "Слева - магазин, справа - ваши стикеры"
-                                          : "Shop on the left, your stickers on the right";
+    const char *hint_line = "Shop on the left, your stickers on the right";
     acct_ctext_scaled(hint_line, acct_top() + 27, text_color, fit_text_scale(hint_line, fit_w(screen_w), 0.5));
     acct_gift_draw_field();
     if (acct_gift_view_open == 1) {
@@ -446,18 +445,18 @@ static void draw_acct_gifts(void) {
         return;
     }
     if (acct_gift_busy == 1) {
-        const char *wait = acct_gift_busy_mode == 2 ? (language == 1 ? "Покупаем..." : "Buying...")
-                           : acct_gift_busy_mode == 3 ? (language == 1 ? "Продаём..." : "Selling...")
-                                                      : (language == 1 ? "Отправляем..." : "Sending...");
+        const char *wait = acct_gift_busy_mode == 2 ? ("Buying...")
+                           : acct_gift_busy_mode == 3 ? ("Selling...")
+                                                      : ("Sending...");
         acct_button_scaled(wait, acct_x(), acct_below_fields(), acct_w(), btn_h,
                            fit_text_scale(wait, acct_w() - 24, 0.6));
     } else if (acct_gift_picked() == 0) {
-        const char *hint = language == 1 ? "Нажмите на стикер" : "Tap a sticker";
+        const char *hint = "Tap a sticker";
         acct_ctext_scaled(hint, acct_below_fields() + (btn_h - 16) / 2, text_color, 0.55);
     } else if (acct_gift_is_owned == 0) {
         /* The shop has only a purchase action; full-resolution inspection is
          * reserved for stickers already in My Gifts. */
-        const char *buy = ds_concat(language == 1 ? "Купить · " : "Buy · ",
+        const char *buy = ds_concat("Buy · ",
                                     acct_gift_cups_line(acct_gift_price(acct_gift_sel_id())));
         if (admin_gifts_allowed() == 0 && cups < acct_gift_price(acct_gift_sel_id())) {
             acct_button_disabled_scaled(buy, acct_x(), acct_below_fields(), acct_w(), btn_h,
@@ -468,9 +467,9 @@ static void draw_acct_gifts(void) {
         }
     } else {
         double bw = acct_gift_inspect_w();
-        const char *look = language == 1 ? "Осмотреть" : "Inspect";
-        const char *send = language == 1 ? "Подарить" : "Send";
-        const char *sell = ds_concat(language == 1 ? "Продать · +" : "Sell · +",
+        const char *look = "Inspect";
+        const char *send = "Send";
+        const char *sell = ds_concat("Sell · +",
                                      acct_gift_cups_line(acct_gift_refund(acct_gift_sel_id())));
         acct_button_scaled(look, acct_gift_action_x(0), acct_below_fields(), bw, btn_h,
                            fit_text_scale(look, bw - 12, 0.56));

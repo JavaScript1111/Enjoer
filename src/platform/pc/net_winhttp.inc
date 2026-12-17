@@ -16,10 +16,10 @@ static HINTERNET pc_http_session_get(void) {
     HINTERNET s;
     ds_mutex_lock(pc_http_session_lock);
     if (!pc_http_session) {
-        pc_http_session = WinHttpOpen(L"CubicBattle4/1.0", WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, WINHTTP_NO_PROXY_NAME,
+        pc_http_session = WinHttpOpen(L"Enjoer/1.0", WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, WINHTTP_NO_PROXY_NAME,
                                       WINHTTP_NO_PROXY_BYPASS, 0);
         if (!pc_http_session)
-            pc_http_session = WinHttpOpen(L"CubicBattle4/1.0", WINHTTP_ACCESS_TYPE_DEFAULT_PROXY, WINHTTP_NO_PROXY_NAME,
+            pc_http_session = WinHttpOpen(L"Enjoer/1.0", WINHTTP_ACCESS_TYPE_DEFAULT_PROXY, WINHTTP_NO_PROXY_NAME,
                                           WINHTTP_NO_PROXY_BYPASS, 0);
         if (!pc_http_session && net_log_ok())
             ds_log_err("http: WinHttpOpen failed (%lu)", (unsigned long)GetLastError());

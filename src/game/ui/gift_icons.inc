@@ -67,10 +67,10 @@ static double gift_rarity(double id) {
 static const char *gift_rarity_name(double id) {
     double r = gift_rarity(id);
     if (language == 1) {
-        if (r == 1) return "Редкий";
-        if (r == 2) return "Эпический";
-        if (r == 3) return "Эксклюзивный";
-        return "Обычный";
+        if (r == 1) return "Rare";
+        if (r == 2) return "Epic";
+        if (r == 3) return "Exclusive";
+        return "Common";
     }
     if (r == 1) return "Rare";
     if (r == 2) return "Epic";

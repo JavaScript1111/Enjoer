@@ -269,6 +269,7 @@ static void progress_from_storage(void) {
     set_class_owned(CLASS_ASTRA, net_load_astra());
     set_class_owned(CLASS_CODECRACKER, net_load_codecracker());
     set_class_owned(CLASS_IZUM, net_load_izum());
+    set_class_owned(CLASS_RUBY, 0);
     player_level = net_load_level();
     levels_unlocked = net_load_levels_unlocked();
     set_class_progress(CLASS_ORDINARY, net_load_ordinary_level(), net_load_ordinary_levels_unlocked());
@@ -278,6 +279,7 @@ static void progress_from_storage(void) {
     set_class_progress(CLASS_ASTRA, net_load_astra_level(), net_load_astra_levels_unlocked());
     set_class_progress(CLASS_CODECRACKER, net_load_codecracker_level(), net_load_codecracker_levels_unlocked());
     set_class_progress(CLASS_IZUM, net_load_izum_level(), net_load_izum_levels_unlocked());
+    set_class_progress(CLASS_RUBY, 0, 0);
     astra_ability_refresh();
     codecracker_refresh();
     double skins = net_load_azum_skin();
@@ -322,6 +324,7 @@ static void progress_reset_on_signout(void) {
     set_class_owned(CLASS_ASTRA, 0);
     set_class_owned(CLASS_CODECRACKER, 0);
     set_class_owned(CLASS_IZUM, 0);
+    set_class_owned(CLASS_RUBY, 0);
     double i = 0;
     while (i < class_count) {
         set_class_progress(class_at_order(i), 0, 0);

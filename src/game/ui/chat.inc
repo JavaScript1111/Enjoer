@@ -55,7 +55,7 @@ static void chat_set_notice(const char *text, double bad) {
 }
 
 static const char *chat_report_hint(void) {
-    return language == 1 ? "Сообщение · /жалоба Ник причина" : "Message · /report Nick reason";
+    return "Message · /report Nick reason";
 }
 
 static const char *chat_skip_spaces(const char *text) {
@@ -68,7 +68,7 @@ static const char *chat_skip_spaces(const char *text) {
  * Both command spellings work in either game language so a room can switch
  * languages without changing the report syntax. */
 static const char *chat_report_payload(const char *text) {
-    const char *commands[] = {"/report", "/жалоба"};
+    const char *commands[] = {"/report", "/report"};
     size_t i;
     if (!text)
         return NULL;
@@ -94,7 +94,7 @@ static double chat_report_command(const char *text) {
     payload = chat_skip_spaces(payload);
     while (payload[n] && payload[n] != ' ' && payload[n] != '\t') {
         if (n + 1 >= sizeof(nick)) {
-            chat_set_notice(language == 1 ? "Слишком длинный ник" : "Nickname is too long", 1);
+            chat_set_notice("Nickname is too long", 1);
             return 1;
         }
         nick[n] = payload[n];
@@ -103,20 +103,20 @@ static double chat_report_command(const char *text) {
     nick[n] = 0;
     reason_start = chat_skip_spaces(payload + n);
     if (n == 0 || !reason_start || !*reason_start) {
-        chat_set_notice(language == 1 ? "Формат: /жалоба Ник причина" : "Format: /report Nick reason", 1);
+        chat_set_notice("Format: /report Nick reason", 1);
         return 1;
     }
     if (str_eq(nick, net_login_nick()) == 1) {
-        chat_set_notice(language == 1 ? "Нельзя пожаловаться на себя" : "You cannot report yourself", 1);
+        chat_set_notice("You cannot report yourself", 1);
         return 1;
     }
     snprintf(reason, sizeof(reason), "%s", chat_clean(reason_start));
     if (!reason[0]) {
-        chat_set_notice(language == 1 ? "Укажите причину жалобы" : "Add a report reason", 1);
+        chat_set_notice("Add a report reason", 1);
         return 1;
     }
     net_report_send(nick, reason, net_current_room());
-    chat_set_notice(language == 1 ? "Жалоба отправлена" : "Report sent", 0);
+    chat_set_notice("Report sent", 0);
     return 1;
 }
 
@@ -185,9 +185,9 @@ static void chat_update(void) {
     }
     { double rs = net_admin_reset_status();
       if (rs == 2) {
-          net_chat_send(ds_concat(language == 1 ? "Пароль изменён: " : "Password changed: ", admin_passwd_target_buf));
+          net_chat_send(ds_concat("Password changed: ", admin_passwd_target_buf));
       } else if (rs >= 3) {
-          net_chat_send(language == 1 ? "Не удалось изменить пароль (функция не развёрнута?)" : "Password change failed (function not deployed?)");
+          net_chat_send("Password change failed (function not deployed?)");
       } }
     if (keyboard_visible() == 1) {
         chat_sync_input();
@@ -268,7 +268,7 @@ static void draw_chat(void) {
     if (str_len(room_title) == 0) {
         room_title = ROOM;
     }
-    const char *room_header = ds_concat(language == 1 ? "Комната: " : "Room: ", room_title);
+    const char *room_header = ds_concat("Room: ", room_title);
     text_scaled(room_header, 16, chat_top_y() + 16, text_color,
                 fit_text_scale(room_header, (screen_w - btn_w) / 2 - 24, 0.6));
     double lx = 16;

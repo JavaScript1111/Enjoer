@@ -149,6 +149,7 @@ static void astra_release(double landed) {
     astra_t = 0;
     astra_caught = 0;
     astra_hits_done = 0;
+    astra_dash_active = 0;
     if (finished != 0 || player->hp <= 0) {
         astra_punch_t = 0;
     }

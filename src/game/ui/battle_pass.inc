@@ -79,14 +79,14 @@ static void bp_set_msg(const char *text) {
 static const char *bp_reward_text(double t) {
     if (t == 1) return ds_concat("+5 ", tr_candies_unit());
     if (t == 2) return ds_concat("+15 ", tr_cups_unit());
-    if (t == 3) return language == 1 ? "Эльф буКа" : "Elf ebuC";
+    if (t == 3) return "Elf ebuC";
     if (t == 4) return ds_concat("+5 ", tr_candies_unit());
-    if (t == 5) return language == 1 ? "Гирлянда" : "Garland";
+    if (t == 5) return "Garland";
     if (t == 6) return ds_concat("+100 ", tr_cups_unit());
     if (t == 7) return ds_concat("+125 ", tr_cups_unit());
-    if (t == 8) return language == 1 ? "Арктик Астра" : "Arctic Astra";
+    if (t == 8) return "Arctic Astra";
     if (t == 9) return ds_concat("+150 ", tr_cups_unit());
-    if (t == 10) return language == 1 ? "Дед Мороз" : "Santa";
+    if (t == 10) return "Santa";
     if (t == 11) return ds_concat("+225 ", tr_cups_unit());
     return ds_concat("+300 ", tr_cups_unit());
 }
@@ -127,23 +127,23 @@ static void bp_claim(double t) {
         return;
     }
     if (t > bp_firebase_cap()) {
-        bp_set_msg(language == 1 ? "Тир заблокирован в настройках события" : "Tier locked by the event setting");
+        bp_set_msg("Tier locked by the event setting");
         return;
     }
     if (t > bp_claimed + 1) {
-        bp_set_msg(language == 1 ? "Сначала открой прошлый уровень" : "Open the previous tier first");
+        bp_set_msg("Open the previous tier first");
         return;
     }
     if (bp_xp < bp_xp_req(t)) {
-        bp_set_msg(language == 1 ? "Не хватает XP - выигрывай бои" : "Not enough XP - win battles");
+        bp_set_msg("Not enough XP - win battles");
         return;
     }
     if (bp_cost_uses_cups(t) == 1 && cups < bp_cost(t)) {
-        bp_set_msg(language == 1 ? "Не хватает кубков" : "Not enough cups");
+        bp_set_msg("Not enough cups");
         return;
     }
     if (bp_cost_uses_cups(t) == 0 && candies < bp_cost(t)) {
-        bp_set_msg(language == 1 ? "Не хватает конфет" : "Not enough candies");
+        bp_set_msg("Not enough candies");
         return;
     }
     if (bp_cost_uses_cups(t) == 1) {
@@ -155,7 +155,7 @@ static void bp_claim(double t) {
     bp_grant(t);
     save_progress();
     check_achievements();
-    bp_set_msg(ds_concat(language == 1 ? "Получено: " : "Claimed: ", bp_reward_text(t)));
+    bp_set_msg(ds_concat("Claimed: ", bp_reward_text(t)));
     ds_log("battle pass: tier %g claimed, xp %g", t, bp_xp);
 }
 
@@ -197,16 +197,16 @@ static double bp_card_h(void) { return bp_view_h() * 0.72; }
 
 static const char *bp_status_text(double t) {
     if (t <= bp_claimed) {
-        return language == 1 ? "Получено" : "Claimed";
+        return "Claimed";
     }
     if (bp_xp < bp_xp_req(t)) {
-        return ds_concat(ds_concat(language == 1 ? "Нужно " : "Needs ", ds_num_to_string(bp_xp_req(t))), " XP");
+        return ds_concat(ds_concat("Needs ", ds_num_to_string(bp_xp_req(t))), " XP");
     }
     if (t > bp_claimed + 1) {
-        return language == 1 ? "Сначала прошлый" : "Previous first";
+        return "Previous first";
     }
     return ds_concat(ds_concat(ds_num_to_string(bp_cost(t)), ds_concat(" ", bp_cost_unit(t))),
-                     language == 1 ? " · Открыть" : " · Open");
+                     " · Open");
 }
 
 static void bp_draw_card(double t) {
@@ -223,7 +223,7 @@ static void bp_draw_card(double t) {
         face = (uint32_t)shade(face, 0.5);
         edge = 0xFF888888u;
     }
-    const char *tier = ds_concat(language == 1 ? "Уровень " : "Tier ", ds_num_to_string(t));
+    const char *tier = ds_concat("Tier ", ds_num_to_string(t));
     /* Later tiers must remain a surprise rather than leaking their rewards
      * through the locked card. */
     const char *reward = t > bp_claimed + 1 ? "???" : bp_reward_text(t);
@@ -325,7 +325,7 @@ static void draw_bpass(void) {
         return;
     }
     screen_fill();
-    const char *title = language == 1 ? "Новогодний баттл-пасс" : "New Year Battle Pass";
+    const char *title = "New Year Battle Pass";
     ctext_scaled(title, content_top() + 6, christmas_gold + RGB(0,0,0), fit_text_scale(title, screen_w - 32, 0.85));
     double next = bp_claimed + 1;
     const char *xp_line;
@@ -335,7 +335,7 @@ static void draw_bpass(void) {
         xp_line = ds_concat(ds_concat(ds_concat("XP: ", ds_num_to_string((double)(int)bp_xp)), " / "),
                             ds_num_to_string(bp_xp_req(next)));
     }
-    ctext_scaled(ds_concat(xp_line, language == 1 ? " (победа = 10 XP)" : " (a win = 10 XP)"), content_top() + 44,
+    ctext_scaled(ds_concat(xp_line, " (a win = 10 XP)"), content_top() + 44,
                  text_color, 0.55);
 
     ds_gfx_scissor(bp_view_x(), bp_view_y(), bp_view_w(), bp_view_h());

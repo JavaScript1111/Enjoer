@@ -113,28 +113,28 @@ static const char *admin_orb_label(void) { return "CCP"; }
 static const char *admin_cheat_label(double idx) {
     if (language == 1) {
         if (idx == 0) {
-            return "Бессмертие";
+            return "Immortality";
         }
         if (idx == 1) {
-            return "Урон x5";
+            return "Damage x5";
         }
         if (idx == 2) {
-            return "Скорость x2";
+            return "Speed x2";
         }
         if (idx == 3) {
-            return "Без КД";
+            return "No cooldown";
         }
         if (idx == 4) {
-            return "Анти-стан";
+            return "Anti-stun";
         }
         if (idx == 5) {
-            return "Стан врага";
+            return "Enemy stun";
         }
         if (idx == 6) {
-            return "Отскоки буКа";
+            return "ebuC bounces";
         }
         if (idx == 7) {
-            return "Авто-блок";
+            return "Auto-block";
         }
         return "";
     }
@@ -313,12 +313,12 @@ static double admin_tab_at_slot(double slot) {
 
 static const char *admin_tab_label(double tab) {
     if (tab == 1) {
-        return language == 1 ? "Подарки" : "Gifts";
+        return "Gifts";
     }
     if (tab == 2) {
-        return language == 1 ? "Админ команды" : "Admin commands";
+        return "Admin commands";
     }
-    return language == 1 ? "Читы" : "Cheats";
+    return "Cheats";
 }
 
 static void admin_draw_tabs(void) {

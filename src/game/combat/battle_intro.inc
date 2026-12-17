@@ -49,7 +49,7 @@ static double battle_intro_is_eclipse(void) {
 }
 
 static const char *battle_intro_title(void) {
-    return battle_intro_is_eclipse() == 1 ? "Eclipse Of Two" : "Cubic Survival";
+    return battle_intro_is_eclipse() == 1 ? "Eclipse Of Two" : "Enjoer Survival";
 }
 
 /* Tick once per combat frame. Returning 1 keeps input and combat frozen. */
@@ -60,7 +60,7 @@ static double battle_intro_tick(void) {
     battle_intro_t = tick_down(battle_intro_t);
     /* Once the final countdown frame has expired, let combat update in that
      * same frame. Returning the old active state left one bare arena frame
-     * between Cubic Survival's intro and the live battle. */
+     * between Enjoer Survival's intro and the live battle. */
     return battle_intro_t > 0 ? 1 : 0;
 }
 
@@ -88,7 +88,7 @@ static void draw_battle_intro(void) {
     elapsed = BATTLE_INTRO_SECONDS - battle_intro_t;
     fade = clamp(fmin(elapsed / 0.18, battle_intro_t / 0.22), 0, 1);
     /* pack_c() treats a zero alpha byte as opaque. Do not submit an invisible
-     * frame as a black rectangle: that was the one-frame Cubic Survival blink
+     * frame as a black rectangle: that was the one-frame Enjoer Survival blink
      * at the beginning/end of the overlay. */
     curtain_alpha = fade * (150.0 / 255.0);
     if (curtain_alpha > 0.001) {

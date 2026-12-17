@@ -49,7 +49,7 @@ static void draw_lobby(void) {
         draw_lobby_npc_sprite();
     }
     double title_y = lobby_title_y();
-    text("Cubic Battle 4", ui_button_draw_x(lobby_label_x(text_ink_width("Cubic Battle 4")), title_y), title_y,
+    text("Enjoer", ui_button_draw_x(lobby_label_x(text_ink_width("Enjoer")), title_y), title_y,
          text_color);
     if (christmas_active() == 1) {
         const char *banner = tr_christmas_banner();
@@ -62,9 +62,9 @@ static void draw_lobby(void) {
     draw_menu_button(2, tr_settings());
     draw_menu_button(3, tr_account());
     draw_menu_button(4, tr_achievements());
-    button(language == 1 ? "Колесо" : "Fortune wheel", lobby_wheel_button_x(), lobby_wheel_button_y(), btn_w, btn_h);
+    button("Fortune wheel", lobby_wheel_button_x(), lobby_wheel_button_y(), btn_w, btn_h);
     if (bpass_allowed() == 1) {
-        button(language == 1 ? "Баттл-пасс" : "Battle Pass", bpass_corner_x(), bpass_corner_y(),
+        button("Battle Pass", bpass_corner_x(), bpass_corner_y(),
                bpass_corner_w(), btn_h);
     }
     draw_lobby_nick();
@@ -201,7 +201,7 @@ static void draw_classes(void) {
     screen_fill();
     double top = classes_top();
     if (flash_sale_active == 1) {
-        const char *sale = language == 1 ? "ФЛЕШ-РАСПРОДАЖА -10%" : "FLASH SALE -10%";
+        const char *sale = "FLASH SALE -10%";
         double sale_y = top - 34;
         double sale_x = ui_button_draw_x((screen_w - text_ink_width(sale) * 0.6) / 2, sale_y);
         text_scaled(sale, sale_x, sale_y, RGB(255,48,48), 0.6);
@@ -338,7 +338,7 @@ static void draw_wheel(void) {
     /* The title, wheel art, sector labels, result and Spin control travel as
      * one group from/to the right. */
     double x_offset = ui_button_draw_x(0, cy);
-    const char *title = language == 1 ? "Колесо фортуны" : "Fortune wheel";
+    const char *title = "Fortune wheel";
     text(title, center_x(text_ink_width(title)) + x_offset, title_y(), text_color);
     draw_back();
 
@@ -354,7 +354,7 @@ static void draw_wheel(void) {
     const uint32_t colors[6] = {RGB(51,132,216), RGB(55,167,131), RGB(57,170,184),
                                 RGB(216,92,104), RGB(130,99,199), RGB(218,160,39)};
     const char *values[6] = {"+1", "+3", "+5", "+10", "+15", "+100"};
-    const char *units[6] = {"Кубки", "Кубки", "Кубки", "Кубки", "Кубки", "Кубки"};
+    const char *units[6] = {"Cups", "Cups", "Cups", "Cups", "Cups", "Cups"};
     if (language == 0) {
         units[0] = "Cups";
         units[1] = "Cups";
@@ -414,22 +414,22 @@ static void draw_wheel(void) {
     /* Pointer reaches the outer rim instead of stopping short of it. */
     line(cx, cy - radius - wheel_outline_px, cx, cy - radius + 24, wheel_outline_px, wheel_outline);
 
-    const char *spins = ds_concat(language == 1 ? "Прокрутки: " : "Spins: ",
+    const char *spins = ds_concat("Spins: ",
                                   ds_num_to_string((double)net_load_wheel_spins()));
     draw_wheel_text(spins, cy + radius + 24, text_color, 0.48, x_offset);
     if (wheel_anim_t > 0) {
-        draw_wheel_text(language == 1 ? "Колесо крутится..." : "The wheel is spinning...",
+        draw_wheel_text("The wheel is spinning...",
                         cy + radius + 48, text_color, 0.46, x_offset);
     } else if (wheel_result_kind == 2) {
-        const char *won = ds_concat(language == 1 ? "Выигрыш: +" : "You won +",
-                                    ds_concat(ds_num_to_string(wheel_result_cups), language == 1 ? " кубков" : " cups"));
+        const char *won = ds_concat("You won +",
+                                    ds_concat(ds_num_to_string(wheel_result_cups), " cups"));
         draw_wheel_text(won, cy + radius + 48, RGB(255,209,102), 0.50, x_offset);
     } else if (wheel_result_kind == 3) {
-        draw_wheel_text(language == 1 ? "Прокруток нет" : "No spins available",
+        draw_wheel_text("No spins available",
                         cy + radius + 48, RGB(255,255,255), 0.50, x_offset);
     }
     double spin_y = wheel_ui_button_y();
-    button_scaled_card(language == 1 ? "Крутить" : "Spin", center_x(btn_w) + x_offset, spin_y, btn_w, btn_h,
+    button_scaled_card("Spin", center_x(btn_w) + x_offset, spin_y, btn_w, btn_h,
                        1.0, text_color);
 
 }

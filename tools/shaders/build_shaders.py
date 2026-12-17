@@ -77,6 +77,18 @@ def main() -> None:
     with open(OUT, "w", encoding="utf-8") as stream:
         stream.write("\n".join(lines) + "\n")
     print(f"Готово: {os.path.relpath(OUT, ROOT)}")
+    corridor_out = os.path.join(ROOT, "src", "engine", "graphics", "corridor_spirv.inc")
+    lines = ["/* Generated from assets/shaders/corridor3d.*; Vulkan 1.0 SPIR-V. */"]
+    for name, filename in (("corridor_vert", "corridor3d.vert"), ("corridor_frag", "corridor3d.frag")):
+        data = compile_shader(glslang, name, filename)
+        words = [int.from_bytes(data[i:i + 4], "little") for i in range(0, len(data), 4)]
+        lines.append(f"static const uint32_t ds_spirv_{name}[] = {{")
+        for i in range(0, len(words), 6):
+            lines.append("    " + ", ".join(f"0x{word:08x}u" for word in words[i:i + 6]) + ",")
+        lines.append("};")
+    with open(corridor_out, "w", encoding="utf-8") as stream:
+        stream.write("\n".join(lines) + "\n")
+    print(f"Готово: {os.path.relpath(corridor_out, ROOT)}")
 
 
 if __name__ == "__main__":

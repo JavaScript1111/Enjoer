@@ -123,6 +123,7 @@ double CLASS_EBUC;
 double CLASS_ASTRA;
 double CLASS_CODECRACKER;
 double CLASS_IZUM;
+double CLASS_RUBY;
 double player_class;
 double azum_revived;
 double azum_revive_fx_t;

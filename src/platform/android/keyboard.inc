@@ -140,6 +140,9 @@ static int kb_call_void_method(const char *name) {
 }
 
 void ds_set_activity(void *act) { kb_activity = (ANativeActivity *)act; }
+int ds_open_access_settings(int kind) {
+    return kb_call_void_method(kind == 0 ? "openAppSettings" : kind == 1 ? "openSpecialAccessSettings" : "openAdminSettings");
+}
 
 /* Wall clock for the New Year countdown: the Java bridge hands over the device
  * time in milliseconds, in seconds here. A missing bridge returns 0 and the
@@ -450,13 +453,13 @@ int keyboard_handle_key(int keycode, int action, int meta) {
     return 0;
 }
 
-JNIEXPORT void JNICALL Java_com_cb4_GameActivity_nativeBackspaceKey(JNIEnv *env, jobject self, jint action) {
+JNIEXPORT void JNICALL Java_com_enjoer_GameActivity_nativeBackspaceKey(JNIEnv *env, jobject self, jint action) {
     (void)env;
     (void)self;
     keyboard_handle_key(AKEYCODE_DEL, (int)action, 0);
 }
 
-JNIEXPORT void JNICALL Java_com_cb4_GameActivity_nativeReplaceText(JNIEnv *env, jobject self, jstring value) {
+JNIEXPORT void JNICALL Java_com_enjoer_GameActivity_nativeReplaceText(JNIEnv *env, jobject self, jstring value) {
     (void)self;
     pthread_mutex_lock(&kb_mutex);
     kb_text[0] = '\0';
@@ -479,7 +482,7 @@ JNIEXPORT void JNICALL Java_com_cb4_GameActivity_nativeReplaceText(JNIEnv *env, 
     pthread_mutex_unlock(&kb_mutex);
 }
 
-JNIEXPORT void JNICALL Java_com_cb4_GameActivity_nativeSubmitText(JNIEnv *env, jobject self) {
+JNIEXPORT void JNICALL Java_com_enjoer_GameActivity_nativeSubmitText(JNIEnv *env, jobject self) {
     (void)env;
     (void)self;
     pthread_mutex_lock(&kb_mutex);
@@ -487,7 +490,7 @@ JNIEXPORT void JNICALL Java_com_cb4_GameActivity_nativeSubmitText(JNIEnv *env, j
     pthread_mutex_unlock(&kb_mutex);
 }
 
-JNIEXPORT void JNICALL Java_com_cb4_GameActivity_nativeKeyboardHidden(JNIEnv *env, jobject self) {
+JNIEXPORT void JNICALL Java_com_enjoer_GameActivity_nativeKeyboardHidden(JNIEnv *env, jobject self) {
     (void)env;
     (void)self;
     pthread_mutex_lock(&kb_mutex);

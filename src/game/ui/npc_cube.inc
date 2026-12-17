@@ -5,16 +5,16 @@ static const char *helpy_event_days_text(void) {
     long days = countdown_days_left(ds_wall_clock());
     if (language == 1) {
         long tail = days % 100;
-        const char *unit = "дней";
+        const char *unit = "days";
         if (tail < 11 || tail > 14) {
             tail = days % 10;
             if (tail == 1) {
-                unit = "день";
+                unit = "day";
             } else if (tail >= 2 && tail <= 4) {
-                unit = "дня";
+                unit = "days";
             }
         }
-        snprintf(text, sizeof(text), "Кажется, новогодний ивент уже через %ld %s.", days, unit);
+        snprintf(text, sizeof(text), "The New Year event is in %ld %s.", days, unit);
     } else {
         snprintf(text, sizeof(text), "Looks like the New Year event is in %ld days.", days);
     }
@@ -23,11 +23,11 @@ static const char *helpy_event_days_text(void) {
 
 static const char *helpy_dialogue_text(void) {
     if (language == 1) {
-        if (cube_npc_dialogue_line == 0) return "Привет! Я Хелпи.";
+        if (cube_npc_dialogue_line == 0) return "Hi! I am Helpy.";
         if (cube_npc_dialogue_line == 1) return helpy_event_days_text();
-        if (cube_npc_dialogue_line == 2) return "Я помогу тебе освоиться в лобби.";
-        if (cube_npc_dialogue_line == 3) return "Выбирай класс и отправляйся в бой!";
-        return "Не забудь потренировать блок.";
+        if (cube_npc_dialogue_line == 2) return "I will help you get around the lobby.";
+        if (cube_npc_dialogue_line == 3) return "Choose a class and go to battle!";
+        return "Do not forget to practice your block.";
     }
     if (cube_npc_dialogue_line == 0) return "Hi! I'm Helpy.";
     if (cube_npc_dialogue_line == 1) return helpy_event_days_text();
@@ -232,7 +232,7 @@ static void draw_lobby_npc_sprite(void) {
     } else {
         roundrect(draw_x, helpy_npc_y + helpy_bob, helpy_npc_draw_sz, helpy_npc_draw_sz, 9, RGB(56,56,56));
     }
-    draw_overhead_nick(language == 1 ? "Хелпи" : "Helpy", draw_x + helpy_npc_draw_sz / 2,
+    draw_overhead_nick("Helpy", draw_x + helpy_npc_draw_sz / 2,
                        helpy_npc_y + helpy_bob, RGB(255,255,255));
 }
 

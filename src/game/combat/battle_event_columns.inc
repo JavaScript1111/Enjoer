@@ -95,9 +95,9 @@ static void draw_columns_event(void) {
         tex(cx - half, cy - half + wob, EVENT_COLUMNS_TEX, 0, scale);
     } else {
         roundrect(cx - half, cy - half, columns_size * pop, columns_size * pop, 18, RGB(23,74,130));
-        text_scaled(language == 1 ? "Колонки" : "Columns", cx - 30, cy - 8, RGB(255,255,255), 0.45);
+        text_scaled("Columns", cx - 30, cy - 8, RGB(255,255,255), 0.45);
     }
-    draw_overhead_nick(language == 1 ? "Колонки" : "Columns", cx, cy - half - 8 + wob, RGB(255,213,74));
+    draw_overhead_nick("Columns", cx, cy - half - 8 + wob, RGB(255,213,74));
     if (columns_shot_active == 1) {
         draw_columns_cane(columns_shot_x, columns_shot_y);
     }
@@ -108,6 +108,6 @@ static void draw_columns_hud(void) {
         return;
     }
     double remaining = columns_shot_total - columns_thrown;
-    const char *label = language == 1 ? "Тростей осталось: " : "Canes left: ";
+    const char *label = "Canes left: ";
     ctext_scaled(ds_concat(label, ds_num_to_string(remaining)), back_y + btn_h + 6, RGB(255,255,255), 0.5);
 }

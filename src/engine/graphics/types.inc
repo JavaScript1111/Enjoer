@@ -76,11 +76,15 @@ typedef enum {
     DS_CMD_TEX_FADE,
     DS_CMD_TEXT_RAINBOW,
     DS_CMD_SCISSOR,
-    DS_CMD_SECTOR
+    DS_CMD_SECTOR,
+    DS_CMD_CORRIDOR,
+    DS_CMD_MINECRAFT
 } DSCommand;
 typedef struct {
     DSCommand t;
     union {
+        struct { float x, z, yaw, pitch, cabinet; int level, wire; } corridor;
+        struct { float x, z, yaw, pitch; } minecraft;
         struct {
             float x, y, w, h;
             uint32_t c;

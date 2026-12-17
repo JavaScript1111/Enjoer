@@ -5,7 +5,7 @@ static double class_unlocked_of(double cls) { return arr_get(class_unlocked_tbl,
 
 static double class_id_valid(double cls) {
     return cls == CLASS_ORDINARY || cls == CLASS_AZUM || cls == CLASS_SANTA || cls == CLASS_EBUC ||
-           cls == CLASS_ASTRA || cls == CLASS_CODECRACKER || cls == CLASS_IZUM;
+           cls == CLASS_ASTRA || cls == CLASS_CODECRACKER || cls == CLASS_IZUM || cls == CLASS_RUBY;
 }
 
 static double class_owned_of(double cls) {
@@ -116,6 +116,9 @@ static const char *class_name_of(double cls) {
     if (cls == CLASS_IZUM) {
         return tr_class_izum();
     }
+    if (cls == CLASS_RUBY) {
+        return tr_class_ruby();
+    }
     return tr_class_ordinary();
 }
 
@@ -137,6 +140,9 @@ static const char *class_desc_of(double cls) {
     }
     if (cls == CLASS_IZUM) {
         return tr_class_izum_desc();
+    }
+    if (cls == CLASS_RUBY) {
+        return tr_class_ruby_desc();
     }
     return tr_class_ordinary_desc();
 }
@@ -246,13 +252,13 @@ static double skin_unlocked(double skin) { return skin_unlocked_for(player_class
 
 static const char *skin_name_for(double cls, double skin) {
     if (cls == CLASS_AZUM && skin == SKIN_MEME) {
-        return language == 1 ? "Мемный" : "Meme";
+        return "Meme";
     }
     if (cls == CLASS_ASTRA && skin == SKIN_ASTRA_ARCTIC) {
-        return language == 1 ? "Арктик Астра" : "Arctic Astra";
+        return "Arctic Astra";
     }
     if (cls == CLASS_ORDINARY && skin == SKIN_GARLAND) {
-        return language == 1 ? "Гирлянда" : "Garland";
+        return "Garland";
     }
     if (skin != SKIN_SPECIAL ||
         (cls != CLASS_EBUC && cls != CLASS_AZUM && cls != CLASS_ASTRA && cls != CLASS_SANTA &&
@@ -260,13 +266,13 @@ static const char *skin_name_for(double cls, double skin) {
         return tr_skin_normal();
     }
     if (cls == CLASS_SANTA) {
-        return language == 1 ? "Арктический" : "Arctic";
+        return "Arctic";
     }
     if (cls == CLASS_ASTRA) {
         return tr_skin_astra();
     }
     if (cls == CLASS_ORDINARY) {
-        return language == 1 ? "Тыква" : "Pumpkin";
+        return "Pumpkin";
     }
     if (cls == CLASS_EBUC) {
         return tr_skin_elf();
@@ -278,25 +284,25 @@ static const char *skin_name_of(double skin) { return skin_name_for(player_class
 
 static const char *skin_hint_for(double cls, double skin) {
     if (cls == CLASS_AZUM && skin == SKIN_MEME) {
-        return language == 1 ? "Личный шуточный скин" : "Personal joke skin";
+        return "Personal joke skin";
     }
     if (cls == CLASS_ORDINARY && skin == SKIN_GARLAND) {
-        return language == 1 ? "Награда 12-го уровня Баттл-пасса" : "Battle Pass tier 12 reward";
+        return "Battle Pass tier 12 reward";
     }
     if (cls == CLASS_ORDINARY) {
-        return language == 1 ? "Эксклюзивный скин" : "Exclusive skin";
+        return "Exclusive skin";
     }
     if (cls == CLASS_EBUC) {
-        return language == 1 ? "Награда 3-го уровня Баттл-пасса" : "Battle Pass tier 3 reward";
+        return "Battle Pass tier 3 reward";
     }
     if (cls == CLASS_ASTRA && skin == SKIN_ASTRA_ARCTIC) {
-        return language == 1 ? "Награда 8-го уровня Баттл-пасса" : "Battle Pass tier 8 reward";
+        return "Battle Pass tier 8 reward";
     }
     if (cls == CLASS_ASTRA) {
         return tr_skin_astra_hint();
     }
     if (cls == CLASS_SANTA) {
-        return language == 1 ? "Доступен владельцу Деда Мороза" : "Available with Santa";
+        return "Available with Santa";
     }
     return tr_skin_legends_hint();
 }

@@ -104,17 +104,16 @@ static double hack_typed_chars(double i) {
 
 /* ---- ban terminal timing (shared with the update / input lock) ---------- */
 static const char *hack_ban_l1(void) {
-    return language == 1 ? "[CONSOLE]: CodeCracker забанен Azum's." : "[CONSOLE]: CodeCracker banned by Azum's.";
+    return "[CONSOLE]: CodeCracker banned by Azum's.";
 }
 static const char *hack_ban_l2(void) {
-    return language == 1 ? "[CONSOLE]: Причина: не умеешь хакать - не берись."
-                         : "[CONSOLE]: Reason: can't hack - don't try.";
+    return "[CONSOLE]: Reason: can't hack - don't try.";
 }
 static const char *hack_ban_reconnect(void) {
     return "CodeCracker: /reconnect --force";
 }
 static const char *hack_ban_denied(void) {
-    return language == 1 ? "Azum: ACCESS DENIED. Сессия отозвана." : "Azum: ACCESS DENIED. Session revoked.";
+    return "Azum: ACCESS DENIED. Session revoked.";
 }
 static const char *hack_ban_exit(void) {
     return "Azum: exit";
@@ -620,7 +619,7 @@ static void draw_hacker_cane_hud(void) {
     if (hack_t < hack_rain_at() || hack_cane_made <= 0) {
         return;
     }
-    const char *label = language == 1 ? "Трости Деда Мороза: " : "Ded Moroz canes: ";
+    const char *label = "Ded Moroz canes: ";
     const char *got = ds_num_to_string(hack_cane_got);
     const char *of = ds_num_to_string(hack_cane_total);
     ctext_scaled(ds_concat(ds_concat(ds_concat(label, got), "/"), of), back_y + btn_h + 6,

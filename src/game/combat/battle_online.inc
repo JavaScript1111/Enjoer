@@ -330,9 +330,9 @@ static void draw_alone_wait(void) {
     if (left < 0) {
         left = 0;
     }
-    const char *s = ds_concat(ds_concat(language == 1 ? "Ожидание игроков: " : "Waiting for players: ",
+    const char *s = ds_concat(ds_concat("Waiting for players: ",
                                         ds_num_to_string((double)(int)(left + 0.999))),
-                              language == 1 ? " с" : " s");
+                              " s");
     ctext_scaled(s, back_y + btn_h + 44, RGB(255,255,255), 0.6);
 }
 

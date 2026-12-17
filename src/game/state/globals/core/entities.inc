@@ -147,6 +147,9 @@ double astra_ability_lunge_dx;
 double astra_ability_lunge_dy;
 double astra_ability_lunge_tx;
 double astra_ability_lunge_ty;
+/* Astra backward dash active flag and spin angle. */
+double astra_dash_active;
+double astra_spin_angle;
 double pgrab_active;
 double pgrab_slot;
 double egrab_state;

@@ -22,23 +22,22 @@ static double packs_close_press;
 #define PACKS_OPEN_TIME 0.26
 static void fs_open_picker(void);
 
-static const char *tr_packs_btn(void) { return packs_tr("Паки", "Packs"); }
-static const char *tr_packs_title(void) { return packs_tr("Текстурпаки", "Texture packs"); }
+static const char *tr_packs_btn(void) { return "Packs"; }
+static const char *tr_packs_title(void) { return "Texture packs"; }
 static const char *tr_packs_none(void) {
-    return packs_tr("Паков нет. Импорт или папка packs.", "No packs. Import one or use the packs folder.");
+    return "No packs. Import one or use the packs folder.";
 }
 static const char *tr_packs_hint(void) {
-    return packs_tr("Свой пак: Экспорт -> .zip, правь PNG, Импорт",
-                    "Make a pack: Export -> .zip, edit the PNGs, Import");
+    return "Make a pack: Export -> .zip, edit the PNGs, Import";
 }
-static const char *tr_packs_off(void) { return packs_tr("Обычные", "Built-in"); }
-static const char *tr_packs_import(void) { return packs_tr("Импорт", "Import"); }
-static const char *tr_packs_export(void) { return packs_tr("Экспорт", "Export"); }
-static const char *tr_packs_example(void) { return packs_tr("Скачать пример", "Download example"); }
-static const char *tr_packs_refresh(void) { return packs_tr("Обновить", "Refresh"); }
-static const char *tr_packs_close(void) { return packs_tr("Закрыть", "Close"); }
+static const char *tr_packs_off(void) { return "Built-in"; }
+static const char *tr_packs_import(void) { return "Import"; }
+static const char *tr_packs_export(void) { return "Export"; }
+static const char *tr_packs_example(void) { return "Download example"; }
+static const char *tr_packs_refresh(void) { return "Refresh"; }
+static const char *tr_packs_close(void) { return "Close"; }
 static const char *tr_packs_nopicker(void) {
-    return packs_tr("Системный выбор файла недоступен", "No system file picker here");
+    return "No system file picker here";
 }
 
 /* The hint under the title is a timed message: it must disappear on its own.
@@ -282,7 +281,7 @@ static void packs_import_press(void) {
         /* Selection is asynchronous: wait for the descriptor returned after
          * the file manager closes, rather than treating this as an import. */
         pack_import_begin_wait();
-        packs_msg_set(packs_tr("Выбери .zip", "Choose a .zip"));
+        packs_msg_set("Choose a .zip");
     } else {
         packs_msg_set(tr_packs_nopicker());
     }

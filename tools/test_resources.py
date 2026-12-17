@@ -336,15 +336,19 @@ def check_assets() -> None:
         assert asset.is_file(), f"Missing asset: {asset.relative_to(ROOT)}"
 
     manifest = (ROOT / "platform" / "android" / "AndroidManifest.xml").read_text(encoding="utf-8")
-    activity = (ROOT / "platform" / "android" / "java" / "com" / "cb4" / "GameActivity.java").read_text(encoding="utf-8")
+    activity = (ROOT / "platform" / "android" / "java" / "com" / "enjoer" / "GameActivity.java").read_text(encoding="utf-8")
     bundle_gradle = (ROOT / "android-bundle" / "app" / "build.gradle").read_text(encoding="utf-8")
     workflow = (ROOT / ".github" / "workflows" / "main.yml").read_text(encoding="utf-8")
-    assert 'android:versionCode="4"' in manifest and 'android:versionName="1.3"' in manifest, \
-        "The Android package should advertise version 1.3 (version code 4)"
-    assert "versionCode 4" in bundle_gradle and "versionName '1.3'" in bundle_gradle, \
+    assert 'android:versionCode="4"' in manifest and 'android:versionName="0.1"' in manifest, \
+        "The Android package should advertise version 0.1 (version code 4)"
+    assert "versionCode 4" in bundle_gradle and "versionName '0.1'" in bundle_gradle, \
         "The app bundle version must match the Android manifest"
-    assert ":app:bundleRelease" in workflow and "CubicBattle4.aab" in workflow, \
-        "The Android workflow should build and publish the App Bundle"
+    assert "Package and sign APK" in workflow and 'gh release upload "$TAG" "$APK_NAME" "$APK_CHECKSUM"' in workflow, \
+        "The Android workflow must build and publish the APK"
+    assert ":app:bundleRelease" not in workflow and "Enjoer.aab" not in workflow, \
+        "The workflow must not build or publish an App Bundle"
+    assert "--windows" not in workflow and "Enjoer.exe" not in workflow, \
+        "The workflow must not build or publish a Windows executable"
     assert 'android:windowLayoutInDisplayCutoutMode="shortEdges"' in manifest, \
         "The Android activity must draw through a front-camera cutout"
     assert "LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES" in activity and "allowDisplayCutout();" in activity, \

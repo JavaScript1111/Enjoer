@@ -2,7 +2,7 @@
  *
  * The reader below opens its own binary once, reads the trailer
  * ("CB4EMBED", file count, index size, index offset) and then serves any name that is not
- * on disk. That is what makes a bare CubicBattle4.exe playable: no assets
+ * on disk. That is what makes a bare Enjoer.exe playable: no assets
  * folder, and the game still has its textures, font, music and effects.
  *
  * A file on disk always wins, so a loose assets folder and a texture pack keep

@@ -107,22 +107,22 @@ static int ds_fb_lines(char lines[DS_FB_LINES][160], int attempts) {
     ds_fb_prop("ro.product.manufacturer", maker, sizeof(maker));
     ds_fb_prop("ro.build.version.release", release, sizeof(release));
     ds_fb_prop("ro.build.version.sdk", sdk, sizeof(sdk));
-    snprintf(lines[n++], 160, "Графика Vulkan не запустилась");
-    snprintf(lines[n++], 160, "Сделай скриншот этого экрана и отправь разработчику.");
+    snprintf(lines[n++], 160, "Vulkan graphics failed to start");
+    snprintf(lines[n++], 160, "Take a screenshot of this screen and send it to the developer.");
     snprintf(lines[n++], 160, " ");
-    snprintf(lines[n++], 160, "Шаг: %s", vk_fail_step[0] ? vk_fail_step : "неизвестно");
-    snprintf(lines[n++], 160, "Код Vulkan: %d", vk_fail_code);
+    snprintf(lines[n++], 160, "Step: %s", vk_fail_step[0] ? vk_fail_step : "unknown");
+    snprintf(lines[n++], 160, "Vulkan code: %d", vk_fail_code);
     if (vk_diag_gpu[0])
-        snprintf(lines[n++], 160, "GPU: %s, Vulkan %u.%u.%u, драйвер 0x%x, вендор 0x%x", vk_diag_gpu,
+        snprintf(lines[n++], 160, "GPU: %s, Vulkan %u.%u.%u, driver 0x%x, vendor 0x%x", vk_diag_gpu,
                  VK_API_VERSION_MAJOR(vk_diag_api), VK_API_VERSION_MINOR(vk_diag_api),
                  VK_API_VERSION_PATCH(vk_diag_api), (unsigned)vk_diag_driver, (unsigned)vk_diag_vendor);
     else
-        snprintf(lines[n++], 160, "GPU: не найден (Vulkan-драйвера нет или он не отвечает)");
+        snprintf(lines[n++], 160, "GPU: not found (no Vulkan drivers or not responding)");
     if (model[0] || release[0])
-        snprintf(lines[n++], 160, "Телефон: %s %s, Android %s (API %s)", maker, model, release, sdk);
-    snprintf(lines[n++], 160, "Попыток запуска: %d", attempts);
+        snprintf(lines[n++], 160, "Phone: %s %s, Android %s (API %s)", maker, model, release, sdk);
+    snprintf(lines[n++], 160, "Launch attempts: %d", attempts);
     snprintf(lines[n++], 160, " ");
-    snprintf(lines[n++], 160, "Закрой игру и открой её снова, чтобы попробовать ещё раз.");
+    snprintf(lines[n++], 160, "Close the game and open it again to try again.");
     return n;
 }
 

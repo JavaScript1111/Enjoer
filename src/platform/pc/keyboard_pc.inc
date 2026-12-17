@@ -21,6 +21,7 @@ static BackspaceRepeat kb_del_repeat = {0, 0};
 static uint64_t kb_clock_ms = 0;
 
 void ds_set_activity(void *act) { (void)act; }
+int ds_open_access_settings(int kind) { (void)kind; return 0; }
 
 long ds_wall_clock(void) { return (long)time(NULL); }
 

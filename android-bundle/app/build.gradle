@@ -6,15 +6,15 @@ def sourceManifest = rootProject.file('../platform/android/AndroidManifest.xml')
 def bundleManifest = file("$buildDir/generated/bundleManifest/AndroidManifest.xml")
 
 android {
-    namespace 'com.cb4'
+    namespace 'com.enjoer'
     compileSdk 35
 
     defaultConfig {
-        applicationId 'com.cb4'
+        applicationId 'com.enjoer'
         minSdk 26
         targetSdk 35
         versionCode 4
-        versionName '1.3'
+        versionName '0.1'
     }
 
     signingConfigs {
@@ -59,7 +59,7 @@ tasks.register('prepareBundleManifest') {
         // AGP 8 gets the namespace from android.namespace; remove the legacy
         // package attribute from this generated copy only. The APK pipeline
         // continues to use the original manifest unchanged.
-        def xml = sourceManifest.getText('UTF-8').replaceFirst(/package="com\.cb4"\s*/, '')
+        def xml = sourceManifest.getText('UTF-8').replaceFirst(/package="com\.enjoer"\s*/, '')
         bundleManifest.setText(xml, 'UTF-8')
     }
 }

@@ -78,11 +78,11 @@ static void logic_init(void) {
     update_christmas_jingle();
     cube_npc_tex_ok = png_load(CUBE_NPC_TEX);
     helpy_npc_tex_ok = png_load(HELPY_NPC_TEX);
-    cube_npc_d0 = "Привет! Я Куб-НПС!";
-    cube_npc_d1 = "Добро пожаловать в Cubic Battle 4!";
-    cube_npc_d2 = "Попробуй режим Solo или Online!";
-    cube_npc_d3 = "Кстати, Азум ушёл к Астре и теперь дерётся за неё!";
-    cube_npc_d4 = "Удачи в битве!";
+    cube_npc_d0 = "Hi! I am Cube-NPC!";
+    cube_npc_d1 = "Welcome to Enjoer!";
+    cube_npc_d2 = "Try Solo or Online mode!";
+    cube_npc_d3 = "By the way, Azum went to Astra and now fights for her!";
+    cube_npc_d4 = "Good luck in battle!";
     ds_log("init: ready");
 }
 

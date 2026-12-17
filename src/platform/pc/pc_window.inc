@@ -6,7 +6,7 @@
 #include <windowsx.h>
 #include <mmsystem.h>
 
-#define PC_WIN_CLASS L"CubicBattle4PC"
+#define PC_WIN_CLASS L"EnjoerPC"
 #define PC_TOUCH_MOUSE 500
 #define PC_MAX_RENDER_DIM 1280
 
@@ -62,7 +62,7 @@ static int pc_key_down(int vk) { return pc_keys[vk & 0xff] != 0; }
 
 /* Return 1 when active battle maps left mouse clicks to punch attacks. */
 static int pc_mouse_combat(void) {
-    return game_pc_in_battle() && game_pc_finished() == 0.0 && !keyboard_visible();
+    return 0; /* Mouse drag controls the first-person camera, not a punch. */
 }
 
 static void pc_apply_held_input(void) {
@@ -80,11 +80,7 @@ static void pc_apply_held_input(void) {
     if (pc_key_down('S') || pc_key_down(VK_DOWN))
         dy += 1.0f;
     pc_ctl_stick(dx, dy);
-    pc_ctl_attack(pc_mouse_punch && pc_mouse_combat());
-    pc_ctl_dash(pc_key_down('E'));
-    pc_ctl_super(pc_key_down('Q'));
-    pc_ctl_super2(pc_key_down('R'));
-    pc_ctl_snowball(pc_key_down('C'));
+
 }
 
 static void pc_blit(void) {
@@ -274,7 +270,7 @@ static int pc_run_window(PcArgs *args) {
     rc.right = args->width;
     rc.bottom = args->height;
     AdjustWindowRect(&rc, WS_OVERLAPPEDWINDOW, FALSE);
-    pc_hwnd = CreateWindowExW(0, PC_WIN_CLASS, L"Cubic Battle 4", WS_OVERLAPPEDWINDOW, CW_USEDEFAULT, CW_USEDEFAULT,
+    pc_hwnd = CreateWindowExW(0, PC_WIN_CLASS, L"Enjoer", WS_OVERLAPPEDWINDOW, CW_USEDEFAULT, CW_USEDEFAULT,
                               rc.right - rc.left, rc.bottom - rc.top, NULL, NULL, inst, NULL);
     if (!pc_hwnd)
         return 2;
@@ -282,7 +278,7 @@ static int pc_run_window(PcArgs *args) {
     UpdateWindow(pc_hwnd);
     pc_boot(args);
     if (!init_done) {
-        MessageBoxA(pc_hwnd, ds_graphics_failure(), "Cubic Battle 4: renderer", MB_ICONERROR | MB_OK);
+        MessageBoxA(pc_hwnd, ds_graphics_failure(), "Enjoer: renderer", MB_ICONERROR | MB_OK);
         return 2;
     }
     if (GetClientRect(pc_hwnd, &rc))

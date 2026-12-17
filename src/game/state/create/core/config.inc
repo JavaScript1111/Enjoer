@@ -129,6 +129,7 @@ CLASS_ASTRA = 4;
 /* ID 5 remains the legacy Astra variant; never reuse it. */
 CLASS_CODECRACKER = 6;
 CLASS_IZUM = 7;
+CLASS_RUBY = 8;
 player_class = 0;
 azum_revived = 0;
 azum_revive_fx_t = 0;

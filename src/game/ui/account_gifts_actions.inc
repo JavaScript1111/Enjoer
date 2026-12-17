@@ -4,8 +4,7 @@
 static void acct_gift_refused(void) {
     acct_gift_busy = 0;
     acct_gift_acted = -1;
-    acct_msg_set(language == 1 ? "Другая операция с подарками ещё идёт"
-                               : "Another gift operation is still running");
+    acct_msg_set("Another gift operation is still running");
 }
 
 static void acct_gift_clear_pick(void) {
@@ -27,31 +26,31 @@ static void acct_gift_buy(void) {
     keyboard_hide();
     if (acct_gift_picked() != 1 || acct_gift_is_owned == 1) return;
     /* The gift admin purchases stickers without spending cups. */
-    if (admin_gifts_allowed() == 0 && cups < acct_gift_price(acct_gift_choice)) { acct_msg_set(language == 1 ? "Не хватает кубков" : "Not enough cups"); return; }
+    if (admin_gifts_allowed() == 0 && cups < acct_gift_price(acct_gift_choice)) { acct_msg_set("Not enough cups"); return; }
     acct_gift_acted = acct_gift_choice;
     acct_gift_busy = 1; acct_gift_busy_mode = 2;
-    acct_msg_set(language == 1 ? "Покупаем стикер..." : "Buying sticker...");
+    acct_msg_set("Buying sticker...");
     if (net_gift_action(acct_gift_choice, "", 2) == 0) acct_gift_refused();
 }
 static void acct_gift_send(void) {
     acct_sync(); keyboard_hide();
     if (acct_gift_picked() != 1 || acct_gift_is_owned != 1) {
-        acct_msg_set(language == 1 ? "Выберите свой стикер справа" : "Pick one of your stickers on the right"); return;
+        acct_msg_set("Pick one of your stickers on the right"); return;
     }
-    if (!acct_buf[0][0]) { acct_msg_set(language == 1 ? "Введите ник получателя" : "Enter recipient nickname"); return; }
+    if (!acct_buf[0][0]) { acct_msg_set("Enter recipient nickname"); return; }
     acct_gift_acted = acct_gift_sel_id();
     acct_gift_busy = 1; acct_gift_busy_mode = 0;
-    acct_msg_set(language == 1 ? "Отправляем стикер..." : "Sending sticker...");
+    acct_msg_set("Sending sticker...");
     if (net_gift_action(acct_gift_sel_id(), acct_buf[0], 0) == 0) acct_gift_refused();
 }
 static void acct_gift_sell(void) {
     keyboard_hide();
     if (acct_gift_picked() != 1 || acct_gift_is_owned != 1) {
-        acct_msg_set(language == 1 ? "Такого стикера нет в инвентаре" : "Sticker is not in your inventory"); return;
+        acct_msg_set("Sticker is not in your inventory"); return;
     }
     acct_gift_acted = acct_gift_sel_id();
     acct_gift_busy = 1; acct_gift_busy_mode = 3;
-    acct_msg_set(language == 1 ? "Продаём стикер..." : "Selling sticker...");
+    acct_msg_set("Selling sticker...");
     if (net_gift_action(acct_gift_sel_id(), "", 3) == 0) acct_gift_refused();
 }
 
@@ -65,7 +64,7 @@ static void acct_poll_gifts(void) {
                 double acted = acct_gift_acted >= 0 ? acct_gift_acted : acct_gift_sel_id();
                 acct_gift_acted = -1;
                 if (acct_gift_busy_mode == 2) {
-                    acct_msg_set(language == 1 ? "Стикер добавлен в коллекцию!" : "Sticker added to your collection!");
+                    acct_msg_set("Sticker added to your collection!");
                     /* Sync local cups with updated server balance. */
                     double left = net_gift_cups();
                     cups = left >= 0 ? left : cups - acct_gift_price(acted);
@@ -73,7 +72,7 @@ static void acct_poll_gifts(void) {
                     save_progress();
                     net_gift_count_add(acted, 1);
                 } else if (acct_gift_busy_mode == 3) {
-                    acct_msg_set(ds_concat(language == 1 ? "Стикер продан: +" : "Sticker sold: +",
+                    acct_msg_set(ds_concat("Sticker sold: +",
                                            acct_gift_cups_line(acct_gift_refund(acted))));
                     double left = net_gift_cups();
                     cups = left >= 0 ? left : cups + acct_gift_refund(acted);
@@ -81,7 +80,7 @@ static void acct_poll_gifts(void) {
                     net_gift_count_add(acted, -1);
                     acct_gift_clear_pick();
                 } else {
-                    acct_msg_set(language == 1 ? "Стикер отправлен!" : "Sticker sent!");
+                    acct_msg_set("Sticker sent!");
                     memset(acct_buf[0], 0, sizeof(acct_buf[0]));
                     acct_field = 0;
                     net_gift_count_add(acted, -1);
@@ -89,17 +88,17 @@ static void acct_poll_gifts(void) {
                 }
                 net_gift_refresh();
             } else if (gift_status == 4) {
-                acct_msg_set(language == 1 ? "Игрок с таким ником не найден" : "No player with that nickname");
+                acct_msg_set("No player with that nickname");
             } else if (gift_status == 5) {
-                acct_msg_set(language == 1 ? "Не хватает кубков" : "Not enough cups");
+                acct_msg_set("Not enough cups");
             } else if (gift_status == 6) {
-                acct_msg_set(language == 1 ? "Такого стикера нет в инвентаре" : "Sticker is not in your inventory");
+                acct_msg_set("Sticker is not in your inventory");
             } else if (gift_status == 7) {
-                acct_msg_set(language == 1 ? "Проверьте ник: нельзя дарить самому себе" : "Check the nickname: you cannot gift yourself");
+                acct_msg_set("Check the nickname: you cannot gift yourself");
             } else if (gift_status == 8) {
-                acct_msg_set(language == 1 ? "Коллекция заполнена (999)" : "Collection is full (999)");
+                acct_msg_set("Collection is full (999)");
             } else {
-                acct_msg_set(language == 1 ? "Не удалось. Проверьте ник и подключение." : "Failed. Check nickname and connection.");
+                acct_msg_set("Failed. Check nickname and connection.");
             }
         }
     }

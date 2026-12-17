@@ -109,16 +109,17 @@ static int ds_vk_begin_frame_backend(uint32_t w, uint32_t h, uint32_t ow, uint32
     VkCommandBufferBeginInfo bi = {VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO};
     if (!ds_vk_check_result(vkBeginCommandBuffer(f->cmd, &bi), "vkBeginCommandBuffer(frame)"))
         return 0;
-    VkClearValue clear;
-    /* Clear offscreen target with opaque alpha. */
-    clear.color = (VkClearColorValue){{0.0f, 0.0f, 0.0f, 1.0f}};
+    VkClearValue clear[3] = {0};
+    clear[0].color = (VkClearColorValue){{0.012f, 0.014f, 0.020f, 1.0f}};
+    unsigned depth_index = vk_msaa_samples == VK_SAMPLE_COUNT_1_BIT ? 1 : 2;
+    clear[depth_index].depthStencil.depth = 1.0f;
     VkRenderPassBeginInfo ri = {VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO};
     ri.renderPass = vk_renderpass;
     ri.framebuffer = vk_off_fb;
     ri.renderArea.extent.width = ow;
     ri.renderArea.extent.height = oh;
-    ri.clearValueCount = 1;
-    ri.pClearValues = &clear;
+    ri.clearValueCount = depth_index + 1;
+    ri.pClearValues = clear;
     vkCmdBeginRenderPass(f->cmd, &ri, VK_SUBPASS_CONTENTS_INLINE);
     VkViewport vp = {0.0f, 0.0f, (float)ow, (float)oh, 0.0f, 1.0f};
     VkRect2D sc = {{0, 0}, {ow, oh}};
