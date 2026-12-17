@@ -1,4 +1,4 @@
-# Результаты сборки
+# Build results
 __pycache__/
 *.py[cod]
 build/
@@ -15,7 +15,7 @@ unsigned.apk
 debug.keystore
 !platform/android/debug.keystore
 
-# Локальные сохранения игры
+# Local game saves
 auth.dat
 progress.dat
 achievements.dat
