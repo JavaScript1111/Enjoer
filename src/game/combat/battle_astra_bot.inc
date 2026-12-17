@@ -190,8 +190,28 @@ static double enemy_wants_grab(void) {
     if (player->hp <= 0 || revive_prot > 0) {
         return 0;
     }
-    if (dist(enemy->x, enemy->y, player->x, player->y) > enemy_astra_range) {
+    double d = dist(enemy->x, enemy->y, player->x, player->y);
+    if (d > enemy_astra_range) {
         return 0;
     }
-    return 1;
+    /* Raise Astra's shield in response to an observed attack, not merely
+     * because the player entered a radius.  A fast approach while facing the
+     * bot is also a fair, movement-based tell that can be anticipated. */
+    if (enemy_observed_punch_threat() == 1) {
+        return 1;
+    }
+    double tx = 0, ty = 0;
+    if (enemy_threat_vector(&tx, &ty) == 1) {
+        return 1;
+    }
+    if (d > 1) {
+        double rx = (enemy->x - player->x) / d;
+        double ry = (enemy->y - player->y) / d;
+        double approach = enemy->pvx * rx + enemy->pvy * ry;
+        double facing = cos(player->angle) * rx + sin(player->angle) * ry;
+        if (approach > 65 && facing > 0.72 && d < enemy_astra_range * 0.82) {
+            return 1;
+        }
+    }
+    return 0;
 }

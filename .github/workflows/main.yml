@@ -31,7 +31,13 @@ jobs:
         run: |
           python3 tools/test_asset_encryption.py
           python3 tools/test_resources.py
-          python3 tools/test_liquid_glass.py
+          python3 tools/test_loutka_punch.py
+          python3 tools/test_ruby.py
+          python3 tools/test_santa_back.py
+          python3 tools/test_void.py
+          python3 tools/test_solo_ordinary_ai.py
+          python3 tools/test_skin_cards.py
+          python3 tools/test_combat_finishers.py
 
       - name: Install Zig and Authenticode tools
         run: pip install ziglang cryptography asn1crypto lief
@@ -45,8 +51,14 @@ jobs:
           set -euo pipefail
           # build_pc embeds the complete prepared asset tree before signing, so
           # the release needs only this one executable and no assets directory.
-          python3 tools/build_pc.py --windows
-          python3 tools/check_embedded_assets.py build/pc/CubicBattle4.exe
+          python3 tools/build_pc.py --windows > pc-build.log 2>&1 || {
+            DETAILS="$(tail -n 12 pc-build.log | tr '\n' ' ' | cut -c1-3000)"
+            DETAILS="${DETAILS//'%'/'%25'}"
+            echo "::error title=Windows build failed::$DETAILS"
+            exit 1
+          }
+          cat pc-build.log
+          python3 tools/check_embedded_assets.py build/pc/CubicBattle4.exe --require-calm
           python3 tools/gen_pc_icon.py --check-exe build/pc/CubicBattle4.exe
           python3 tools/sign_pc_exe.py --check --require-signature build/pc/CubicBattle4.exe
 
@@ -155,11 +167,18 @@ jobs:
           echo "Using NDK: $NDK_PATH"
           echo "ndk-path=$NDK_PATH" >> "$GITHUB_OUTPUT"
 
-      - name: Verify app-owned Android recorder and stage assets
+      - name: Verify Android startup/recorder and stage assets
         run: |
+          python3 tools/test_android_startup.py
           python3 tools/test_android_recording.py
-          python3 tools/test_liquid_glass.py
-          python3 stage_assets.py assets staging/assets
+          python3 tools/test_android_login_loading.py
+          python3 stage_assets.py assets staging/assets > android-stage.log 2>&1 || {
+            DETAILS="$(tail -n 12 android-stage.log | tr '\n' ' ' | cut -c1-3000)"
+            DETAILS="${DETAILS//'%'/'%25'}"
+            echo "::error title=Android asset staging failed::$DETAILS"
+            exit 1
+          }
+          cat android-stage.log
 
       - name: Build native libraries
         env:
@@ -217,6 +236,7 @@ jobs:
             assets/ordinary_gold.png \
             assets/astra_xastra_card.png \
             assets/sounds/tracks/lobby.wav \
+            assets/sounds/tracks/calm.wav \
             assets/sounds/tracks/Eclipse\ Of\ Two.wav \
             assets/fonts/ComicRelief-Regular.ttf \
             assets/fonts/SorbonneZirkular.ttf \
@@ -245,6 +265,42 @@ jobs:
           cp Game.apk CubicBattle4.apk
           python3 tools/check_apk.py CubicBattle4.apk
           sha256sum CubicBattle4.apk > CubicBattle4.apk.sha256
+
+      - name: Enable KVM for the Android emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Smoke test APK on Android 15 emulator
+        timeout-minutes: 15
+        uses: ReactiveCircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: default
+          disable-animations: true
+          emulator-options: -no-window -noaudio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 2048
+          script: bash tools/smoke_android_startup.sh Game.apk
+
+      - name: Report Android startup smoke failure
+        if: failure()
+        run: |
+          STAGE="$(cat android-startup-stage.txt 2>/dev/null || echo 'smoke script did not start')"
+          LOG="$( (grep -E 'CubicBattleStartup|CubicBattle|FATAL EXCEPTION|DEBUG' android-startup.log 2>/dev/null || true) | tail -n 24 | tr '\n' ' ' | cut -c1-2600)"
+          SCREENSHOT="$(tr '\n' ' ' < android-startup-screenshot.txt 2>/dev/null || true)"
+          DETAILS="stage=$STAGE; screenshot=$SCREENSHOT; $LOG"
+          DETAILS="${DETAILS//'%'/'%25'}"
+          DETAILS="${DETAILS//$'\r'/'%0D'}"
+          echo "::error title=Android startup smoke failed::$DETAILS"
+          {
+            echo "### Android startup smoke failed"
+            echo "- Stage: $STAGE"
+            echo '```text'
+            tail -n 80 android-startup.log 2>/dev/null || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Publish Android APK to Release
         env:

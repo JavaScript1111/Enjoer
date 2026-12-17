@@ -76,7 +76,6 @@ static uint64_t vk_pace_next_ns;
 static int vk_pace_on = 1;
 
 static VkRenderPass vk_renderpass;
-static VkRenderPass vk_renderpass_load;
 static VkFormat vk_rp_format;
 static VkPipelineLayout vk_layout_solid;
 static VkPipelineLayout vk_layout_image;
@@ -84,19 +83,20 @@ static VkPipelineLayout vk_layout_tint;
 static VkPipeline vk_pipe_solid;
 static VkPipeline vk_pipe_image;
 static VkPipeline vk_pipe_tint;
-static VkPipeline vk_pipe_glass;
 static VkPipeline vk_pipe_smaa;
 
 static VkPipeline vk_pipe_replace;
 static VkDescriptorSetLayout vk_desc_layout;
-/* Nearest sprite sampler plus a dedicated linear sampler for frosted glass. */
+/* Shared nearest sampler for sprite and SMAA source textures. */
 static VkSampler vk_sampler;
-static VkSampler vk_glass_sampler;
 
-/* Rendering modes: pixelated nearest output, MSAA, or SMAA. */
+/* Rendering modes: pixelated nearest output, MSAA, or SMAA.  Some mobile
+ * drivers advertise multisampling but cannot allocate a full-size MSAA target.
+ * Remember a process-local fallback so a failed first frame is not retried
+ * forever against a black native surface. */
 static int vk_render_mode;
-static int vk_liquid_glass_active;
 static VkSampleCountFlagBits vk_msaa_samples = VK_SAMPLE_COUNT_1_BIT;
+static int vk_msaa_fallback_active;
 
 static VkImage vk_off_image;
 static VkDeviceMemory vk_off_mem;
@@ -109,14 +109,6 @@ static uint32_t vk_off_w, vk_off_h;
 static VkImage vk_msaa_image;
 static VkDeviceMemory vk_msaa_mem;
 static VkImageView vk_msaa_view;
-
-/* Single-sample scene snapshot used by ordered glass commands. Each command
- * copies only its padded bounds, so it samples exactly what was drawn before
- * that pane and never later UI. */
-static VkImage vk_glass_image;
-static VkDeviceMemory vk_glass_mem;
-static VkImageView vk_glass_view;
-static VkDescriptorSet vk_glass_desc;
 
 /* SMAA-like edge pass output and its input descriptor. */
 static VkRenderPass vk_smaa_renderpass;
@@ -169,7 +161,6 @@ typedef struct {
     uint32_t first;
     uint32_t count;
     int sx, sy, sw, sh;
-    int gx, gy, gw, gh; /* padded copy bounds for ordered glass snapshots */
 } GeoBatch;
 static GeoBatch *vk_batches;
 static size_t vk_batch_n, vk_batch_cap;

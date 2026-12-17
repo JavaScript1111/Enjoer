@@ -38,6 +38,7 @@
 
 /* Set only while resolving an ordinary melee punch hit; abilities, projectiles,
  * dashes, poisons and hazards skip the death animation and finish immediately. */
+static double death_void_finisher = 0;
 static double death_punch_context = 0;
 static double death_punch_remote_slot = -1;
 static double death_local_punch_t = 0;
@@ -62,6 +63,7 @@ static void death_reset(void) {
     death_vangle = 0;
     death_struck = 0;
     death_zombie_finisher = 0;
+    death_void_finisher = 0;
     death_punch_context = 0;
     death_punch_remote_slot = -1;
     death_local_punch_t = 0;
@@ -141,6 +143,18 @@ static double death_killer_is_zombie_azum(void) {
     return 0;
 }
 
+static double death_killer_is_void(void) {
+    if (death_killer == DEATH_KILLER_LOCAL)
+        return player_class == CLASS_IZUM && current_skin() == SKIN_SPECIAL;
+    if (death_killer == DEATH_KILLER_ENEMY)
+        return enemy_class == CLASS_IZUM && enemy_skin == SKIN_SPECIAL;
+    if (death_killer == DEATH_KILLER_REMOTE) {
+        double b = death_killer_index * remote_fields;
+        return arr_get(remotes, b + 10) == CLASS_IZUM && arr_get(remotes, b + 11) == SKIN_SPECIAL;
+    }
+    return 0;
+}
+
 static double death_killer_sprite_half(void) {
     if (death_killer == DEATH_KILLER_ENEMY) {
         return fighter_sprite_half(game_state == ST_BOSS ? boss_scale : enemy_scale);
@@ -161,7 +175,7 @@ static double death_victim_sprite_half(void) {
 /* Close shared standoff used by local, bot, boss, and online finishers. The
  * art overlaps a little so the punches connect instead of stopping far away. */
 static double death_strike_distance(void) {
-    return death_killer_sprite_half() + death_victim_sprite_half() - DEATH_STRIKE_OVERLAP;
+    return (death_killer_sprite_half() + death_victim_sprite_half() - DEATH_STRIKE_OVERLAP) * 1.10;
 }
 
 static double death_point_in_arena(double x, double y, double margin) {
@@ -327,6 +341,7 @@ static void death_begin(double actor, double role, double killer, double victim_
     death_result = result;
     death_struck = 0;
     death_zombie_finisher = death_killer_is_zombie_azum();
+    death_void_finisher = death_killer_is_void();
     double vx, vy, vang, vslot, kx, ky, kang, kslot;
     death_victim_pose(&vx, &vy, &vang, &vslot);
     death_killer_start_pose(&kx, &ky, &kang, &kslot);
@@ -530,7 +545,7 @@ static double death_fade_of(double slot) {
 /* The zombie killer vanishes after the first strike and fades back in behind
  * the victim; all other fighters remain fully visible. */
 static double death_killer_fade_of(double slot) {
-    if (death_zombie_finisher == 0 || death_killer_slot() != slot) {
+    if ((death_zombie_finisher == 0 && death_void_finisher == 0) || death_killer_slot() != slot) {
         return 1;
     }
     double p = clamp(death_t / DEATH_ZOMBIE_FADE_TIME, 0, 1);
@@ -636,6 +651,15 @@ static void death_killer_pose(double *x, double *y, double *ang) {
     }
     double walk_time = DEATH_APPROACH_TIME - DEATH_APPROACH_TURN_TIME - DEATH_APPROACH_FACE_TIME;
 
+    if (death_void_finisher == 1 && death_phase != DEATH_PHASE_APPROACH) {
+        double travel = death_phase == DEATH_PHASE_STRIKE ? death_ease(clamp(death_t / DEATH_STRIKE_TIME, 0, 1)) : 1;
+        double tx = death_vx + dx * (death_strike_distance() + 12);
+        double ty = death_vy + dy * (death_strike_distance() + 12);
+        *x = nx + (tx - nx) * travel; *y = ny + (ty - ny) * travel;
+        *ang = atan2(dy, dx);
+        death_killer_keep_in_arena(x, y);
+        return;
+    }
     if (death_zombie_finisher == 1 && death_struck > 0 &&
         death_phase != DEATH_PHASE_ZOMBIE_FADE_OUT && death_phase != DEATH_PHASE_APPROACH) {
         *x = death_kx;
@@ -711,7 +735,9 @@ static void death_update(void) {
         if (death_t >= DEATH_STRIKE_TIME) {
             death_t = death_t - DEATH_STRIKE_TIME;
             death_struck = death_struck + 1;
-            if (death_zombie_finisher == 1 && death_struck == 1) {
+            if (death_void_finisher == 1) {
+                death_phase = DEATH_PHASE_COLLAPSE;
+            } else if (death_zombie_finisher == 1 && death_struck == 1) {
                 death_phase = DEATH_PHASE_ZOMBIE_FADE_OUT;
             } else {
                 death_phase = death_struck < 2 ? DEATH_PHASE_RECOVER : DEATH_PHASE_COLLAPSE;
@@ -720,13 +746,13 @@ static void death_update(void) {
     } else if (death_phase == DEATH_PHASE_ZOMBIE_FADE_OUT) {
         if (death_t >= DEATH_ZOMBIE_FADE_TIME) {
             death_t = death_t - DEATH_ZOMBIE_FADE_TIME;
-            death_zombie_teleport_behind();
+            if (!death_void_finisher) death_zombie_teleport_behind();
             death_phase = DEATH_PHASE_ZOMBIE_FADE_IN;
         }
     } else if (death_phase == DEATH_PHASE_ZOMBIE_FADE_IN) {
         if (death_t >= DEATH_ZOMBIE_FADE_TIME) {
             death_t = death_t - DEATH_ZOMBIE_FADE_TIME;
-            death_phase = DEATH_PHASE_STRIKE;
+            death_phase = death_void_finisher ? DEATH_PHASE_COLLAPSE : DEATH_PHASE_STRIKE;
         }
     } else if (death_phase == DEATH_PHASE_RECOVER) {
         if (death_t >= DEATH_RECOVER_TIME) {

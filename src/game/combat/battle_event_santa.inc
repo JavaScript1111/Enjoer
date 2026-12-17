@@ -22,6 +22,7 @@ static void tick_santa_event(void) {
         santa_event_begin();
         ds_log("santa event: Ded Moroz appeared");
     }
+    grant_achievement(ACH_TRUE_PUPPET);
     tick_event_santa();
 }
 

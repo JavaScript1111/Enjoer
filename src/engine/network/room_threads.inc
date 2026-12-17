@@ -279,6 +279,8 @@ void net_connect(const char *url, const char *room) {
     lock();
     net.self_banned = 0;
     net.urgent = 0;
+    net.write_done_at = 0;
+    net.write_ms = 0;
     memset(rp_lseq, 0, sizeof(rp_lseq));
     memset(rp_lch, 0, sizeof(rp_lch));
     memset(rp_kicked, 0, sizeof(rp_kicked));

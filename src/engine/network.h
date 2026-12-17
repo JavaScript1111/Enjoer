@@ -111,6 +111,10 @@ void net_publish_xball(double x, double y, double dx, double dy, double shot);
 void net_publish_codecracker_super(double on);
 void net_set_class(double cls);
 double net_status(void);
+/* Last successful Firebase write round-trip in milliseconds; -1 when unknown/stale.
+ * This is not player-to-player ping. */
+double net_write_latency_ms(void);
+double net_receive_stream_live(void);
 double net_slot(void);
 /* Live server flags and public New Year Battle Pass tier configuration. */
 double net_azum_buff(void);
@@ -221,6 +225,12 @@ double net_load_codecracker_levels_unlocked(void);
 void net_save_codecracker(double owned, double level, double levels_unlocked);
 
 /* Izum ownership and independent level state. */
+double net_load_void_owned(void);
+double net_load_void_selected(void);
+void net_save_void_skin(double owned, double selected);
+double net_load_ruby_level(void);
+double net_load_ruby_levels_unlocked(void);
+void net_save_ruby_levels(double level, double levels_unlocked);
 double net_load_izum(void);
 double net_load_izum_level(void);
 double net_load_izum_levels_unlocked(void);
@@ -310,8 +320,6 @@ double net_load_theme_chosen(void);
 void net_save_theme_chosen(double on);
 double net_load_graphics_mode(void);
 void net_save_graphics_mode(double mode);
-double net_load_glass_mode(void);
-void net_save_glass_mode(double on);
 
 void settings_mark_legal(void);
 double settings_legal_ts(void);

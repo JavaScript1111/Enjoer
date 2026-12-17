@@ -81,6 +81,9 @@ static void classes_activate(double kind) {
         return;
     }
     if (kind == CLASSES_CTRL_SKINS) {
+        skin_msg_t = 0;
+        skin_msg_class = -1;
+        skin_msg_skin = -1;
         start_transition(ST_SKINS);
         return;
     }

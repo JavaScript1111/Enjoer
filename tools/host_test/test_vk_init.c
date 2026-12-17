@@ -14,6 +14,7 @@ static char g_violation_msg[256];
 static int g_pipeline_creates = 0;
 static int g_swapchain_creates = 0;
 static int g_present_suboptimal_once = 1;
+static int g_fail_msaa_image_once = 0;
 
 static int g_present_suboptimal_always = 0;
 static uint64_t g_next_handle = 0x1000;
@@ -578,8 +579,12 @@ VkResult vkBindBufferMemory(VkDevice d, VkBuffer b, VkDeviceMemory m, VkDeviceSi
 }
 VkResult vkCreateImage(VkDevice d, const VkImageCreateInfo *ci, const VkAllocationCallbacks *ac, VkImage *out) {
     (void)d;
-    (void)ci;
     (void)ac;
+    if (g_fail_msaa_image_once && ci && ci->samples != VK_SAMPLE_COUNT_1_BIT) {
+        g_fail_msaa_image_once = 0;
+        *out = VK_NULL_HANDLE;
+        return VK_ERROR_OUT_OF_DEVICE_MEMORY;
+    }
     *out = (VkImage)g_next();
     return VK_SUCCESS;
 }
@@ -1143,6 +1148,8 @@ static struct {
     int creates_before_storm2, creates_after_storm2;
     int storm_ok, frame5_ok, frame6_ok;
     int quality_modes_ok;
+    int presented_content_ok, empty_not_presented_ok, rejected_present_ok;
+    int msaa_fallback_ok;
 
     unsigned paced_ms;
 } g_res;
@@ -1303,6 +1310,7 @@ static void *test_thread(void *arg) {
     g_res.frame1_ok = ds_graphics_begin_frame(&b);
     rect(0, 0, 10, 10, 0xff123456);
     ds_graphics_end_frame();
+    g_res.presented_content_ok = ds_graphics_frame_presented();
 
     g_res.frame2_ok = ds_graphics_begin_frame(&b);
     rect(0, 0, 10, 10, 0xff654321);
@@ -1311,6 +1319,17 @@ static void *test_thread(void *arg) {
     g_res.frame3_ok = ds_graphics_begin_frame(&b);
     rect(0, 0, 10, 10, 0xff123456);
     ds_graphics_end_frame();
+
+    if (ds_graphics_begin_frame(&b)) {
+        ds_graphics_end_frame();
+        g_res.empty_not_presented_ok = !ds_graphics_frame_presented();
+    }
+    if (ds_graphics_begin_frame(&b)) {
+        rect(0, 0, 10, 10, 0xff123456);
+        g_present_next = VK_ERROR_OUT_OF_DATE_KHR;
+        ds_graphics_end_frame();
+        g_res.rejected_present_ok = !ds_graphics_frame_presented();
+    }
 
     /* Legacy requests for other modes are ignored: every frame keeps the
      * supported 4x MSAA render path. */
@@ -1448,6 +1467,31 @@ static int check_start_failures(void) {
     int fail = 0, ok;
     static int fb_window, fake_mgr;
     ANativeWindow *win = (ANativeWindow *)&fb_window;
+    ds_graphics_shutdown();
+
+    /* A common mobile failure: the driver reports 4x MSAA support but cannot
+     * allocate the full-size target. Startup must retry at 1x and present real
+     * content instead of spinning forever behind a black surface. */
+    g_fail_msaa_image_once = 1;
+    ok = ds_graphics_init(NULL, win);
+    if (ok) {
+        Buffer fb = {0};
+        fb.width = g_win_w;
+        fb.height = g_win_h;
+        fb.stride = g_win_w;
+        ok = ds_graphics_begin_frame(&fb);
+        if (ok) {
+            rect(0, 0, 10, 10, 0xff123456);
+            ds_graphics_end_frame();
+        }
+    }
+    g_res.msaa_fallback_ok = ok && vk_msaa_fallback_active &&
+                             vk_msaa_samples == VK_SAMPLE_COUNT_1_BIT &&
+                             ds_graphics_frame_presented();
+    if (!g_res.msaa_fallback_ok) {
+        fail = 1;
+        printf("FAIL: failed full-size MSAA target did not fall back to a presented 1x frame\n");
+    }
     ds_graphics_shutdown();
 
     g_sw_images = 10;
@@ -1589,6 +1633,11 @@ int main(void) {
     if (!g_res.quality_modes_ok) {
         fail = 1;
         printf("FAIL: graphics did not remain on the forced MSAA render path\n");
+    }
+    if (!g_res.presented_content_ok || !g_res.empty_not_presented_ok || !g_res.rejected_present_ok) {
+        fail = 1;
+        printf("FAIL: presented-frame gate (content %d, empty blocked %d, rejected blocked %d)\n",
+               g_res.presented_content_ok, g_res.empty_not_presented_ok, g_res.rejected_present_ok);
     }
     if (g_res.paced_ms < 40) {
         fail = 1;

@@ -68,6 +68,7 @@ static void clear_local_pg_on_account_switch(const char *active_nick) {
     int switching = 0;
     if (net_local_profile_active() == 1) {
         net_local_profile_logout();
+        { char path[320]; data_file_path(path, sizeof(path), VOID_PROGRESS_FILE); remove(path); }
         return;
     }
     lg_lock();
@@ -88,6 +89,7 @@ static void clear_local_pg_on_account_switch(const char *active_nick) {
     pg.loaded = 0;
     pg.ranks_loaded = 0;
     pg_unlock();
+    { char path[320]; data_file_path(path, sizeof(path), VOID_PROGRESS_FILE); remove(path); }
     pending_cls = pending_level = pending_skin = 0;
     progress_write(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
     {
@@ -183,7 +185,8 @@ double net_auth(const char *url, const char *nick, const char *pass) {
                 net_logout();
                 return (double)NET_ERROR;
             }
-            if (restored)
+            if (restored || void_progress_needs_cloud(resp) ||
+                (ruby_progress_owner(active_nick) && ruby_progress_needs_cloud(resp)))
                 push_pg_to_cloud();
             LOG("logged in: '%s' (cups=%d, candies=%d)", active_nick, num_int(resp, "cups", 0), num_int(resp, "candies", 0));
             return (double)NET_LOGIN_OK;
@@ -229,7 +232,8 @@ double net_auth(const char *url, const char *nick, const char *pass) {
             lg_unlock();
             session_save(active_nick, pass);
             settings_pin2_sync_from_cloud_ex(active_nick, nick);
-            if (restored)
+            if (restored || void_progress_needs_cloud(resp) ||
+                (ruby_progress_owner(active_nick) && ruby_progress_needs_cloud(resp)))
                 push_pg_to_cloud();
             LOG("logged in: '%s' (cups=%d, candies=%d)", active_nick, num_int(resp, "cups", 0), num_int(resp, "candies", 0));
             return (double)NET_LOGIN_OK;

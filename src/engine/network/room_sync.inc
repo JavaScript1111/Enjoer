@@ -36,7 +36,7 @@ static int push_state(PushCache *pc, unsigned gen) {
     snprintf(url, sizeof(url), "%s/rooms/%s/players/%d.json", base, room, slot);
     snprintf(body, sizeof(body),
              "{\"uid\":\"%s\",\"nick\":\"%s\",\"x\":%.5f,\"y\":%.5f,\"angle\":%.5f,\"hp\":%.2f,\"alive\":%.0f,\"seq\":%"
-             "lu,\"px\":%.5f,\"py\":%.5f,\"pdx\":%.5f,\"pdy\":%.5f,\"punch\":%.0f,\"sx\":%.5f,\"sy\":%.5f,\"sdx\":%.5f,"
+             "lu,\"px\":%.5f,\"py\":%.5f,\"pdx\":%.5f,\"pdy\":%.5f,\"punch\":%.1f,\"sx\":%.5f,\"sy\":%.5f,\"sdx\":%.5f,"
              "\"sdy\":%.5f,\"snow\":%.0f,\"stx\":%.5f,\"sty\":%.5f,\"sthp\":%.0f,\"s2x\":%.5f,\"s2y\":%.5f,\"s2hp\":%."
              "0f,\"s3x\":%.5f,\"s3y\":%.5f,\"s3hp\":%.0f,\"station\":%.0f,\"dax\":%.5f,\"day\":%.5f,\"dadx\":%.5f,"
              "\"dady\":%.5f,\"dash\":%.0f,\"gbx\":%.5f,\"gby\":%.5f,\"gbdx\":%.5f,\"gbdy\":%.5f,\"grab\":%.0f,\"uzx\":%"
@@ -55,7 +55,15 @@ static int push_state(PushCache *pc, unsigned gen) {
              clamp01(a.xball_x), clamp01(a.xball_y), clamp11(a.xball_dx), clamp11(a.xball_dy), safe(a.xball),
              safe(a.cls), safe(a.level), safe(a.skin));
     net_seal_body(body, sizeof(body));
+    long long started = now_ms();
     int c = fb_http("PUT", url, body, NULL, 0);
+    long long completed = now_ms();
+    lock();
+    if (net_gen_ok(gen) && c == 200) {
+        net.write_ms = (double)(completed - started);
+        net.write_done_at = completed;
+    }
+    unlock();
     if (c != 200 && net_log_ok())
         LOGERR("push state: HTTP %d", c);
     if (c == 200) {

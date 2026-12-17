@@ -414,6 +414,25 @@ void net_save_progress_all(double cups, double candies, double cls, double azum,
                  (int)net_load_bp_xp(), sk, wheel_spins, wheel_wins,
                  ranks[0], ranks[1], ranks[2], ranks[3], ranks[4], ranks[6], ranks[7], af, ar);
 
+        /* A full progress PATCH must carry Ruby too: the async queue
+         * coalesces pending writes instead of merging separate JSON bodies. */
+        {
+            if (ruby_progress_owner(nick)) {
+                int rlv, run;
+                size_t used = strlen(body);
+                ruby_progress_read(&rlv, &run);
+                if (used && body[used - 1] == '}')
+                    snprintf(body + used - 1, sizeof(body) - used + 1,
+                             ",\"ruby_level\":%d,\"ruby_levels\":%d}", rlv, run);
+            }
+        }
+        {
+            int owned, selected; size_t used = strlen(body);
+            void_progress_read(&owned, &selected);
+            if (used && body[used - 1] == '}')
+                snprintf(body + used - 1, sizeof(body) - used + 1,
+                         ",\"void_owned\":%d,\"void_selected\":%d}", owned, selected);
+        }
         cloud_dirty_set(1);
         queue_progress_patch(url, body);
     }

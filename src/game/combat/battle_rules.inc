@@ -1,8 +1,14 @@
 #define CUBE_SPEED_MULT 1.32
+#define LOOK_VOID 16
+#define RUBY_PUSH_RADIUS 140
+#define RUBY_PUSH_DISTANCE 110
+#define RUBY_PUSH_BOX_TIME 0.28
 
 static FighterSpritePair look_sprite_pair(double look) {
     FighterSpritePair pair = {"", ""};
-    if (look == LOOK_AZUM) {
+    if (look == LOOK_VOID) {
+        pair.idle = "void_idle.png"; pair.punch = "void_punch.png";
+    } else if (look == LOOK_AZUM) {
         pair.idle = AZUM_TEX;
         pair.punch = AZUM_PUNCH_TEX;
     } else if (look == LOOK_MEME) {
@@ -11,6 +17,9 @@ static FighterSpritePair look_sprite_pair(double look) {
     } else if (look == LOOK_ZOMBIE) {
         pair.idle = AZUM_ZOMBIE_TEX;
         pair.punch = AZUM_ZOMBIE_PUNCH_TEX;
+    } else if (look == LOOK_CODECRACKER_LOUTKA) {
+        pair.idle = CODECRACKER_LOUTKA_TEX;
+        pair.punch = CODECRACKER_LOUTKA_PUNCH_TEX;
     } else if (look == LOOK_ASTRA_ARCTIC) {
         pair.idle = ASTRA_ARCTIC_TEX;
         pair.punch = ASTRA_ARCTIC_PUNCH_TEX;
@@ -81,6 +90,11 @@ static double look_ready(double look) {
 static double class_is_astra(double cls) { return cls == CLASS_ASTRA; }
 
 static double class_look(double cls, double skin) {
+    if (skin_valid_for_class(cls, skin) != 1) skin = SKIN_NORMAL;
+    if (cls == CLASS_IZUM && skin == SKIN_SPECIAL) return LOOK_VOID;
+    if (cls == CLASS_CODECRACKER && skin == SKIN_PUPPET) {
+        return LOOK_CODECRACKER_LOUTKA;
+    }
     if (cls == CLASS_AZUM && skin == SKIN_MEME) {
         return LOOK_MEME;
     }
@@ -134,12 +148,18 @@ static double card_look(double cls, double skin) {
 /* Placeholder art is used only on class cards. */
 static double class_uses_placeholder_card(double cls) {
     return cls == CLASS_AZUM || cls == CLASS_EBUC || cls == CLASS_ASTRA || cls == CLASS_CODECRACKER ||
-           cls == CLASS_IZUM;
+           cls == CLASS_IZUM || cls == CLASS_RUBY;
 }
 
 static const char *class_card_tex(double cls, double skin) {
     if (cls == CLASS_AZUM && skin == SKIN_MEME) {
         return AZUM_MEME_AVATAR_TEX;
+    }
+    if (cls == CLASS_AZUM && skin == SKIN_ZOMBIE) return AZUM_ZOMBIE_CARD_TEX;
+    if (cls == CLASS_EBUC && skin == SKIN_SPECIAL) return EBUC_ELF_CARD_TEX;
+    if (cls == CLASS_ASTRA && skin == SKIN_SPECIAL) return ASTRA_XASTRA_CARD_TEX;
+    if (cls == CLASS_AZUM && skin == SKIN_NORMAL) {
+        return AZUM_CARD_TEX;
     }
     if (cls == CLASS_ORDINARY) {
         return ORDINARY_CARD_TEX;
@@ -160,7 +180,7 @@ static double class_card_render_ready(double cls, double skin) { return tex_read
 
 static double class_has_super(double cls) {
     if (cls == CLASS_AZUM || cls == CLASS_SANTA || cls == CLASS_EBUC || cls == CLASS_CODECRACKER ||
-        cls == CLASS_IZUM || class_is_astra(cls)) {
+        cls == CLASS_IZUM || cls == CLASS_RUBY || class_is_astra(cls)) {
         return 1;
     }
     return 0;

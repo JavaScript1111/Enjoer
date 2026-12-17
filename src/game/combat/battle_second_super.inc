@@ -22,6 +22,7 @@ static const char *izum_borrowed_label(void) {
 }
 
 static const char *super_label_for(double cls, double slot) {
+    if (cls == CLASS_RUBY) return slot == 1 ? "Stone" : "Push";
     if (cls == CLASS_IZUM) return slot == 1 ? izum_borrowed_label() : "Reroll";
     if (cls == CLASS_AZUM) {
         return slot == 1 ? "Dash" : "Life";
@@ -43,12 +44,31 @@ static const char *super_label_for(double cls, double slot) {
 
 static void reset_second_super(void) {
     super2_cd = 0;
+    santa_back_active = 0; santa_back_hit = 0;
+    ruby_stone_t = 0;
+    ruby_drain_t = 1;
+    ruby_push_t = 0;
     izum_reroll_cd = 0;
     /* A battle opens with a real borrowed ability, not an empty pad. */
     izum_first_ability = rand() % IZUM_BORROW_COUNT;
 }
 
 static void tick_second_super(void) {
+    ruby_push_t = tick_down(ruby_push_t);
+    if (player_class == CLASS_RUBY && finished == 0 && player->hp > 0) {
+        /* Spread the same 10% heal evenly over the four-second stone form. */
+        double heal_dt = fmin(fmax(dt, 0), ruby_stone_t);
+        player->hp = clamp(player->hp + player->max_hp * (player_level >= 1 ? 0.12 : 0.10) * heal_dt / 4.0, 0, player->max_hp);
+        ruby_drain_t -= dt;
+        while (ruby_drain_t <= 0 && player->hp > 0) {
+            ruby_drain_t += 1;
+            player->hp = clamp(player->hp - player->max_hp * 0.01,
+                               ruby_stone_t > 0 ? 0.01 : 0, player->max_hp);
+        }
+        ruby_stone_t = tick_down(ruby_stone_t);
+        if (player->hp <= 0) { death_resolve_player(); return; }
+    }
+
     super2_cd = tick_down(super2_cd);
     azum_revive_fx_t = tick_down(azum_revive_fx_t);
     izum_reroll_cd = tick_down(izum_reroll_cd);
@@ -151,12 +171,12 @@ static void izum_reroll_first_ability(void) {
     izum_reroll_cd = admin_cheat_nocd() == 1 ? 0 : izum_reroll_cd_time;
     super2_cd = izum_reroll_cd;
     queued_super = 0;
-    ability_snd(REROLL_SOUND);
+    ability_snd(current_skin() == SKIN_SPECIAL ? "void_reroll.wav" : REROLL_SOUND);
     ds_log("izum rerolled first ability to %s", izum_borrowed_label());
 }
 
 /* A backward escape uses the already collision-safe quick-dash path, but is
- * shorter and has its own cooldown: it is Santa's second super, not the
+ * longer and has its own cooldown: it is Santa's second super, not the
  * universal quick dash. */
 static void start_santa_back_dash(void) {
     if (player_class != CLASS_SANTA || finished != 0 || super2_cd > 0 || quick_dash_t > 0 || player_stun > 0 ||
@@ -166,6 +186,10 @@ static void start_santa_back_dash(void) {
     quick_dash_dx = -cos(player->angle);
     quick_dash_dy = -sin(player->angle);
     quick_dash_t = quick_dash_time * SANTA_BACK_DASH_SCALE;
+    santa_back_active = 1; santa_back_hit = 0;
+    dash_x0 = player->x; dash_y0 = player->y;
+    dash_dx = quick_dash_dx; dash_dy = quick_dash_dy;
+    dash_seq = floor(dash_seq) + 1; dash_pub = 0;
     quick_dash_boost_t = 0;
     quick_dash_boost_suppressed = 1;
     super2_cd = admin_cheat_nocd() == 1 ? 0 : super_cd_time;
@@ -194,13 +218,38 @@ static void codecracker_cancel_overclock_dash(void) {
     punch->hit = 0;
     punch_left = 0;
     queued_punch = 0;
-    ability_snd(CANCEL_SOUND);
+    ability_snd(current_skin() == SKIN_PUPPET ? "puppet_strings.wav" : CANCEL_SOUND);
 }
 
 /* The second pad is always a specific action for the active class.  It never
  * changes the meaning of the first pad, so Astra's shield remains visible
  * while its separate strike becomes available after a successful parry. */
 static void fire_super2(void) {
+    if (player_class == CLASS_RUBY) {
+        if (ruby_allowed() != 1 || finished != 0 || super2_cd > 0 || player_stun > 0 ||
+            player_freeze > 0 || player_grabbed() == 1) return;
+        super2_cd = admin_cheat_nocd() == 1 ? 0 : (player_level >= 4 ? 4 : 5);
+        player->hp = clamp(player->hp - player->max_hp * (player_level >= 2 ? 0.06 : 0.08), ruby_stone_t > 0 ? 0.01 : 0, player->max_hp);
+        if (player->hp <= 0) { death_resolve_player(); return; }
+        ruby_push_x = player->x; ruby_push_y = player->y;
+        ruby_push_dx = cos(player->angle); ruby_push_dy = sin(player->angle);
+        ruby_push_t = RUBY_PUSH_BOX_TIME;
+        if (game_state == ST_SOLO || game_state == ST_BOSS) ruby_deflect_projectiles(ruby_push_x, ruby_push_y);
+        if (game_state == ST_ONLINE) {
+            /* Fractional sequence marks a Ruby push, not a normal punch. */
+            punch->active = 0; punch_left = 0;
+            punch->x = player->x; punch->y = player->y;
+            punch->dx = cos(player->angle); punch->dy = sin(player->angle);
+            punch->shot = floor(punch->shot) + 1.5;
+        } else if ((game_state == ST_SOLO || game_state == ST_BOSS) && enemy->hp > 0 &&
+                   circle_hits_enemy(ruby_push_x, ruby_push_y, RUBY_PUSH_RADIUS) == 1 &&
+                   ice_segment_hits(ruby_push_x, ruby_push_y, enemy->x, enemy->y, 0) == 0) {
+            punch_knockback_enemy(enemy->x - player->x, enemy->y - player->y);
+            enemy_push_distance = RUBY_PUSH_DISTANCE;
+        }
+        return;
+    }
+
     if (player_class == CLASS_IZUM) {
         izum_reroll_first_ability();
         return;

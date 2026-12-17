@@ -7,7 +7,7 @@ static char s_acct_del_pass[64];
 
 static void acct_wipe_local(void) {
     static const char *const files[] = {SESSION_FILE, PROGRESS_FILE, CLASS_RANK_FILE, PLAYTIME_FILE,
-                                        ACHIEVEMENTS_FILE, PROGRESS_DIRTY_FILE, PROMO_FILE};
+                                        ACHIEVEMENTS_FILE, PROGRESS_DIRTY_FILE, PROMO_FILE, VOID_PROGRESS_FILE};
     char path[320], deleted_nick[LOGIN_NICK_MAX + 2] = "";
     size_t i;
     lg_lock();
@@ -18,6 +18,10 @@ static void acct_wipe_local(void) {
     fb_store_tokens("", "", 0);
     for (i = 0; i < sizeof(files) / sizeof(files[0]); i++) {
         data_file_path(path, sizeof(path), files[i]);
+        remove(path);
+    }
+    if (ruby_progress_owner(deleted_nick)) {
+        data_file_path(path, sizeof(path), RUBY_PROGRESS_FILE);
         remove(path);
     }
     if (deleted_nick[0]) {

@@ -2,14 +2,14 @@
 """Copyright notice for every sound the game ships.
 
 Most of the Cubic Battle 4 audio is generated in ``tools/``. The separately
-provided ``azum_meme_dash.wav`` is a user-supplied Meme Azum dash recording;
-its ownership and permissions have not been independently verified and it is
-not represented as an original project recording.
+provided ``azum_meme_dash.wav`` and lobby track ``calm.wav`` are user-supplied
+recordings; their ownership and permissions have not been independently verified
+and they are not represented as original project recordings.
 
 This module defines the WAV metadata used by the audio generators. They write
 the project notice into generated files as a RIFF ``LIST``/``INFO`` chunk; the
-user-supplied Meme Azum dash sound carries the separate, explicit unverified-rights
-notice instead:
+user-supplied Meme Azum dash sound and calm lobby track carry separate explicit
+unverified-rights notices instead:
 
 * ``INAM`` - the name of the track;
 * ``IART`` - the author (the rights holder of the project);
@@ -45,6 +45,9 @@ ORIGIN = "Original work synthesised by the Cubic Battle 4 tools. No samples, no 
 USER_MEME_DASH_ARTIST = "User-provided recording"
 USER_MEME_DASH_COPYRIGHT = "User-provided recording; rights not independently verified."
 USER_MEME_DASH_ORIGIN = "User supplied this recording as the Meme Azum dash sound; ownership and permissions have not been independently verified."
+USER_CALM_ARTIST = "User-provided recording"
+USER_CALM_COPYRIGHT = "User-provided recording; rights not independently verified."
+USER_CALM_ORIGIN = "User supplied calm.wav as lobby music; ownership and permissions have not been independently verified."
 
 
 def _info_chunk(track_name: str, generator: str, artist: str = RIGHTS_HOLDER_LATIN,

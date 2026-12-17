@@ -16,7 +16,6 @@ SHADERS = [
     ("solid_frag", "solid.frag"),
     ("image_frag", "image.frag"),
     ("tint_frag", "tint.frag"),
-    ("glass_frag", "glass.frag"),
     ("smaa_frag", "smaa.frag"),
 ]
 

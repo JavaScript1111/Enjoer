@@ -121,9 +121,9 @@ static int apply_user_json_keep_local(const char *resp) {
         restored = 1;
     }
     {
-        int merged_sk = (pg.azum_skin | (local_sk & (95 | 512 | 1024))) & SKIN_FLAGS_MAX;
+        int merged_sk = (pg.azum_skin | (local_sk & (95 | 512 | 1024 | 2048))) & SKIN_FLAGS_MAX;
         if (dirty) {
-            merged_sk = (merged_sk & ~(32 | 64 | 512 | 1024)) | (local_sk & (32 | 64 | 512 | 1024));
+            merged_sk = (merged_sk & ~(32 | 64 | 512 | 1024 | 2048)) | (local_sk & (32 | 64 | 512 | 1024 | 2048));
         }
         if (merged_sk != pg.azum_skin) {
             pg.azum_skin = merged_sk;

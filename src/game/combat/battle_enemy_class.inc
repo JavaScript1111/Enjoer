@@ -27,6 +27,7 @@ static void enemy_reset_class_state(void) {
     enemy_dash_x0 = 0;
     enemy_dash_y0 = 0;
     enemy_quick_dash_t = 0;
+    enemy_santa_back_active = 0; enemy_santa_back_hit = 0;
     enemy_quick_dash_cd = 0;
     enemy_quick_dash_dx = 1;
     enemy_quick_dash_dy = 0;
@@ -36,6 +37,13 @@ static void enemy_reset_class_state(void) {
         enemy->pvx = 0;
         enemy->pvy = 0;
         enemy->seen = 0;
+        enemy->plan = 0;
+        enemy->plan_time = 0;
+        enemy->attack_pressure = 0;
+        enemy->player_attack_seen = 0;
+        enemy->player_attack_age = 0;
+        enemy->dodge_x = 0;
+        enemy->dodge_y = 0;
     }
     enemy_grab_clear();
     egrab_x = 0;
@@ -68,7 +76,8 @@ static double enemy_pick_random_skin(double cls) {
     if (cls == CLASS_CODECRACKER) {
         return SKIN_NORMAL;
     }
-    if (rand() % 4 == 0 && look_ready(class_look(cls, SKIN_SPECIAL)) == 1) {
+    if (rand() % 4 == 0 && skin_valid_for_class(cls, SKIN_SPECIAL) == 1 &&
+        look_ready(class_look(cls, SKIN_SPECIAL)) == 1) {
         return SKIN_SPECIAL;
     }
     return SKIN_NORMAL;
@@ -138,7 +147,7 @@ static double enemy_izum_reroll(void) {
     }
     enemy_izum_ability = next;
     enemy_izum_reroll_cd = izum_reroll_cd_time;
-    ability_snd(REROLL_SOUND);
+    ability_snd(enemy_skin == SKIN_SPECIAL ? "void_reroll.wav" : REROLL_SOUND);
     ds_log("enemy Izum reroll -> %g", enemy_izum_ability);
     return 1;
 }
@@ -155,6 +164,7 @@ static double enemy_apply_damage(double dmg) {
         return 1;
     }
     dmg = dmg * weak_hit_damage_mult();
+    if (enemy_class == CLASS_SANTA && enemy_santa_back_active && enemy_quick_dash_t > 0) dmg *= 1.10;
     dmg = dmg * admin_cheat_damage_mult();
     if (enemy_revive_prot > 0) {
         dmg_from_k = 0;

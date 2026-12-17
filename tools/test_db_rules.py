@@ -91,8 +91,10 @@ def main() -> int:
         return fail("playtime must be bounded and monotonic")
     if "<= 12" not in profile.get("bp", {}).get(".validate", ""):
         return fail("the complete 12-tier Battle Pass cannot be saved")
-    if "<= 2047" not in profile.get("azum_skin", {}).get(".validate", ""):
+    if "<= 4095" not in profile.get("azum_skin", {}).get(".validate", ""):
         return fail("Battle Pass skin entitlement and selection flags cannot be saved")
+    if "<= 511" not in profile.get("ach_flags", {}).get(".validate", ""):
+        return fail("the opravdová marioneta achievement flag cannot be saved")
     private_settings = rules.get("user_settings", {}).get("$nick", {})
     own_account = private_settings.get(".read", "")
     if "== $nick.toLowerCase()" not in own_account or \

@@ -16,8 +16,6 @@ ST_BOSS_LEVELS = 18;
 ST_BOSS = 19;
 /* MSAA is the default graphics mode; the single Settings button cycles modes. */
 graphics_mode = 1;
-/* Liquid glass is opt-in because it performs a real backdrop copy and blur. */
-liquid_glass = 0;
 game_state = 0;
 /* English is the fresh-install language; Settings cycles to Russian. */
 language = 0;
@@ -45,7 +43,7 @@ lobby_rows = 5;
 modes_rows = 5;
 screen_margin = 40;
 class_action_gap = 40;
-class_count = 7;
+class_count = 8;
 class_gap = 14;
 /* Shop card layout dimensions. */
 class_card_h = 316;
@@ -75,6 +73,8 @@ class_msg_kind = 0;
 level_msg_t = 0;
 level_msg_kind = 0;
 skin_msg_t = 0;
+skin_msg_class = -1;
+skin_msg_skin = -1;
 achievement_mask = 0;
 ACH_FIRST_WIN = 2;
 ACH_ALL_CHARACTERS = 8;
@@ -83,6 +83,7 @@ ACH_LEGENDS = 16;
 ACH_LAST_HP = 32;
 ACH_EAX229 = 64;
 ACH_BUK_GIFT = 128;
+ACH_TRUE_PUPPET = 256;
 ACH_LEGENDS_NEED = 7;
 azum_revive_count = 0;
 ach_toast_bit = 0;
@@ -134,6 +135,10 @@ CLASS_ASTRA = 4;
 /* ID 5 remains the legacy Astra variant; never reuse it. */
 CLASS_CODECRACKER = 6;
 CLASS_IZUM = 7;
+CLASS_RUBY = 8;
+ruby_stone_t = 0;
+ruby_drain_t = 1;
+ruby_push_t = 0; ruby_push_x = 0; ruby_push_y = 0; ruby_push_dx = 1; ruby_push_dy = 0;
 player_class = 0;
 azum_revived = 0;
 azum_revive_fx_t = 0;
@@ -167,8 +172,12 @@ SKIN_ZOMBIE = 1;
 SKIN_ASTRA_ARCTIC = 2;
 SKIN_GARLAND = 2;
 SKIN_MEME = 3;
+/* Loutka is the CodeCracker appearance rewarded by opravdová marioneta. */
+SKIN_PUPPET = 1;
 /* Azum has Normal, Zombie and the private Meme skin; Astra has an Arctic skin. */
 SKIN_COUNT = 4;
+codecracker_skin = 0;
+void_skin_owned = 0; void_skin_selected = 0;
 ordinary_gold_skin = 0;
 ordinary_gold_owned = 0;
 ordinary_garland_owned = 0;
@@ -188,6 +197,7 @@ LOOK_ASTRA_BASE = 11;
 LOOK_MEME = 12;
 LOOK_ASTRA_ARCTIC = 13;
 LOOK_ORDINARY_GARLAND = 14;
+LOOK_CODECRACKER_LOUTKA = 15;
 azum_tex_ok = 0;
 azum_zombie_tex_ok = 0;
 azum_zombie_punch_tex_ok = 0;
@@ -208,6 +218,8 @@ santa_punch_tex_ok = 0;
 ebuc_punch_tex_ok = 0;
 ebuc_elf_tex_ok = 0;
 ebuc_elf_punch_tex_ok = 0;
+codecracker_loutka_tex_ok = 0;
+codecracker_loutka_punch_tex_ok = 0;
 astra_tex_ok = 0;
 astra_punch_tex_ok = 0;
 astra_base_tex_ok = 0;
@@ -296,7 +308,6 @@ enemy_human_miss = 0.05;
 enemy_human_react_min = 0.08;
 enemy_human_react_max = 0.18;
 enemy_human_speed_var = 0.12;
-enemy_human_dodge_fail = 0.38;
 /* Keep CLASS_ORDINARY at 65% in Solo (special classes sum to 35%). */
 enemy_class_azum_chance = 8;
 enemy_class_ebuc_chance = 4;
@@ -501,7 +512,7 @@ login_btn_gap = 22;
 login_nick = "";
 login_pass = "";
 login_pin2 = "";
-LOBBY_MUSIC = "lobby.wav";
+LOBBY_MUSIC = "calm.wav";
 LOBBY_MUSIC_WINTER = "lobby_winter.wav";
 /* Quiet ambient beds under the two menu themes (own level, own fade). */
 AMBIENT_ORDINARY = "ambient_lobby.wav";

@@ -1,8 +1,15 @@
+/* The boss shield is defined later in the combined combat translation unit. */
+static double boss_shield_t;
+
 #define PUNCH_LUNGE_TIME 0.16
 #define PUNCH_KNOCKBACK_TIME 0.18
 
+static double player_push_distance;
+static double enemy_push_distance;
+
 static double player_walk_speed(void) {
     double spd = joy_speed * CUBE_SPEED_MULT;
+    if (player_class == CLASS_RUBY && ruby_stone_t > 0) spd *= 0.1;
     if (player_class == CLASS_AZUM && player_level >= 2) {
         spd = spd * (1 + azum_speed_bonus);
     } else if (player_class == CLASS_ORDINARY && player_level >= 2) {
@@ -218,17 +225,17 @@ static void punch_knockback_reset(void) {
 }
 
 /* Return this frame's eased slice of the fixed knockback distance. */
-static double punch_knockback_step(double *left) {
+static double punch_knockback_step(double *left, double distance) {
     if (*left <= 0) return 0;
     double old_p = clamp(1 - *left / PUNCH_KNOCKBACK_TIME, 0, 1);
     *left = *left - dt;
     if (*left < 0) *left = 0;
     double new_p = clamp(1 - *left / PUNCH_KNOCKBACK_TIME, 0, 1);
-    return punch_knockback_distance * (punch_motion_ease(new_p) - punch_motion_ease(old_p));
+    return distance * (punch_motion_ease(new_p) - punch_motion_ease(old_p));
 }
 
 static void tick_punch_knockback(void) {
-    double step = punch_knockback_step(&punch_player_push_left);
+    double step = punch_knockback_step(&punch_player_push_left, player_push_distance);
     if (step > 0) {
         ice_move_body(&player->x, &player->y, player_half(),
                       player->x + punch_player_push_dx * step,
@@ -236,7 +243,7 @@ static void tick_punch_knockback(void) {
         player->x = clamp(player->x, player->size, battle_world_w() - player->size);
         player->y = clamp(player->y, player->size, battle_world_h() - player->size);
     }
-    step = punch_knockback_step(&punch_enemy_push_left);
+    step = punch_knockback_step(&punch_enemy_push_left, enemy_push_distance);
     if (step > 0) {
         ice_move_enemy_body(&enemy->x, &enemy->y, enemy_half(),
                             enemy->x + punch_enemy_push_dx * step,
@@ -252,6 +259,7 @@ static void punch_knockback_enemy(double dx, double dy) {
     punch_enemy_push_dx = dx / len;
     punch_enemy_push_dy = dy / len;
     punch_enemy_push_left = PUNCH_KNOCKBACK_TIME;
+    enemy_push_distance = punch_knockback_distance;
     enemy->svx = 0;
     enemy->svy = 0;
 }
@@ -262,6 +270,7 @@ static void punch_knockback_player(double dx, double dy) {
     punch_player_push_dx = dx / len;
     punch_player_push_dy = dy / len;
     punch_player_push_left = PUNCH_KNOCKBACK_TIME;
+    player_push_distance = punch_knockback_distance;
     player_vx = 0;
     player_vy = 0;
     player_stop_from = 0;
@@ -302,6 +311,7 @@ static void move_player(void) {
     }
     if (quick_dash_t > 0) {
         /* Clamp the last frame so dash travel stays stable. */
+        double old_x = player->x, old_y = player->y;
         double step = dt;
         if (step > quick_dash_t) {
             step = quick_dash_t;
@@ -323,6 +333,18 @@ static void move_player(void) {
             player->x = x0;
             player->y = y0;
             ice_move_body(&player->x, &player->y, player_half(), nx, ny);
+        }
+        if (santa_back_active && !santa_back_hit &&
+            (game_state == ST_SOLO || game_state == ST_BOSS) && enemy->hp > 0 &&
+            ball_seg_hits_fighter(old_x, old_y, player->x, player->y, SANTA_BACK_HIT_RADIUS,
+                                  enemy->x, enemy->y, enemy->angle, enemy_scale) &&
+            !ice_segment_hits(player->x, player->y, enemy->x, enemy->y, 0)) {
+            santa_back_hit = 1;
+            if (enemy_revive_prot <= 0) {
+                double dmg = player_damage_bonus(SANTA_BACK_DAMAGE);
+                if (game_state == ST_BOSS && boss_shield_t > 0) dmg *= 0.25;
+                enemy_apply_damage_at(dmg, player->x, player->y);
+            }
         }
         tick_dust(quick_dash_dx, quick_dash_dy, 1);
         return;
@@ -685,8 +707,9 @@ static void enemy_track_player(void) {
         vx = vx / sp * max_track;
         vy = vy / sp * max_track;
     }
-    vx = vx + (rand() % 100 - 50) / 100.0 * 7;
-    vy = vy + (rand() % 100 - 50) / 100.0 * 7;
+    /* Smooth the measured velocity instead of injecting fresh random noise on
+     * every frame.  Human aim error is applied once when an attack is chosen;
+     * keeping the observation stable lets pursuit and projectile lead agree. */
     enemy->pvx = lerp(enemy->pvx, vx, 0.34);
     enemy->pvy = lerp(enemy->pvy, vy, 0.34);
     enemy->px = player->x;
@@ -694,10 +717,10 @@ static void enemy_track_player(void) {
 }
 
 static void enemy_predict(double lead) {
-    double errx = (rand() % 100 - 50) / 100.0 * 10;
-    double erry = (rand() % 100 - 50) / 100.0 * 10;
-    aim_tx = clamp(player->x + enemy->pvx * lead + errx, player->size, battle_world_w() - player->size);
-    aim_ty = clamp(player->y + enemy->pvy * lead + erry, player->size, battle_world_h() - player->size);
+    /* The bot only extrapolates velocity it has already observed.  This is
+     * deliberate prediction, not access to future player input. */
+    aim_tx = clamp(player->x + enemy->pvx * lead, player->size, battle_world_w() - player->size);
+    aim_ty = clamp(player->y + enemy->pvy * lead, player->size, battle_world_h() - player->size);
 }
 
 static double enemy_would_hit(void) {
@@ -727,16 +750,40 @@ static double enemy_free_window(void) {
     return 0;
 }
 
+static double enemy_flank_score(double side) {
+    double dx = player->x - enemy->x;
+    double dy = player->y - enemy->y;
+    double d = sqrt(dx * dx + dy * dy);
+    if (d < 1) {
+        d = 1;
+    }
+    double tx = 0 - dy / d * side;
+    double ty = dx / d * side;
+    double cx = enemy->x + tx * 120 - dx / d * 18;
+    double cy = enemy->y + ty * 120 - dy / d * 18;
+    double margin = enemy->size + 18;
+    double room = fmin(fmin(cx - margin, battle_world_w() - margin - cx),
+                       fmin(cy - margin, battle_world_h() - margin - cy));
+    double score = room * 2.0;
+    /* Do not orbit into the lane the player is already covering. */
+    if (strip_hits_box(player->x, player->y, cos(player->angle), sin(player->angle), punch_forward_offset,
+                       punch_forward_offset + punch_reach, punch_width / 2, cx, cy, enemy->angle,
+                       enemy_half()) == 1) {
+        score = score - 320;
+    }
+    if (ice_segment_hits(enemy->x, enemy->y, cx, cy, enemy_half()) == 1) {
+        score = score - 600;
+    }
+    if ((side > 0 && enemy->strafe > 0) || (side < 0 && enemy->strafe < 0)) {
+        score = score + 10; /* avoid indecisive left/right flicker on ties */
+    }
+    return score;
+}
+
 static void enemy_pick_flank(void) {
-    double side = (enemy->y - player->y) * cos(player->angle) - (enemy->x - player->x) * sin(player->angle);
-    if (side >= 0) {
-        enemy->strafe = 1;
-    } else {
-        enemy->strafe = -1;
-    }
-    if (rand() % 100 < 22) {
-        enemy->strafe = 0 - enemy->strafe;
-    }
+    double left = enemy_flank_score(1);
+    double right = enemy_flank_score(-1);
+    enemy->strafe = left >= right ? 1 : -1;
 }
 
 static double enemy_roll_cooldown(void) {

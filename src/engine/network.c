@@ -4,6 +4,8 @@
 #include "engine/network/cloud_patch.inc"
 #include "engine/network/progress_file.inc"
 #include "engine/network/progress_ranks.inc"
+#include "engine/network/ruby_progress.inc"
+#include "engine/network/void_progress.inc"
 #include "engine/network/progress_levels.inc"
 #include "engine/network/auth_json.inc"
 #ifdef CB_PC

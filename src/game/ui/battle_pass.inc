@@ -88,7 +88,8 @@ static const char *bp_reward_text(double t) {
     if (t == 9) return ds_concat("+150 ", tr_cups_unit());
     if (t == 10) return language == 1 ? "Дед Мороз" : "Santa";
     if (t == 11) return ds_concat("+225 ", tr_cups_unit());
-    return language == 1 ? "Арктический Дед Мороз" : "Arctic Santa";
+    if (t == 12) return language == 1 ? "Арктический Дед Мороз" : "Arctic Santa";
+    return "";
 }
 
 static void bp_grant(double t) {
@@ -123,6 +124,7 @@ static void bp_grant(double t) {
 }
 
 static void bp_claim(double t) {
+    if (t != floor(t) || t < 1 || t > BP_TIERS) return;
     if (bpass_allowed() != 1) {
         return;
     }
@@ -234,7 +236,7 @@ static void bp_draw_card(double t) {
     double p = button_press_k(x, y, w, h);
     uint32_t pressed_face = (uint32_t)shade(face, 1 - PRESS_SHADE * p);
 
-    button_face_radius(x, y, w, h, 22, pressed_face);
+    roundrect(x, y, w, h, 22, pressed_face);
     roundrect_outline(x, y, w, h, 22, ready == 1 ? 3 : 2, edge);
     if (hidden == 1) {
         text_in_box(tier, x + 12, y + 14, w - 24, 26, 0xFFD5DCE6u,

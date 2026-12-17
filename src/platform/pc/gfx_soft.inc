@@ -9,8 +9,6 @@ static uint32_t *pc_font_tex_slots[2];
 static int pc_font_w_slots[2], pc_font_h_slots[2];
 static uint32_t *pc_smaa_scratch;
 static size_t pc_smaa_cap;
-static uint32_t *pc_glass_snapshot;
-static size_t pc_glass_snapshot_cap;
 
 static void pc_set_clip(float x, float y, float w, float h) {
     if (w <= 0.0f || h <= 0.0f) {
@@ -183,7 +181,10 @@ static void ds_vk_process_pending_uploads(void) {
     }
 }
 
-static void ds_vk_end_frame_backend(void) { pc_render_frame(); }
+static int ds_vk_end_frame_backend(void) {
+    pc_render_frame();
+    return 1;
+}
 
 static void ds_vk_pace_frame(void) { /* pacing lives in the PC main loop */ }
 
@@ -204,9 +205,6 @@ static void ds_vk_shutdown_backend(void) {
     free(pc_smaa_scratch);
     pc_smaa_scratch = NULL;
     pc_smaa_cap = 0;
-    free(pc_glass_snapshot);
-    pc_glass_snapshot = NULL;
-    pc_glass_snapshot_cap = 0;
     vk_font_desc = 0;
     vk_pending_font = 0;
 }

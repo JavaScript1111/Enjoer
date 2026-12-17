@@ -55,7 +55,13 @@ static Enemy *enemy_new(void) {
     self->react = 0;
     self->speed_var = 1;
     self->aim_err = 0;
-    self->hesit = 0;
+    self->plan = 0;
+    self->plan_time = 0;
+    self->attack_pressure = 0;
+    self->player_attack_seen = 0;
+    self->player_attack_age = 0;
+    self->dodge_x = 0;
+    self->dodge_y = 0;
     return self;
 }
 

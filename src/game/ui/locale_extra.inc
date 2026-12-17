@@ -53,17 +53,10 @@ static const char *tr_hack_root_only(void) {
     return "Only the root admin can start the H4c4k0r raid";
 }
 
-static const char *tr_skins_note_for(double cls) {
-    if (cls == CLASS_ORDINARY) {
-        return language == 1 ? "Скин Pumpkin выпадает с колеса фортуны" : "Pumpkin skin is a Fortune wheel reward";
-    }
-    if (cls == CLASS_EBUC) {
-        return language == 1 ? "Скин «Эльф»: награда 3-го уровня Баттл-пасса"
-                             : "Elf skin: Battle Pass tier 3 reward";
-    }
-    if (cls == CLASS_ASTRA) {
-        return language == 1 ? "Скин открывается при покупке Астры" : "Skin included with Astra";
-    }
-    return tr_skins_need_legends();
+/* A locked-card click repeats that exact card's requirement.  Keeping this
+ * keyed by both class and skin prevents shared numeric skin IDs from borrowing
+ * another class's achievement or reward source. */
+static const char *tr_skins_note_for(double cls, double skin) {
+    return skin_hint_for(cls, skin);
 }
 

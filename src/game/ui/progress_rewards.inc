@@ -82,8 +82,9 @@ static void save_progress(void) {
                          class_unlocked_of(CLASS_CODECRACKER));
     net_save_izum(class_owned_of(CLASS_IZUM), class_level_of(CLASS_IZUM), class_unlocked_of(CLASS_IZUM));
     net_save_astra(class_owned_of(CLASS_ASTRA), class_level_of(CLASS_ASTRA), class_unlocked_of(CLASS_ASTRA));
-    net_save_progress_all(cups, candies, player_class, class_owned_of(CLASS_AZUM), class_owned_of(CLASS_SANTA),
-                          class_owned_of(CLASS_EBUC), player_level, levels_unlocked, class_level_of(CLASS_ORDINARY),
+    net_save_progress_all(cups, candies, player_class == CLASS_RUBY ? CLASS_ORDINARY : player_class, class_owned_of(CLASS_AZUM), class_owned_of(CLASS_SANTA),
+                          class_owned_of(CLASS_EBUC), player_class == CLASS_RUBY ? class_level_of(CLASS_ORDINARY) : player_level,
+                          player_class == CLASS_RUBY ? class_unlocked_of(CLASS_ORDINARY) : levels_unlocked, class_level_of(CLASS_ORDINARY),
                           class_unlocked_of(CLASS_ORDINARY), class_level_of(CLASS_AZUM), class_unlocked_of(CLASS_AZUM),
                           class_level_of(CLASS_SANTA), class_unlocked_of(CLASS_SANTA), class_level_of(CLASS_EBUC),
                           class_unlocked_of(CLASS_EBUC), bp_lv, skin_flags());
@@ -143,14 +144,20 @@ static double skin_flags(void) {
     if (meme_skin_selected == 1 && meme_skin_user() == 1) {
         f = f + 1024;
     }
+    if (codecracker_skin == SKIN_PUPPET) {
+        f = f + 2048;
+    }
     return f;
 }
 
 static void progress_push_to_net(void) {
     double network_skin = current_skin();
-    net_set_class(player_class);
+    /* Wire-compatible private class: the otherwise invalid Ordinary/skin 3
+     * combination identifies Ruby only when the authenticated nick is owner.
+     * Old clients fall back to Ordinary and existing Firebase rules still work. */
+    net_set_class(player_class == CLASS_RUBY ? CLASS_ORDINARY : player_class);
     net_set_level(player_level);
-    net_set_skin(network_skin);
+    net_set_skin(player_class == CLASS_RUBY ? 3 : network_skin);
 }
 
 static void progress_normalize(void) {
@@ -178,24 +185,28 @@ static void progress_normalize(void) {
     ebuc_elf_owned = ebuc_elf_owned == 1 ? 1 : 0;
     astra_arctic_owned = astra_arctic_owned == 1 ? 1 : 0;
     ordinary_garland_owned = ordinary_garland_owned == 1 ? 1 : 0;
-    if (azum_skin < SKIN_NORMAL || azum_skin > SKIN_MEME) {
+    /* Validate every equipped value as a class/skin pair. Numeric skin IDs are
+     * shared, so a range check alone can preserve another class's skin. */
+    if (skin_valid_for_class(CLASS_AZUM, azum_skin) != 1 || azum_skin == SKIN_MEME) {
         azum_skin = SKIN_NORMAL;
     }
     if (meme_skin_selected != 1 || meme_skin_user() != 1) {
         meme_skin_selected = 0;
     }
-    if (ebuc_skin != SKIN_NORMAL && ebuc_skin != SKIN_SPECIAL) {
-        ebuc_skin = SKIN_NORMAL;
+    if (skin_valid_for_class(CLASS_EBUC, ebuc_skin) != 1) ebuc_skin = SKIN_NORMAL;
+    if (skin_valid_for_class(CLASS_CODECRACKER, codecracker_skin) != 1) codecracker_skin = SKIN_NORMAL;
+    if (codecracker_skin == SKIN_PUPPET && has_achievement(ACH_TRUE_PUPPET) == 0) {
+        codecracker_skin = SKIN_NORMAL;
     }
-    if (astra_skin < SKIN_NORMAL || astra_skin > SKIN_ASTRA_ARCTIC || class_owned_of(CLASS_ASTRA) == 0) {
+    if (skin_valid_for_class(CLASS_ASTRA, astra_skin) != 1 || class_owned_of(CLASS_ASTRA) == 0) {
         astra_skin = SKIN_NORMAL;
     }
-    if (santa_skin < SKIN_NORMAL || santa_skin > SKIN_SPECIAL || class_owned_of(CLASS_SANTA) == 0 ||
+    if (skin_valid_for_class(CLASS_SANTA, santa_skin) != 1 || class_owned_of(CLASS_SANTA) == 0 ||
         (santa_skin == SKIN_SPECIAL && bp_claimed < 12)) {
         santa_skin = SKIN_NORMAL;
     }
     ordinary_gold_owned = ordinary_gold_owned == 1 ? 1 : 0;
-    if (ordinary_gold_skin < SKIN_NORMAL || ordinary_gold_skin > SKIN_GARLAND) {
+    if (skin_valid_for_class(CLASS_ORDINARY, ordinary_gold_skin) != 1) {
         ordinary_gold_skin = SKIN_NORMAL;
     }
     if (ordinary_gold_skin == SKIN_SPECIAL && ordinary_gold_owned == 0) {
@@ -227,7 +238,7 @@ static void progress_normalize(void) {
     if (player_class == CLASS_SANTA && class_owned_of(CLASS_SANTA) == 0) {
         player_class = CLASS_ORDINARY;
     }
-    if (class_id_valid(player_class) == 0 || class_owned_of(player_class) == 0) {
+    if (class_id_valid(player_class) == 0 || class_visible(player_class) == 0 || class_owned_of(player_class) == 0) {
         player_class = CLASS_ORDINARY;
     }
     levels_unlocked = clamp(levels_unlocked, 0, max_level);
@@ -265,12 +276,16 @@ static void progress_from_storage(void) {
     set_class_progress(CLASS_ASTRA, net_load_astra_level(), net_load_astra_levels_unlocked());
     set_class_progress(CLASS_CODECRACKER, net_load_codecracker_level(), net_load_codecracker_levels_unlocked());
     set_class_progress(CLASS_IZUM, net_load_izum_level(), net_load_izum_levels_unlocked());
+    set_class_progress(CLASS_RUBY, net_load_ruby_level(), net_load_ruby_levels_unlocked());
+    void_skin_owned = net_load_void_owned();
+    void_skin_selected = net_load_void_selected();
     astra_ability_refresh();
     codecracker_refresh();
     double skins = net_load_azum_skin();
     double legacy_elf_equipped = floor(skins / 2) - floor(skins / 4) * 2;
     azum_skin = skins - floor(skins / 2) * 2;
     meme_skin_selected = floor(skins / 1024) - floor(skins / 2048) * 2;
+    codecracker_skin = floor(skins / 2048) - floor(skins / 4096) * 2;
     ebuc_skin = legacy_elf_equipped;
     astra_skin = floor(skins / 4) - floor(skins / 8) * 2;
     if (floor(skins / 256) - floor(skins / 512) * 2 == 1) {
@@ -319,6 +334,8 @@ static void progress_reset_on_signout(void) {
     levels_unlocked = 0;
     azum_skin = SKIN_NORMAL;
     meme_skin_selected = 0;
+    codecracker_skin = SKIN_NORMAL;
+    void_skin_owned = 0; void_skin_selected = 0;
     ebuc_skin = SKIN_NORMAL;
     astra_skin = SKIN_NORMAL;
     santa_skin = SKIN_NORMAL;
@@ -362,8 +379,6 @@ static void settings_from_storage(void) {
     theme_chosen = net_load_theme_chosen();
     /* Rendering quality is fixed to MSAA; old saved selectors are ignored. */
     graphics_mode = 1;
-    liquid_glass = net_load_glass_mode() == 1 ? 1 : 0;
-    ds_graphics_set_liquid_glass((int)liquid_glass);
     ground_won = net_load_ground_won();
     if (ground_won < 0 || ground_won > 6)
         ground_won = 0;
@@ -379,5 +394,4 @@ static void save_settings(void) {
     net_save_theme_mode(theme_mode);
     net_save_theme_chosen(theme_chosen);
     net_save_graphics_mode(graphics_mode);
-    net_save_glass_mode(liquid_glass);
 }

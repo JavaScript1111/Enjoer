@@ -1,5 +1,6 @@
 static void load_textures(void) {
     grass_tex_ok = png_load(GRASS);
+    png_load("void_idle.png"); png_load("void_punch.png");
     ordinary_tex_ok = png_load(ORDINARY_TEX);
     ordinary_punch_tex_ok = png_load(PUNCH_TEX);
     ordinary_gold_tex_ok = png_load(ORDINARY_GOLD_TEX);
@@ -21,6 +22,8 @@ static void load_textures(void) {
     ebuc_punch_tex_ok = png_load(EBUC_PUNCH_TEX);
     ebuc_elf_tex_ok = png_load(EBUC_ELF_TEX);
     ebuc_elf_punch_tex_ok = png_load(EBUC_ELF_PUNCH_TEX);
+    codecracker_loutka_tex_ok = png_load(CODECRACKER_LOUTKA_TEX);
+    codecracker_loutka_punch_tex_ok = png_load(CODECRACKER_LOUTKA_PUNCH_TEX);
     astra_tex_ok = png_load(ASTRA_TEX);
     astra_punch_tex_ok = png_load(ASTRA_PUNCH_TEX);
     astra_base_tex_ok = png_load(ASTRA_BASE_TEX);
@@ -50,6 +53,10 @@ static void load_textures(void) {
      * them here makes newly added Santa art available in the class list and
      * card-based events from the first frame. */
     png_load(ORDINARY_CARD_TEX);
+    png_load(AZUM_CARD_TEX);
+    png_load(AZUM_ZOMBIE_CARD_TEX);
+    png_load(EBUC_ELF_CARD_TEX);
+    png_load(ASTRA_XASTRA_CARD_TEX);
     png_load(SANTA_CARD_TEX);
     png_load(PLACEHOLDER_CARD_TEX);
     tex_reload_t = 0;
@@ -86,6 +93,9 @@ static void recheck_texture_flags(void) {
     ebuc_punch_tex_ok = flag_live(ebuc_punch_tex_ok, EBUC_PUNCH_TEX);
     ebuc_elf_tex_ok = flag_live(ebuc_elf_tex_ok, EBUC_ELF_TEX);
     ebuc_elf_punch_tex_ok = flag_live(ebuc_elf_punch_tex_ok, EBUC_ELF_PUNCH_TEX);
+    codecracker_loutka_tex_ok = flag_live(codecracker_loutka_tex_ok, CODECRACKER_LOUTKA_TEX);
+    codecracker_loutka_punch_tex_ok =
+        flag_live(codecracker_loutka_punch_tex_ok, CODECRACKER_LOUTKA_PUNCH_TEX);
     astra_tex_ok = flag_live(astra_tex_ok, ASTRA_TEX);
     astra_punch_tex_ok = flag_live(astra_punch_tex_ok, ASTRA_PUNCH_TEX);
     astra_base_tex_ok = flag_live(astra_base_tex_ok, ASTRA_BASE_TEX);
@@ -108,7 +118,8 @@ static double textures_all_ok(void) {
         azum_punch_tex_ok == 0) {
         return 0;
     }
-    if (azum_zombie_tex_ok == 0 || azum_zombie_punch_tex_ok == 0) {
+    if (azum_zombie_tex_ok == 0 || azum_zombie_punch_tex_ok == 0 ||
+        codecracker_loutka_tex_ok == 0 || codecracker_loutka_punch_tex_ok == 0) {
         return 0;
     }
     if (astra_tex_ok == 0 || astra_punch_tex_ok == 0 || astra_base_tex_ok == 0 || astra_base_punch_tex_ok == 0 ||
@@ -197,6 +208,12 @@ static void reload_textures(void) {
     }
     if (ebuc_elf_punch_tex_ok == 0) {
         ebuc_elf_punch_tex_ok = png_load(EBUC_ELF_PUNCH_TEX);
+    }
+    if (codecracker_loutka_tex_ok == 0) {
+        codecracker_loutka_tex_ok = png_load(CODECRACKER_LOUTKA_TEX);
+    }
+    if (codecracker_loutka_punch_tex_ok == 0) {
+        codecracker_loutka_punch_tex_ok = png_load(CODECRACKER_LOUTKA_PUNCH_TEX);
     }
     if (astra_tex_ok == 0) {
         astra_tex_ok = png_load(ASTRA_TEX);

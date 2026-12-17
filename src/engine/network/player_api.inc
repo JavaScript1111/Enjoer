@@ -269,6 +269,18 @@ double net_status(void) {
     unlock();
     return v;
 }
+double net_write_latency_ms(void) {
+    double ms;
+    long long at;
+    int status;
+    lock();
+    ms = net.write_ms; at = net.write_done_at; status = net.status;
+    unlock();
+    if (status != NET_PLAYING || at == 0 || now_ms() - at > 8000) return -1;
+    return ms;
+}
+double net_receive_stream_live(void) { return stream_is_live() ? 1 : 0; }
+
 double net_slot(void) {
     double v;
     lock();

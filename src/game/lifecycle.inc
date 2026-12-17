@@ -2,6 +2,11 @@ static int state_ready;
 
 void game_init(AAssetManager *assets) {
     ds_set_asset_manager(assets);
+#ifdef __ANDROID__
+    /* A window may be recreated while authentication is still in flight. Do
+     * not start autologin or reinitialise the shared account in parallel. */
+    if (login_auth_busy()) return;
+#endif
     if (!state_ready) {
         state_create();
         state_ready = 1;
@@ -10,6 +15,9 @@ void game_init(AAssetManager *assets) {
 }
 
 void game_reset(void) {
+#ifdef __ANDROID__
+    if (login_auth_busy()) return;
+#endif
     if (state_ready)
         state_destroy();
     snd_stop(DISCO_MUSIC);
@@ -19,6 +27,15 @@ void game_reset(void) {
 }
 
 void game_update(void) {
+#ifdef __ANDROID__
+    if (login_auth_busy()) {
+        double result;
+        login_loading_time += dt;
+        if (login_auth_take_result(&result))
+            login_finish(result);
+        return;
+    }
+#endif
     update_azum_buff();
     update_flash_sale();
     logic_update();
@@ -26,15 +43,27 @@ void game_update(void) {
 
 void game_draw(Buffer *buffer) {
     (void)buffer;
+#ifdef __ANDROID__
+    if (login_auth_busy()) {
+        draw_login_loading();
+        return;
+    }
+#endif
     logic_draw();
 }
 
 int game_back(void) {
+#ifdef __ANDROID__
+    if (login_auth_busy()) return 1;
+#endif
     return logic_back() != 0;
 }
 
 /* Flush pending progress and roll exit notification on app stop. */
 void game_bye(void) {
+#ifdef __ANDROID__
+    if (login_auth_busy()) return;
+#endif
     if (state_ready) {
         if (game_state == ST_SOLO || game_state == ST_ONLINE) {
             save_progress();
@@ -46,6 +75,9 @@ void game_bye(void) {
 }
 
 void game_touch(float x, float y, int action, int pointer_id) {
+#ifdef __ANDROID__
+    if (login_auth_busy()) return;
+#endif
     mouse_clicked = action == 0;
     if (action == 0) {
         ds_mouse_x = x;

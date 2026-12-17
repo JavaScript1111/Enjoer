@@ -58,7 +58,12 @@ def check_firebase_rules() -> None:
         | body_keys("promo.inc")
         | (body_keys("auth_session.inc") - auth_only)
     )
-    missing = profile - user
+    # Ruby uses optional profile fields accepted by the existing authenticated
+    # wildcard; no Firebase rules deployment is needed for the private class.
+    optional_ruby = {"ruby_level", "ruby_levels", "void_owned", "void_selected"}
+    wildcard = rules["users"]["$nick"]["$other"][".validate"]
+    assert "auth != null" in wildcard and wildcard != "false"
+    missing = profile - user - optional_ruby
     assert not missing, f"Profile rules lack fields: {sorted(missing)}"
     private_settings = declared(rules["user_settings"]["$nick"])
     assert "pin2" in private_settings and "pin2" not in user, \
@@ -134,6 +139,27 @@ def check_assets() -> None:
     bad_texture_names = [name for name in texture_names
                          if not name.isascii() or name != name.lower() or " " in name]
     assert not bad_texture_names, f"Invalid texture filenames: {bad_texture_names}"
+    # The uploaded Azum portrait is used unchanged for the normal class card.
+    azum_card = ROOT / "assets/textures/azum_card.png"
+    azum_source = ROOT / "artwork/source/azum/azum_card_original.png"
+    assert azum_card.read_bytes() == azum_source.read_bytes(), "Azum portrait must match the uploaded render"
+    header = azum_card.read_bytes()[:24]
+    assert header[:8] == b"\x89PNG\r\n\x1a\n" and \
+        (int.from_bytes(header[16:20], "big"), int.from_bytes(header[20:24], "big")) == (512, 512)
+    assert not list(ROOT.glob("Без названия758_*.png")), "Archive the uploaded Azum render outside the repository root"
+    rules = (ROOT / "src/game/combat/battle_rules.inc").read_text(encoding="utf-8")
+    textures = (ROOT / "src/game/core/textures.inc").read_text(encoding="utf-8")
+    assert 'cls == CLASS_AZUM && skin == SKIN_NORMAL' in rules and 'return AZUM_CARD_TEX;' in rules
+    assert 'png_load(AZUM_CARD_TEX);' in textures
+    loutka_names = ("codecracker_loutka.png", "codecracker_loutka_punch.png")
+    for name in loutka_names:
+        path = ROOT / "assets" / "textures" / name
+        header = path.read_bytes()[:24]
+        assert header[:8] == b"\x89PNG\r\n\x1a\n", f"{name} must be PNG"
+        assert (int.from_bytes(header[16:20], "big"), int.from_bytes(header[20:24], "big")) == (50, 50), \
+            f"{name} must be a 50x50 fighter sprite"
+    assert not list(ROOT.glob("Без названия889_*.png")), \
+        "The uploaded Loutka art must be moved out of the repository root"
     meme_source = ROOT / "artwork" / "source" / "azum_meme"
     for original in ("azum_meme_idle_original.png", "azum_meme_punch_original.png",
                      "azum_meme_avatar_original.jpg"):
@@ -153,6 +179,8 @@ def check_assets() -> None:
         assert hashlib.sha256((ROOT / "assets" / "textures" / name).read_bytes()).hexdigest() == digest, \
             f"{name} must use the uploaded Azum skin sprite"
     avatar = ROOT / "assets" / "textures" / "azum_meme_avatar.png"
+    assert hashlib.sha256(avatar.read_bytes()).hexdigest() == "c3d52699c4a871d85b2802f3c399bf66675ce19d64e5674f8ccf312917dc3aae", \
+        "Meme Azum must keep its original portrait"
     avatar_header = avatar.read_bytes()[:24]
     assert avatar_header[:8] == b"\x89PNG\r\n\x1a\n", "Meme Azum avatar must be PNG"
     assert (int.from_bytes(avatar_header[16:20], "big"), int.from_bytes(avatar_header[20:24], "big")) == (500, 500), \
@@ -174,6 +202,10 @@ def check_assets() -> None:
     assert '"Meme"' in skins_source, "The personal skin must be named Meme"
     assert "return AZUM_MEME_AVATAR_TEX;" in look_rules, \
         "The Meme Azum portrait must appear in the Azum joke-skin card"
+    assert "LOOK_CODECRACKER_LOUTKA" in look_source and \
+        "pair.idle = CODECRACKER_LOUTKA_TEX" in look_rules and \
+        "pair.punch = CODECRACKER_LOUTKA_PUNCH_TEX" in look_rules, \
+        "The selected Loutka skin must use both uploaded CodeCracker sprites"
     layout = (game / "ui" / "layout.inc").read_text(encoding="utf-8")
     assert "skins_card_w_fit" in layout, "All four Azum skins must fit the available screen width"
     assert "skin == SKIN_MEME ? 0.9 : 1.0" in layout, "The Meme skin card must be about 10% smaller"
@@ -220,6 +252,25 @@ def check_assets() -> None:
         "enemy->state = 5; /* visible turning windup before the punch */" in ai_source and \
         "enemy->angle = ta;" not in ai_source, \
         "The enemy should turn visibly before its attack instead of snapping instantly"
+    dash_ai_source = (game / "combat" / "battle_enemy_dash.inc").read_text(encoding="utf-8")
+    move_ai_source = (game / "combat" / "battle_movement.inc").read_text(encoding="utf-8")
+    ball_source = (game / "combat" / "battle_ball.inc").read_text(encoding="utf-8")
+    assert "enemy_tactics_tick(d, reach);" in ai_source and \
+        "enemy_observed_punch_threat" in ai_source and \
+        "enemy_attack_lane_target(enemy->angle) < 0" in ai_source and \
+        "enemy->dodge_x * bot_dodge_speed" in ai_source, \
+        "Solo AI should remember player pressure, react fairly, abort stale swings and commit to a dodge route"
+    assert "enemy_evade_score" in dash_ai_source and "double cx[5]" in dash_ai_source and \
+        "enemy->plan == ENEMY_PLAN_PRESSURE" in dash_ai_source and \
+        "rand() % 100 < (player_class == CLASS_ORDINARY ? 3 : 8)" not in dash_ai_source, \
+        "Dodging and gap-closing should use scored tactical decisions instead of per-frame luck"
+    assert "enemy_flank_score" in move_ai_source and "ice_segment_hits" in move_ai_source and \
+        "player->pvx * lead" not in move_ai_source and \
+        "player->x + enemy->pvx * lead" in move_ai_source, \
+        "Pursuit should use stable observed velocity and obstacle-aware flanking"
+    assert "double lead = clamp(d / BALL_SPEED, 0, 0.35);" in ball_source and \
+        "player->y + enemy->pvy * lead" in ball_source, \
+        "The enemy ebuC projectile should lead observed player movement"
     render_source = (game / "combat" / "battle_render.inc").read_text(encoding="utf-8")
     ui_fx_source = (game / "cpp" / "ui_fx.cpp").read_text(encoding="utf-8")
     assert "kTopShade = 1.16f" in ui_fx_source and "kBottomShade = 0.84f" in ui_fx_source, \
@@ -245,7 +296,7 @@ def check_assets() -> None:
     storage = (ROOT / "src" / "engine" / "network" / "state_storage.inc").read_text(encoding="utf-8")
     assert "#define BP_MAX 12" in storage, \
         "All twelve Battle Pass tiers must survive reloads"
-    assert "#define SKIN_FLAGS_MAX 2047" in storage and \
+    assert "#define SKIN_FLAGS_MAX 4095" in storage and \
         "if (cls == 0) return ((flags >> 9) & 1) ? 2" in storage, \
         "The equipped Garland skin must survive profile save/load"
     assert "((flags >> 10) & 1) ? 3" in storage, \
@@ -353,6 +404,7 @@ def check_assets() -> None:
     required = (
         ROOT / "assets" / "textures" / "astra_xastra_card.png",
         ROOT / "assets" / "audio" / "tracks" / "lobby.wav",
+        ROOT / "assets" / "audio" / "tracks" / "calm.wav",
         ROOT / "assets" / "audio" / "tracks" / "winter_lobby.wav",
         ROOT / "assets" / "audio" / "tracks" / "ambient_lobby.wav",
         ROOT / "assets" / "audio" / "tracks" / "ambient_winter.wav",
@@ -399,6 +451,7 @@ def check_assets() -> None:
         "The activity must restore cutout drawing after focus and resume"
 
     durations = {
+        "calm.wav": 40.3,
         "lobby.wav": 70,
         "winter_lobby.wav": 70,
         "ambient_lobby.wav": 32,
@@ -411,6 +464,16 @@ def check_assets() -> None:
             assert audio.getnchannels() == 2 and audio.getsampwidth() == 2, f"Wrong music format: {name}"
             duration = audio.getnframes() / audio.getframerate()
             assert abs(duration - expected) < 0.001, f"Wrong duration for {name}: {duration}"
+
+    # The user's supplied master must be the audible ordinary lobby music;
+    # importing it may add metadata, but may not change the samples or speed.
+    config = (ROOT / "src/game/state/create/core/config.inc").read_text(encoding="utf-8")
+    assert 'LOBBY_MUSIC = "calm.wav";' in config
+    with wave.open(str(ROOT / "calm.wav"), "rb") as master, \
+         wave.open(str(ROOT / "assets/audio/tracks/calm.wav"), "rb") as shipped:
+        assert master.getparams() == shipped.getparams(), "Calm audio format changed"
+        assert master.readframes(master.getnframes()) == shipped.readframes(shipped.getnframes()), \
+            "Calm PCM samples changed during import"
 
     # The old "Azum vs Astra" song and its reference mp3 must stay removed.
     assert not (ROOT / "assets" / "audio" / "azum_vs_astra.wav").exists(), "The old song azum_vs_astra.wav is back"
@@ -475,6 +538,12 @@ def check_audio_rights() -> None:
     for path in files:
         info = audio_rights.read_info(path)
         name = path.relative_to(ROOT).as_posix()
+        if path.name == "calm.wav":
+            assert info.get("IART") == audio_rights.USER_CALM_ARTIST, f"{name}: missing user-provided attribution"
+            assert info.get("ICOP") == audio_rights.USER_CALM_COPYRIGHT, f"{name}: rights status must not be overstated"
+            assert info.get("ICMT") == audio_rights.USER_CALM_ORIGIN, f"{name}: missing source/permission caveat"
+            assert info.get("INAM") == "calm", f"{name}: incorrect track name"
+            continue
         if path.name == "azum_meme_dash.wav":
             assert info.get("IART") == audio_rights.USER_MEME_DASH_ARTIST, f"{name}: missing user-provided attribution"
             assert info.get("ICOP") == audio_rights.USER_MEME_DASH_COPYRIGHT, f"{name}: rights status must not be overstated"

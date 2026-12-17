@@ -234,6 +234,9 @@ static void draw_online(void) {
                 sya = ry + sin(ra) * rsh;
             }
             death_collapse_pose(FLOOK_REMOTE + i, &sxa, &sya, &ra);
+            if (arr_get(remotes, b + 10) == CLASS_SANTA && remote_dash_get(i, DASH_ACTIVE) == 1)
+                ra += (1 - remote_dash_get(i, DASH_TIME_LEFT) / (quick_dash_time * SANTA_BACK_DASH_SCALE)) * 4 * pi;
+            ra = fighter_loutka_draw_angle(FLOOK_REMOTE + i, fighter_look_of(FLOOK_REMOTE + i), ra);
             draw_fighter_shadow(sxa, sya, ra, fighter_look_of(FLOOK_REMOTE + i),
                                 fighter_pose_of(FLOOK_REMOTE + i, death_strike_pose(FLOOK_REMOTE + i, punching)),
                                 salpha);
@@ -247,9 +250,16 @@ static void draw_online(void) {
         while (i < max_players) {
             rb = i * punch_fields;
             if (arr_get(rpunch_a, i) > 0) {
-                draw_punch_box(arr_get(remote_punches, rb + 1), arr_get(remote_punches, rb + 2),
-                               arr_get(remote_punches, rb + 3), arr_get(remote_punches, rb + 4), punch_reach,
-                               punch_width, arr_get(rpunch_a, i));
+                double ruby_push = arr_get(remote_punches, rb + 6) == 1 &&
+                                   arr_get(remotes, i * remote_fields + 10) == CLASS_RUBY;
+                if (ruby_push) {
+                    draw_hit_circle(arr_get(remote_punches, rb + 1), arr_get(remote_punches, rb + 2),
+                                    RUBY_PUSH_RADIUS, arr_get(rpunch_a, i));
+                } else {
+                    draw_punch_box(arr_get(remote_punches, rb + 1), arr_get(remote_punches, rb + 2),
+                                   arr_get(remote_punches, rb + 3), arr_get(remote_punches, rb + 4),
+                                   punch_reach, punch_width, arr_get(rpunch_a, i));
+                }
             }
             i = i + 1;
         }
@@ -309,15 +319,20 @@ static void draw_online(void) {
             double balpha = death_fade_of(FLOOK_REMOTE + i) * death_killer_fade_of(FLOOK_REMOTE + i);
             death_collapse_pose(FLOOK_REMOTE + i, &bxa, &bya, &ra);
             double bpose = fighter_pose_of(FLOOK_REMOTE + i, death_strike_pose(FLOOK_REMOTE + i, punching));
+            if (arr_get(remotes, b + 10) == CLASS_SANTA && remote_dash_get(i, DASH_ACTIVE) == 1)
+                ra += (1 - remote_dash_get(i, DASH_TIME_LEFT) / (quick_dash_time * SANTA_BACK_DASH_SCALE)) * 4 * pi;
+            double draw_angle = fighter_loutka_draw_angle(FLOOK_REMOTE + i, fighter_look_of(FLOOK_REMOTE + i), ra);
             double remote_stretch = 0;
             if (death_active() == 0 && arr_get(remote_punches, rb) > 0 && punch_time > 0.001) {
                 remote_stretch = punch_visual_stretch_for(arr_get(remote_punches, rb + 6),
                                                            arr_get(remote_punches, rb + 5) / punch_time);
             }
-            draw_fighter_body_stretched(bxa, bya, ra, fighter_look_of(FLOOK_REMOTE + i), bpose, balpha,
+            draw_fighter_body_stretched(bxa, bya, draw_angle, fighter_look_of(FLOOK_REMOTE + i), bpose, balpha,
                                         remote_stretch);
-            double remote_tint = codecracker_tint_slot(i);
-            draw_fighter_tint(bxa, bya, ra, fighter_look_of(FLOOK_REMOTE + i), bpose, player_scale,
+            double remote_tint = arr_get(remotes, b + 10) == CLASS_RUBY
+                                     ? (net_player_codecracker_super(i) == 1 ? 0x70A0A0A0 : 0x70D82040)
+                                     : codecracker_tint_slot(i);
+            draw_fighter_tint(bxa, bya, draw_angle, fighter_look_of(FLOOK_REMOTE + i), bpose, player_scale,
                               death_tint_alpha(remote_tint, balpha));
             if (finished == 0) {
                 draw_guard(rx, ry, ra, net_player_block(i) * balpha, player_scale);
@@ -510,7 +525,7 @@ static void touch_game(double x, double y, double action, double id) {
             return;
         }
         if (action == 0 && db <= pr && db <= dp) {
-            fire_quick_dash();
+            if (player_class != CLASS_RUBY || ruby_stone_t <= 0) fire_quick_dash();
             return;
         }
         if (class_has_super(player_class) == 1 && action == 0 && dsu <= sr &&

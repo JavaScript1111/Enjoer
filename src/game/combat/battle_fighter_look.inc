@@ -1,7 +1,38 @@
 static double prev_look[4];
 static double blend_t[4];
+/* One animation clock per game update, not once per rendered fighter. */
+static double void_phase;
+
+static void tick_visual_animation_clock(void) {
+    void_phase += clamp(dt, 0, 0.1) * 1.7;
+}
+
+/* Deterministic visual-only noise: no gameplay RNG or per-frame allocations. */
+static double void_particle_random(int i, uint32_t salt) {
+    uint32_t h = (uint32_t)(i + 1) * 0x9e3779b9u + salt * 0x85ebca6bu;
+    h ^= h >> 16; h *= 0x7feb352du; h ^= h >> 15; h *= 0x846ca68bu; h ^= h >> 16;
+    return (double)(h & 0x00ffffffu) / 16777215.0;
+}
 
 static double fighter_look_of(double slot) { return arr_get(fighter_looks, slot); }
+
+/* Loutka snaps a little clockwise only during an actual punch. This is a
+ * render-only offset: facing, hitboxes and movement still use the real angle.
+ * Keep it identical for the local player, the solo bot and online fighters. */
+static double fighter_loutka_draw_angle(double slot, double look, double angle) {
+    int punching = 0;
+    if (look != LOOK_CODECRACKER_LOUTKA)
+        return angle;
+    if (death_active() == 1)
+        punching = death_strike_pose(slot, 0) == 1;
+    else if (slot == FLOOK_ME)
+        punching = punch_left > 0;
+    else if (slot == FLOOK_BOT)
+        punching = enemy->state == 2;
+    else if (slot >= FLOOK_REMOTE && slot - FLOOK_REMOTE < max_players)
+        punching = arr_get(remote_punches, (slot - FLOOK_REMOTE) * punch_fields) > 0;
+    return angle + (punching ? 0.13962634015954636 : 0); /* 8 degrees */
+}
 
 static double fighter_pose_of(double slot, double punching) {
     if (punching == 2) {
@@ -21,7 +52,9 @@ static void resolve_fighter_look(double slot, double cls, double skin) {
     wanted = nick && cls == CLASS_AZUM && skin == SKIN_MEME && meme_skin_nick(nick) == 1
                  ? LOOK_MEME
                  : (cls == CLASS_CODECRACKER
-                        ? (slot == FLOOK_BOT ? codecracker_enemy_match_look() : codecracker_match_look())
+                        ? (skin == SKIN_PUPPET
+                               ? LOOK_CODECRACKER_LOUTKA
+                               : (slot == FLOOK_BOT ? codecracker_enemy_match_look() : codecracker_match_look()))
                         : class_look(cls, skin));
     double current = arr_get(fighter_looks, slot);
     if (look_ready(wanted) == 1) {
@@ -220,10 +253,36 @@ static void draw_fighter_body_stretched(double x, double y, double ang, double l
         } else {
             tex(x - half_px, y - half_px, art, sprite_a(ang), sprite_scale);
         }
-        draw_fighter_sunlight(x, y, half_px, art, sprite_a(ang), sprite_scale, look);
+        if (look != LOOK_VOID) draw_fighter_sunlight(x, y, half_px, art, sprite_a(ang), sprite_scale, look);
     } else {
         /* The shared death collapse fades the fallen fighter out. */
         tex_alpha(x - half_px, y - half_px, art, sprite_a(ang), sprite_scale, alpha);
+    }
+    if (look == LOOK_VOID && alpha > 0.005) {
+        /* Based on the supplied canvas spiral: 180 white sparks, three turns,
+         * individual phase and drift. Convert its 60 Hz steps to seconds and
+         * scale its 4..64 px radius to the actual fighter size.  Two circles
+         * approximate the radial glow without a gradient allocation per spark. */
+        double t = void_phase / 1.7;
+        for (int i = 0; i < 180; i++) {
+            double theta = void_particle_random(i, 0) * 6 * pi;
+            double phase0 = void_particle_random(i, 1) * 2 * pi;
+            double speed = 0.012 + void_particle_random(i, 2) * 0.018;
+            double drift = 0.004 + void_particle_random(i, 3) * 0.006;
+            double jitter = (void_particle_random(i, 4) - 0.5) * 2.5;
+            double size = 0.5 + void_particle_random(i, 5) * 1.1;
+            double opacity = 0.35 + void_particle_random(i, 6) * 0.65;
+            double phase = phase0 + t * speed * 60.0;
+            double angle = theta + t * drift * 60.0 + phase * 0.5;
+            double radius = (4 + theta * 3.2 + jitter + sin(phase) * 1.5) * (half_px * 1.55 / 65.0);
+            double px = x + cos(angle) * radius, py = y + sin(angle) * radius;
+            double a = alpha * opacity;
+            /* Alpha zero is treated as opaque by the renderer, so skip it. */
+            if (a * 0.12 * 255 >= 1)
+                circle(px, py, size * 3.5, ui_alpha_color(0xFFFFFFu, a * 0.12));
+            if (a * 255 >= 1)
+                circle(px, py, size, ui_alpha_color(0xFFFFFFu, a));
+        }
     }
 }
 

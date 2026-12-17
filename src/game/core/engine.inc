@@ -194,6 +194,7 @@ static void update_music(void) {
 }
 
 static void logic_update(void) {
+    tick_visual_animation_clock();
     update_recording();
     if (net_login_status() == NET_LOGIN_OK) net_playtime_tick(dt);
     update_warning();

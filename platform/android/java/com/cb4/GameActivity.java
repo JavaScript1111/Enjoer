@@ -37,10 +37,12 @@ import android.text.Editable;
 import android.text.InputFilter;
 import android.text.InputType;
 import android.text.TextWatcher;
+import android.util.Log;
 import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.PixelCopy;
 import android.view.Surface;
+import android.view.SurfaceHolder;
 import android.view.View;
 import android.view.ViewTreeObserver;
 import android.view.WindowManager;
@@ -67,6 +69,7 @@ import java.util.List;
 
 public final class GameActivity extends NativeActivity {
 
+    private static final String STARTUP_TAG = "CubicBattleStartup";
     private static boolean nativeReady;
     static {
         ProxySelector.setDefault(new ProxySelector() {
@@ -83,6 +86,7 @@ public final class GameActivity extends NativeActivity {
             nativeReady = true;
         } catch (UnsatisfiedLinkError error) {
             nativeReady = false;
+            Log.e(STARTUP_TAG, "NATIVE_LIBRARY_LOAD_FAILED", error);
         }
     }
 
@@ -91,6 +95,11 @@ public final class GameActivity extends NativeActivity {
     private static final long RECORDING_FRAME_NS = 1000000000L / 30L;
 
     private StartupLoadingView startupLoadingView;
+    private SurfaceHolder startupNativeSurface;
+    private boolean startupFrameCheckRunning;
+    private long startupFrameCheckStarted;
+    private int startupVisibleSamples;
+    private static final long STARTUP_FRAME_CHECK_LIMIT_MS = 20000L;
     private int recordingPreset;
     private MediaRecorder recordingRecorder;
     private Surface recordingInputSurface;
@@ -120,12 +129,14 @@ public final class GameActivity extends NativeActivity {
 
     /** Lightweight Java overlay shown while Vulkan and game assets initialise.
      * It replaces the launcher-icon/black gap and remains above the native
-     * surface until native code has submitted the first game frame. */
+     * surface until native code confirms a complete presented game frame. */
     private static final class StartupLoadingView extends View {
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final RectF arc = new RectF();
         private final float density;
         private Shader background;
+        private boolean slowStartup;
+        private boolean allowContinue;
 
         StartupLoadingView(Context context) {
             super(context);
@@ -133,6 +144,20 @@ public final class GameActivity extends NativeActivity {
             setClickable(true);
             setFocusable(true);
             setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        }
+
+        void showSlowStartupMessage() {
+            slowStartup = true;
+            invalidate();
+        }
+
+        void allowContinue(final Runnable action) {
+            slowStartup = true;
+            allowContinue = true;
+            setOnClickListener(new OnClickListener() {
+                @Override public void onClick(View view) { action.run(); }
+            });
+            invalidate();
         }
 
         @Override
@@ -192,8 +217,26 @@ public final class GameActivity extends NativeActivity {
             paint.setLetterSpacing(0.18f);
             paint.setTextSize(Math.max(10f * density, radius * 0.22f));
             paint.setColor(0xff9cb2d5);
-            String loading = "ru".equals(Locale.getDefault().getLanguage()) ? "ЗАГРУЗКА" : "LOADING";
+            boolean russian = "ru".equals(Locale.getDefault().getLanguage());
+            String loading = russian ? "ЗАГРУЗКА" : "LOADING";
             canvas.drawText(loading, cx, cy + radius + 64f * density, paint);
+
+            if (slowStartup) {
+                paint.setLetterSpacing(0.04f);
+                paint.setTextSize(Math.max(9f * density, radius * 0.18f));
+                paint.setColor(0xffffcf70);
+                String delayed = russian ? "ЗАПУСК ЗАНИМАЕТ БОЛЬШЕ ВРЕМЕНИ"
+                        : "STARTUP IS TAKING LONGER THAN EXPECTED";
+                canvas.drawText(delayed, cx, cy + radius + 91f * density, paint);
+                paint.setLetterSpacing(0.01f);
+                paint.setTextSize(Math.max(8f * density, radius * 0.16f));
+                paint.setColor(0xffb9c7df);
+                String retry = allowContinue
+                        ? (russian ? "НАЖМИТЕ, ЧТОБЫ ПРОДОЛЖИТЬ" : "TAP TO CONTINUE")
+                        : (russian ? "ЕСЛИ ЭКРАН НЕ ИЗМЕНИТСЯ, ПЕРЕЗАПУСТИТЕ ИГРУ"
+                                   : "IF THIS MESSAGE STAYS, RESTART THE GAME");
+                canvas.drawText(retry, cx, cy + radius + 112f * density, paint);
+            }
 
             postInvalidateOnAnimation();
         }
@@ -892,33 +935,132 @@ public final class GameActivity extends NativeActivity {
 
     private void showStartupLoading() {
         if (startupLoadingView != null) return;
-        startupLoadingView = new StartupLoadingView(this);
+        final StartupLoadingView loading = new StartupLoadingView(this);
+        startupLoadingView = loading;
         FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT);
-        addContentView(startupLoadingView, params);
-        startupLoadingView.bringToFront();
+        addContentView(loading, params);
+        loading.bringToFront();
+        Log.i(STARTUP_TAG, "LOADER_ATTACHED");
+        loading.postDelayed(new Runnable() {
+            @Override public void run() {
+                if (startupLoadingView == loading && loading.getVisibility() == View.VISIBLE) {
+                    loading.showSlowStartupMessage();
+                    Log.w(STARTUP_TAG, "LOADER_STILL_VISIBLE_AFTER_8_SECONDS");
+                }
+            }
+        }, 8000L);
     }
 
-    /** Called from the native loop after its first game frame is submitted. */
+    @Override public void surfaceCreated(SurfaceHolder holder) {
+        startupNativeSurface = holder;
+        super.surfaceCreated(holder);
+    }
+
+    @Override public void surfaceDestroyed(SurfaceHolder holder) {
+        if (startupNativeSurface == holder) startupNativeSurface = null;
+        super.surfaceDestroyed(holder);
+    }
+
+    /* QueuePresent only means the GPU accepted work, not that the user can
+     * already see non-black pixels. Sample NativeActivity's surface itself,
+     * rather than the Window that also contains our loading overlay. */
+    private static boolean startupFrameHasVisiblePixels(Bitmap sample) {
+        int visible = 0;
+        int count = sample.getWidth() * sample.getHeight();
+        for (int y = 0; y < sample.getHeight(); y++) {
+            for (int x = 0; x < sample.getWidth(); x++) {
+                int pixel = sample.getPixel(x, y);
+                if (Math.max(Color.red(pixel), Math.max(Color.green(pixel), Color.blue(pixel))) >= 32)
+                    visible++;
+            }
+        }
+        return visible >= Math.max(16, count / 100);
+    }
+
+    private void finishStartupLoading(final StartupLoadingView loading) {
+        if (startupLoadingView != loading) return;
+        startupFrameCheckRunning = false;
+        loading.setOnClickListener(null);
+        loading.animate().cancel();
+        loading.animate().alpha(0f).setDuration(220L).withEndAction(new Runnable() {
+            @Override public void run() {
+                loading.setVisibility(View.GONE);
+                if (startupLoadingView == loading) startupLoadingView = null;
+                Log.i(STARTUP_TAG, "LOADER_HIDDEN_AFTER_PRESENT");
+            }
+        }).start();
+    }
+
+    private void scheduleStartupSurfaceCheck(final StartupLoadingView loading) {
+        loading.postDelayed(new Runnable() {
+            @Override public void run() { checkStartupSurface(loading); }
+        }, 400L);
+    }
+
+    private void checkStartupSurface(final StartupLoadingView loading) {
+        if (startupLoadingView != loading || !startupFrameCheckRunning || isFinishing()) return;
+        if (SystemClock.uptimeMillis() - startupFrameCheckStarted >= STARTUP_FRAME_CHECK_LIMIT_MS) {
+            startupFrameCheckRunning = false;
+            Log.w(STARTUP_TAG, "VISIBLE_FRAME_UNCONFIRMED");
+            /* Some device compositors do not support PixelCopy for a native
+             * surface. Never strand the player if that happens. */
+            loading.allowContinue(new Runnable() {
+                @Override public void run() { finishStartupLoading(loading); }
+            });
+            return;
+        }
+        Surface surface = startupNativeSurface == null ? null : startupNativeSurface.getSurface();
+        if (surface == null || !surface.isValid()) {
+            startupVisibleSamples = 0;
+            scheduleStartupSurfaceCheck(loading);
+            return;
+        }
+        final Bitmap sample = Bitmap.createBitmap(96, 64, Bitmap.Config.ARGB_8888);
+        try {
+            PixelCopy.request(surface, sample, new PixelCopy.OnPixelCopyFinishedListener() {
+                @Override public void onPixelCopyFinished(int result) {
+                    if (startupLoadingView != loading || !startupFrameCheckRunning) {
+                        sample.recycle();
+                        return;
+                    }
+                    boolean visible = result == PixelCopy.SUCCESS && startupFrameHasVisiblePixels(sample);
+                    sample.recycle();
+                    startupVisibleSamples = visible ? startupVisibleSamples + 1 : 0;
+                    if (startupVisibleSamples >= 3) {
+                        Log.i(STARTUP_TAG, "VISIBLE_GAME_SURFACE_CONFIRMED");
+                        finishStartupLoading(loading);
+                    } else {
+                        scheduleStartupSurfaceCheck(loading);
+                    }
+                }
+            }, new Handler(getMainLooper()));
+        } catch (IllegalArgumentException | IllegalStateException error) {
+            sample.recycle();
+            startupVisibleSamples = 0;
+            scheduleStartupSurfaceCheck(loading);
+        }
+    }
+
+    /** Native presentation is the starting point, not proof of visible pixels. */
     public void hideStartupLoading() {
         runOnUiThread(new Runnable() {
             @Override public void run() {
                 final StartupLoadingView loading = startupLoadingView;
-                if (loading == null) return;
-                loading.animate().cancel();
-                loading.animate().alpha(0f).setDuration(220L).withEndAction(new Runnable() {
-                    @Override public void run() {
-                        loading.setVisibility(View.GONE);
-                        if (startupLoadingView == loading) startupLoadingView = null;
-                    }
-                }).start();
+                if (loading == null || startupFrameCheckRunning) return;
+                startupFrameCheckRunning = true;
+                startupFrameCheckStarted = SystemClock.uptimeMillis();
+                startupVisibleSamples = 0;
+                checkStartupSurface(loading);
             }
         });
     }
 
     @Override
     protected void onCreate(Bundle state) {
+        Log.i(STARTUP_TAG, "ACTIVITY_ON_CREATE_BEGIN nativeReady=" + nativeReady);
         super.onCreate(state);
+        Log.i(STARTUP_TAG, "NATIVE_ACTIVITY_SUPER_RETURNED");
         getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         allowDisplayCutout();
         enterImmersiveMode();
