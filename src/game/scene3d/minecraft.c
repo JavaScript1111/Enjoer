@@ -339,8 +339,11 @@ size_t mc_build_mesh(const MCWorld *w, EnVertex3D *out, size_t capacity) {
 
                             uint32_t color = mc_block_color(block);
                             (void)color;
-                            for (int i = 0; i < 4; ++i) {
-                                EnVec3 pos = mc_cube_corner[mc_face_corners[f][i]];
+                            /* Two triangles per face: 0,1,2 and 0,2,3 */
+                            const int *corners = mc_face_corners[f];
+                            /* Triangle 1: corners[0], corners[1], corners[2] */
+                            for (int i = 0; i < 3; ++i) {
+                                EnVec3 pos = mc_cube_corner[corners[i]];
                                 out[at].position = (EnVec3){
                                     (float)wx + pos.x,
                                     (float)wy + pos.y,
@@ -351,9 +354,20 @@ size_t mc_build_mesh(const MCWorld *w, EnVertex3D *out, size_t capacity) {
                                 };
                                 at++;
                             }
-                            /* Two triangles: 0,1,2 and 0,2,3 */
-                            /* The duplicate vertices are handled by the caller
-                               pushing each triangle individually. */
+                            /* Triangle 2: corners[0], corners[2], corners[3] */
+                            int tri2[3] = {corners[0], corners[2], corners[3]};
+                            for (int i = 0; i < 3; ++i) {
+                                EnVec3 pos = mc_cube_corner[tri2[i]];
+                                out[at].position = (EnVec3){
+                                    (float)wx + pos.x,
+                                    (float)wy + pos.y,
+                                    (float)wz + pos.z
+                                };
+                                out[at].normal = (EnVec3){
+                                    mc_face_nx[f], mc_face_ny[f], mc_face_nz[f]
+                                };
+                                at++;
+                            }
                         }
                     }
                 }
