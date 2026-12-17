@@ -18,6 +18,7 @@
         android:icon="@mipmap/ic_launcher"
         android:hasCode="true"
         android:extractNativeLibs="true"
+        android:resizeableActivity="false"
         android:allowBackup="false"
         android:usesCleartextTraffic="false">
         <activity

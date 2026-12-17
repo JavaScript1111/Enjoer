@@ -205,10 +205,10 @@ void ds_gfx_corridor(float x, float z, float yaw, float pitch, int level, float 
     p->v.corridor.yaw = yaw; p->v.corridor.pitch = pitch; p->v.corridor.level = level; p->v.corridor.cabinet = cabinet; p->v.corridor.wire = wire;
 }
 
-void ds_gfx_minecraft(float x, float z, float yaw, float pitch) {
+void ds_gfx_minecraft(float x, float y, float z, float yaw, float pitch) {
     DSCmd *p = push(DS_CMD_MINECRAFT);
     if (!p) return;
-    p->v.minecraft.x = x; p->v.minecraft.z = z;
+    p->v.minecraft.x = x; p->v.minecraft.y = y; p->v.minecraft.z = z;
     p->v.minecraft.yaw = yaw; p->v.minecraft.pitch = pitch;
 }
 void rect(float x, float y, float w, float h, uint32_t c) {

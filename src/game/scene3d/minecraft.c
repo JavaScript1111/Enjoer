@@ -166,7 +166,8 @@ static int mc_point_inside_solid(float px, float py, float pz) {
 void mc_world_init(MCWorld *w, int seed) {
     g_chunks.chunk_count = 0;
     w->world_seed = seed;
-    w->render_distance = 3;
+    /* One chunk ring keeps the complete visible mesh below the 16-bit renderer limit. */
+    w->render_distance = 1;
     w->player.x = 8.0f; w->player.y = 22.0f; w->player.z = 8.0f;
     w->player.yaw = 0.0f; w->player.pitch = 0.0f;
     w->player.vx = 0; w->player.vy = 0; w->player.vz = 0;
@@ -185,8 +186,11 @@ void mc_look(MCWorld *w, float dx, float dy) {
 }
 
 void mc_move(MCWorld *w, float forward, float right) {
-    w->player.vx += right * 2.5f;
-    w->player.vz += forward * 2.5f;
+    /* Movement follows the camera instead of fixed world axes. */
+    float sy = sinf(w->player.yaw);
+    float cy = cosf(w->player.yaw);
+    w->player.vx += (forward * sy + right * cy) * 2.5f;
+    w->player.vz += (-forward * cy + right * sy) * 2.5f;
 }
 
 void mc_jump(MCWorld *w) {
@@ -222,16 +226,19 @@ void mc_place(MCWorld *w, int block_type) {
     float dx = sx * cp, dy = sp, dz = -cx * cp;
     float max_dist = 5.0f;
     int hx = 0, hy = 0, hz = 0;
+    int previous_x = (int)floorf(px), previous_y = (int)floorf(py), previous_z = (int)floorf(pz);
     int found = 0;
     for (float t = 0; t < max_dist; t += 0.12f) {
         int wx = (int)floorf(px + dx * t);
         int wy = (int)floorf(py + dy * t);
         int wz = (int)floorf(pz + dz * t);
         if (mc_block_at(wx, wy, wz) != MC_BLOCK_AIR) {
-            hx = wx; hy = wy; hz = wz; found = 1; break;
+            hx = previous_x; hy = previous_y; hz = previous_z; found = 1; break;
         }
+        previous_x = wx; previous_y = wy; previous_z = wz;
     }
-    if (found) mc_set_block(hx, hy, hz, (uint8_t)block_type);
+    if (found && !mc_point_inside_solid((float)hx + 0.5f, (float)hy, (float)hz + 0.5f))
+        mc_set_block(hx, hy, hz, (uint8_t)block_type);
     w->player.place_block = 0;
 }
 
@@ -284,11 +291,11 @@ static const float mc_face_nz[6] = {0, 0, 0, 0, 1, -1};
 /* Cube corner indices for each face (4 corners). */
 static const int mc_face_corners[6][4] = {
     {1,5,6,2},   /* +x: right face */
-    {0,4,7,3},   /* -x: left face */
-    {3,7,6,2},   /* +y: top face */
-    {0,1,5,4},   /* -y: bottom face */
-    {2,6,5,1},   /* +z: front face */
-    {0,4,7,3}    /* -z: back face */
+    {0,3,7,4},   /* -x: left face */
+    {3,2,6,7},   /* +y: top face */
+    {0,4,5,1},   /* -y: bottom face */
+    {4,7,6,5},   /* +z: front face */
+    {0,1,2,3}    /* -z: back face */
 };
 
 /* Cube corner positions relative to block origin. */
@@ -311,7 +318,6 @@ size_t mc_build_mesh(const MCWorld *w, EnVertex3D *out, size_t capacity) {
     int cz1 = (int)floorf((p->z + w->render_distance * MC_CHUNK_D) / (float)MC_CHUNK_D);
 
     size_t at = 0;
-    size_t needed = 0;
 
     for (int cz = cz0; cz <= cz1; ++cz) {
         for (int cx = cx0; cx <= cx1; ++cx) {
@@ -334,7 +340,6 @@ size_t mc_build_mesh(const MCWorld *w, EnVertex3D *out, size_t capacity) {
                             if (!mc_is_air(wx + mc_face_dx[f],
                                            wy + mc_face_dy[f],
                                            wz + mc_face_dz[f])) continue;
-                            needed += 6;
                             if (!out || at + 6 > capacity) continue;
 
                             uint32_t color = mc_block_color(block);
@@ -375,7 +380,9 @@ size_t mc_build_mesh(const MCWorld *w, EnVertex3D *out, size_t capacity) {
         }
     }
 
-    return needed;
+    /* Return only initialized vertices. Returning the theoretical count here
+     * made the Vulkan renderer read past the mesh buffer on real devices. */
+    return at;
 }
 
 /* ---------------------------------------------------------------- */
@@ -386,8 +393,22 @@ void mc_draw_hud(const MCWorld *w) {
     (void)w;
     int sw = screen_w, sh = screen_h;
     int cx = sw / 2, cy = sh / 2;
-    uint32_t cross = 0xffffffff;
-    line(cx - 14, cy, cx + 14, cy, 2.0f, cross);
-    line(cx, cy - 14, cx, cy + 14, 2.0f, cross);
-    rect(cx - 2, cy - 2, 4, 4, cross);
+    float control_r = fmaxf(30.0f, (float)sh * 0.065f);
+    uint32_t white = 0xffffffffu;
+    uint32_t shade = 0x88303030u;
+
+    line(cx - 14, cy, cx + 14, cy, 2.0f, white);
+    line(cx, cy - 14, cx, cy + 14, 2.0f, white);
+    rect(cx - 2, cy - 2, 4, 4, white);
+
+    /* Visible mobile controls: drag left to walk; drag the world to look. */
+    circle((float)sw * 0.14f, (float)sh * 0.78f, control_r * 1.35f, shade);
+    ring((float)sw * 0.14f, (float)sh * 0.78f, control_r * 1.35f, 3.0f, white);
+    circle((float)sw * 0.70f, (float)sh * 0.82f, control_r, shade);
+    ring((float)sw * 0.70f, (float)sh * 0.82f, control_r, 3.0f, white);
+    line((float)sw * 0.70f - 12.0f, (float)sh * 0.82f,
+         (float)sw * 0.70f + 12.0f, (float)sh * 0.82f, 4.0f, white);
+    circle((float)sw * 0.86f, (float)sh * 0.82f, control_r, shade);
+    ring((float)sw * 0.86f, (float)sh * 0.82f, control_r, 3.0f, white);
+    rect((float)sw * 0.86f - 10.0f, (float)sh * 0.82f - 10.0f, 20.0f, 20.0f, white);
 }

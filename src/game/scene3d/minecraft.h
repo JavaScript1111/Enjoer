@@ -80,6 +80,6 @@ void mc_place(MCWorld *w, int block_type);
 void mc_draw_hud(const MCWorld *w);
 
 /* Lifecycle wrapper: push DS_CMD_MINECRAFT command. Called from game loop. */
-void ds_gfx_minecraft(float x, float z, float yaw, float pitch);
+void ds_gfx_minecraft(float x, float y, float z, float yaw, float pitch);
 
 #endif

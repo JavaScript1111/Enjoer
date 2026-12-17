@@ -41,7 +41,8 @@ static int ds_vk_corridor_geometry(const DSCmd *cmd) {
  *   - Distance-based fog (composite.fsh fogToggle)
  *   - Alpha test (alphaTestRef = 0.1) */
 static int ds_vk_minecraft_geometry(const DSCmd *cmd) {
-    static EnVertex3D mesh[4096];
+    /* Keep the generated mesh below the renderer's 16-bit index limit. */
+    static EnVertex3D mesh[60000];
     size_t count = mc_build_mesh(&g_world, mesh, sizeof(mesh) / sizeof(mesh[0]));
     float cs = cosf(cmd->v.minecraft.yaw), sn = sinf(cmd->v.minecraft.yaw);
     float px = cmd->v.minecraft.x;
@@ -57,9 +58,9 @@ static int ds_vk_minecraft_geometry(const DSCmd *cmd) {
     for (size_t i = 0; i < count; ++i) {
         if (i % 3 == 0 && !en_triangle_visible(&frustum, mesh + i)) { i += 2; continue; }
         /* World position before camera transform (for block lookup). */
-        int wx = (int)roundf(mesh[i].position.x);
-        int wy = (int)roundf(mesh[i].position.y);
-        int wz = (int)roundf(mesh[i].position.z);
+        int wx = (int)floorf(mesh[i].position.x - mesh[i].normal.x * 0.01f);
+        int wy = (int)floorf(mesh[i].position.y - mesh[i].normal.y * 0.01f);
+        int wz = (int)floorf(mesh[i].position.z - mesh[i].normal.z * 0.01f);
         uint8_t block = mc_block_at(wx, wy, wz);
         if (block == MC_BLOCK_AIR) continue;
         /* Alpha test (Somber alphaTestRef = 0.1). */
@@ -96,7 +97,7 @@ static int ds_vk_minecraft_geometry(const DSCmd *cmd) {
         uint32_t a = (uint32_t)(alpha * 255.0f);
         if (a > 255) a = 255;
         size_t idx = geo_vn;
-        if (!geo_push_vert(x, mesh[i].position.y - 1.65f, z, mesh[i].position.z,
+        if (!geo_push_vert(x, mesh[i].position.y - cmd->v.minecraft.y, z, mesh[i].position.z,
                            r | (g << 8) | (b << 16) | (a << 24)) ||
             !geo_push_index((uint16_t)idx)) return 0;
     }
@@ -367,9 +368,26 @@ static void ds_vk_record_draws(VkCommandBuffer cmd) {
         }
         if (pipe == 4 && desc) {
             const DSCmd *scene = (const DSCmd *)desc;
-            float yaw = scene->v.corridor.yaw;
-            float scene_pc[8] = {(float)lw / (float)lh, scene->v.corridor.x,
-                                 scene->v.corridor.z, yaw, scene->v.corridor.pitch, (float)scene->v.corridor.level, scene->v.corridor.cabinet, (float)scene->v.corridor.wire};
+            float scene_pc[8];
+            if (scene->t == DS_CMD_MINECRAFT) {
+                scene_pc[0] = (float)lw / (float)lh;
+                scene_pc[1] = scene->v.minecraft.x;
+                scene_pc[2] = scene->v.minecraft.z;
+                scene_pc[3] = scene->v.minecraft.yaw;
+                scene_pc[4] = scene->v.minecraft.pitch;
+                scene_pc[5] = -1.0f; /* voxel scene, not a corridor level */
+                scene_pc[6] = 0.0f;
+                scene_pc[7] = 0.0f;
+            } else {
+                scene_pc[0] = (float)lw / (float)lh;
+                scene_pc[1] = scene->v.corridor.x;
+                scene_pc[2] = scene->v.corridor.z;
+                scene_pc[3] = scene->v.corridor.yaw;
+                scene_pc[4] = scene->v.corridor.pitch;
+                scene_pc[5] = (float)scene->v.corridor.level;
+                scene_pc[6] = scene->v.corridor.cabinet;
+                scene_pc[7] = (float)scene->v.corridor.wire;
+            }
             vkCmdPushConstants(cmd, vk_layout_corridor, VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT,
                                0, sizeof(scene_pc), scene_pc);
         }

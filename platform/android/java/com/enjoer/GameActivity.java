@@ -3,6 +3,7 @@ package com.enjoer;
 import android.app.NativeActivity;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.ActivityInfo;
 import android.content.pm.PackageManager;
 import android.provider.Settings;
 import android.widget.Toast;
@@ -227,6 +228,10 @@ public final class GameActivity extends NativeActivity {
 
     @Override
     protected void onCreate(Bundle state) {
+        // The Vulkan surface and touch coordinates are landscape-only. Lock the
+        // activity before NativeActivity creates its window so auto-rotate can
+        // never hand native code a transient portrait surface.
+        setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE);
         super.onCreate(state);
         getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         allowDisplayCutout();

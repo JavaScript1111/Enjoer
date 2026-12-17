@@ -1,29 +1,26 @@
 # Enjoer 0.1
 
+Enjoer is a standalone, offline Minecraft-like voxel game for Android, written
+in C/C++ and rendered with Vulkan. It starts directly in the block world; the
+removed Drive prototype is not part of the APK.
 
-The **Права** tab opens Android's application, special access, and device
-administrator settings. Choose each app and approve permissions in Android.
-Enjoer cannot grant permissions or administrator status to other apps itself.
-Settings availability depends on the device.
+## Controls
 
-An offline Material-style demo implemented in C. Android draws the interface
-with Vulkan; PC uses a software renderer. It follows the supplied Material You
-example with light and dark themes, ripple feedback, scrolling, chips, buttons,
-switches, progress, contacts, undo, dialogs, a text field and an event log.
-Switches, theme changes, dialogs and button feedback animate. Icons are replaced
-with text controls.
+- Drag the left control to walk.
+- Drag on the right side to look around.
+- Tap the world to break the block under the crosshair.
+- Tap the lower-middle round button to jump.
+- Tap the lower-right square button to place a block.
+- Back closes the game.
 
-Tap and drag to scroll. Tap the theme icon to switch themes; tap a text field
-to open the keyboard. Navigation and notification/autosave switches are demo
-controls only. State is kept in memory and resets on restart. The interface
-uses Roboto and keeps neutral surfaces strictly grayscale.
+The activity is locked to landscape before the native Vulkan window is created,
+so Android auto-rotation cannot replace it with a transient portrait surface.
+Vulkan 1.0 and Android 8 (API 26) or newer are required.
 
 ## Build
 
-- Android: GitHub Actions builds the APK. Vulkan 1.0 is required.
-- Linux test: `python3 tools/build_pc.py --linux --check`.
-
-The Android package `com.enjoer` installs separately from the old app; old
-local data is not migrated.
+GitHub Actions performs the real Android build for arm64-v8a, armeabi-v7a and
+x86_64, packages and signs the APK, validates it, and publishes it in the
+`latest-build` release.
 
 See [LICENSE](LICENSE) and [third-party notices](THIRD_PARTY_NOTICES.md).
