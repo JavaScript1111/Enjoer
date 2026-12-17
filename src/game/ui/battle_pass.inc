@@ -79,14 +79,14 @@ static void bp_set_msg(const char *text) {
 static const char *bp_reward_text(double t) {
     if (t == 1) return ds_concat("+5 ", tr_candies_unit());
     if (t == 2) return ds_concat("+15 ", tr_cups_unit());
-    if (t == 3) return "Elf ebuC";
+    if (t == 3) return language == 1 ? "Эльф ebuC" : "Elf ebuC";
     if (t == 4) return ds_concat("+5 ", tr_candies_unit());
-    if (t == 5) return "Garland";
+    if (t == 5) return language == 1 ? "Гирлянда" : "Garland";
     if (t == 6) return ds_concat("+100 ", tr_cups_unit());
     if (t == 7) return ds_concat("+125 ", tr_cups_unit());
-    if (t == 8) return "Arctic Astra";
+    if (t == 8) return language == 1 ? "Арктик Астра" : "Arctic Astra";
     if (t == 9) return ds_concat("+150 ", tr_cups_unit());
-    if (t == 10) return "Santa";
+    if (t == 10) return language == 1 ? "Санта" : "Santa";
     if (t == 11) return ds_concat("+225 ", tr_cups_unit());
     return ds_concat("+300 ", tr_cups_unit());
 }
