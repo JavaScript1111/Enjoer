@@ -412,6 +412,36 @@ static int run_auth_switch(const char *dir, const char *url, const char *fresh_d
     return 0;
 }
 
+/* Existing local secrets must survive stale zeroes, malformed/unavailable
+ * cloud data and failed saves. A genuine user-requested delete still works. */
+static int run_pin2_safety(const char *dir, const char *url) {
+    int remote = -1;
+    char saved_base[sizeof(net.base)];
+    net_set_firebase_key("test-key"); net_set_data_path(dir);
+    assert(net_auth(url, "PinSafety", "pass1234") == NET_LOGIN_OK);
+    assert(net_save_pin2(765123) == 1 && net_load_pin2() == 765123);
+    snprintf(saved_base, sizeof(saved_base), "%s", net.base);
+    snprintf(net.base, sizeof(net.base), "%s/nonexistent", saved_base);
+    assert(net_save_pin2(0) == 0 && net_load_pin2() == 765123);
+    assert(net_save_pin2(999999) == 0 && net_load_pin2() == 765123);
+    snprintf(net.base, sizeof(net.base), "%s", saved_base);
+    assert(settings_pin2_fetch_key("AnotherAccount", &remote) == -2);
+    assert(settings_pin2_sync_from_cloud_ex("AnotherAccount", "AnotherAccount") == 0);
+    assert(net_load_pin2() == 765123);
+    assert(settings_pin2_patch_key("PinSafety", 0) == 200);
+    assert(settings_pin2_patch_key("pinsafety", 0) == 200);
+    net_logout();
+    assert(net_auth(url, "PinSafety", "pass1234") == NET_LOGIN_OK);
+    assert(net_load_pin2() == 765123);
+    assert(settings_pin2_fetch_key("PinSafety", &remote) == 2 && remote == 0);
+    /* Deliberate deletion writes both keys and survives sign-out. */
+    assert(net_save_pin2(0) == 1); net_logout();
+    assert(net_auth(url, "PinSafety", "pass1234") == NET_LOGIN_OK);
+    assert(net_load_pin2() == 0);
+    puts("native pin2 safety: failed writes, denied reads, zero conflicts and intentional deletion OK");
+    return 0;
+}
+
 static int run_pin2_compat(const char *legacy_dir, const char *future_dir, const char *reinstall_dir, const char *url) {
     net_set_firebase_key("test-key");
     /* 1. Legacy pre-cloud / case-mismatched settings.dat (pin2_nick in lowercase, canonical user in MixedCase)
@@ -455,6 +485,7 @@ int main(int argc, char **argv) {
     if (strcmp(argv[1], "local-write") == 0) return run_local_write(argv[2]);
     if (strcmp(argv[1], "local-restore") == 0) return run_local_restore(argv[2]);
     if (strcmp(argv[1], "auth-switch") == 0 && argc >= 5) return run_auth_switch(argv[2], argv[3], argv[4]);
+    if (strcmp(argv[1], "pin2-safety") == 0 && argc >= 4) return run_pin2_safety(argv[2], argv[3]);
     if (strcmp(argv[1], "pin2-compat") == 0 && argc >= 6) return run_pin2_compat(argv[2], argv[3], argv[4], argv[5]);
     fprintf(stderr, "unknown mode '%s'\n", argv[1]);
     return 2;
@@ -588,6 +619,9 @@ def main():
         try:
             wait_for_server(port)
             subprocess.run([*run, "auth-switch", str(switch_dir), f"http://127.0.0.1:{port}", str(fresh_dir)], check=True)
+            safety = temp / "pin2-safety"
+            safety.mkdir()
+            subprocess.run([*run, "pin2-safety", str(safety), f"http://127.0.0.1:{port}"], check=True)
             compat_legacy = temp / "pin2-legacy"
             compat_future = temp / "pin2-future"
             compat_reinstall = temp / "pin2-reinstall"

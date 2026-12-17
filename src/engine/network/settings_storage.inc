@@ -31,6 +31,9 @@ typedef struct {
     char pin2_future_lines[PIN2_EXTRA_LINES_MAX][128];
 } Settings;
 static Settings st = {.lock = DS_MUTEX_INIT};
+/* Serialize snapshots through disk writes so an older settings snapshot cannot
+ * overwrite a newer PIN during concurrent account/settings operations. */
+static DSMutex settings_file_lock = DS_MUTEX_INIT;
 
 static void st_lock(void) { ds_mutex_lock(st.lock); }
 static void st_unlock(void) { ds_mutex_unlock(st.lock); }
@@ -316,6 +319,9 @@ static void settings_read(void) {
     if (language < 0)
         language = system_language_default();
     st_lock();
+    /* Another thread may have initialized or modified settings while this
+     * thread was reading disk; never replace that newer in-memory state. */
+    if (st.loaded) { st_unlock(); return; }
     st.language = language ? 1 : 0;
     st.hitboxes = hitboxes ? 1 : 0;
     st.musicvol = musicvol < 0 ? 0 : (musicvol > 100 ? 100 : musicvol);
@@ -357,6 +363,7 @@ static void settings_write(void) {
     size_t off = 0;
     int i, has_vault = 0;
     settings_read();
+    ds_mutex_lock(settings_file_lock);
     data_file_path(path, sizeof(path), SETTINGS_FILE);
     data_file_path(vpath, sizeof(vpath), PIN2_ACCOUNTS_FILE);
     st_lock();
@@ -378,6 +385,7 @@ static void settings_write(void) {
         file_write_atomic(vpath, vtext);
     else
         remove(vpath);
+    ds_mutex_unlock(settings_file_lock);
 }
 static void settings_push_to_cloud(void) {
     char nick[LOGIN_NICK_MAX + 1] = "";
@@ -722,19 +730,21 @@ static int settings_pin2_fetch_key(const char *key, int *out_hash) {
     p = skip_ws(resp);
     if (!p || !*p)
         return 0;
-    if (strncmp(p, "null", 4) == 0)
+    if (strncmp(p, "null", 4) == 0 && *skip_ws(p + 4) == 0)
         return 1;
     if (*p >= '0' && *p <= '9') {
-        long lv = strtol(p, NULL, 10);
-        if (lv >= 0 && lv <= 2147483647L) {
+        char *end;
+        long lv = strtol(p, &end, 10);
+        end = (char *)skip_ws(end);
+        if (end && !*end && lv >= 0 && lv <= 2147483647L) {
             *out_hash = (int)lv;
             return 2;
         }
-        return 1;
+        return 0;
     }
     parsed = num_int(resp, "pin2", -1);
     if (parsed < 0)
-        return 1;
+        return 0;
     *out_hash = parsed;
     return 2;
 }
@@ -817,8 +827,9 @@ static int settings_pin2_sync_from_cloud_ex(const char *nick, const char *typed_
 
     if (!any_found) {
         if (any_forbidden) {
-            /* Server rules do not expose /user_settings yet: preserve local vault. */
-            hash = local_cleared ? 0 : local_hash;
+            /* Unknown is not "no password": do not bypass a cloud PIN on
+             * a new device or claim synchronization succeeded. */
+            return 0;
         } else if (local_hash > 0 && !local_cleared) {
             /* Migrate pre-cloud or offline extra password into cloud. */
             hash = local_hash;
@@ -826,6 +837,15 @@ static int settings_pin2_sync_from_cloud_ex(const char *nick, const char *typed_
         } else {
             hash = 0;
         }
+    }
+
+    /* A zero from an older/cloud copy cannot safely erase a positive local
+     * vault. Without a shared revision we cannot distinguish a deliberate
+     * removal on another device, so keep the local lock and do not write it
+     * back to the server automatically. An explicit change resolves it. */
+    if (any_found && hash == 0 && local_hash > 0 && !local_cleared) {
+        hash = local_hash;
+        need_push = 0;
     }
 
     st_lock();
@@ -856,40 +876,42 @@ static int settings_pin2_patch_key(const char *key, int hash) {
     return fb_http("PATCH", url, body, NULL, 0);
 }
 
-static int settings_pin2_push_to_cloud(void) {
-    char nick[LOGIN_NICK_MAX + 1] = "", lower_nick[LOGIN_NICK_MAX + 1] = "";
-    int hash, code, code_low = 200;
-    if (!fb_enabled()) {
-        return 1; /* legacy/local profiles retain their device-only setting */
-    }
-    settings_read();
-    st_lock();
-    hash = st.pin2;
-    st_unlock();
-    lg_lock();
-    if (lg.status == NET_LOGIN_OK && lg.local_profile == 0 && lg.session_nick[0]) {
-        snprintf(nick, sizeof(nick), "%s", lg.session_nick);
-    }
-    lg_unlock();
-    if (!nick[0] || !net.base[0]) {
-        return 1; /* no signed-in server account, so only the local value applies */
+/* The canonical key is authoritative. A failed compatibility mirror must
+ * not undo a successful canonical save; a failed primary must never be
+ * reported as saved, even if an alias happened to accept the write. */
+static int settings_pin2_push_value(const char *nick, int hash) {
+    char lower_nick[LOGIN_NICK_MAX + 1] = "";
+    int code;
+    if (!fb_enabled()) return 1;
+    if (!nick || !*nick || !net.base[0]) return 0;
+    code = settings_pin2_patch_key(nick, hash);
+    if (code != 200) {
+        if (net_log_ok()) LOGERR("extra-password cloud save failed: HTTP %d", code);
+        return 0;
     }
     pin2_to_lower_nick(nick, lower_nick, sizeof(lower_nick));
-    code = settings_pin2_patch_key(nick, hash);
     if (lower_nick[0] && strcmp(lower_nick, nick) != 0) {
-        code_low = settings_pin2_patch_key(lower_nick, hash);
+        int mirror = settings_pin2_patch_key(lower_nick, hash);
+        if (mirror != 200) {
+            if (net_log_ok()) LOGERR("extra-password compatibility mirror failed: HTTP %d", mirror);
+            /* On deletion a stale positive alias would resurrect the PIN.
+             * Keep the local PIN and report failure until both nodes agree. */
+            if (hash == 0) return 0;
+        }
     }
-    if (code == 403 || code_low == 403) {
-        /* Keep the locally saved vault entry active if live DB rules have not
-         * published user_settings yet; next login after rules publish uploads it. */
-        if (net_log_ok())
-            LOGERR("extra-password cloud node unavailable (HTTP 403); saved in local vault");
-        return 1;
-    }
-    if ((code != 200 || code_low != 200) && net_log_ok()) {
-        LOGERR("extra-password cloud save failed: HTTP %d / %d", code, code_low);
-    }
-    return code == 200 && code_low == 200;
+    return 1;
+}
+
+static int settings_pin2_push_to_cloud(void) {
+    char nick[LOGIN_NICK_MAX + 1] = "";
+    int hash;
+    settings_read();
+    st_lock(); hash = st.pin2; st_unlock();
+    lg_lock();
+    if (lg.status == NET_LOGIN_OK && lg.local_profile == 0 && lg.session_nick[0])
+        snprintf(nick, sizeof(nick), "%s", lg.session_nick);
+    lg_unlock();
+    return settings_pin2_push_value(nick, hash);
 }
 
 static void settings_pin2_forget_account(const char *nick) {
@@ -938,6 +960,9 @@ int net_save_pin2(int hash) {
         snprintf(nick, sizeof(nick), "%s", lg.session_nick);
     }
     lg_unlock();
+    /* Do not replace a working local password unless the account write has
+     * succeeded. A failed update is retryable and leaves the previous PIN. */
+    if (!settings_pin2_push_value(nick, clean_hash)) return 0;
     st_lock();
     st.pin2 = clean_hash;
     if (nick[0]) {
@@ -951,5 +976,5 @@ int net_save_pin2(int hash) {
     st.loaded = 1;
     st_unlock();
     settings_write();
-    return settings_pin2_push_to_cloud();
+    return 1;
 }
