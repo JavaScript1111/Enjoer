@@ -234,6 +234,7 @@ static void fire_super2(void) {
         ruby_push_x = player->x; ruby_push_y = player->y;
         ruby_push_dx = cos(player->angle); ruby_push_dy = sin(player->angle);
         ruby_push_t = RUBY_PUSH_BOX_TIME;
+        if (game_state == ST_SOLO || game_state == ST_BOSS) ruby_deflect_projectiles(ruby_push_x, ruby_push_y);
         if (game_state == ST_ONLINE) {
             /* Fractional sequence marks a Ruby push, not a normal punch. */
             punch->active = 0; punch_left = 0;

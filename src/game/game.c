@@ -99,6 +99,7 @@
 #include "combat/battle_boss_ability.inc"
 #include "combat/battle_boss_draw.inc"
 #include "combat/battle_boss_stage.inc"
+#include "combat/battle_ruby_projectiles.inc"
 #include "fx/weather.inc"
 #include "fx/christmas.inc"
 #include "fx/disco_music.inc"

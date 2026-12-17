@@ -21,3 +21,5 @@ static void tick_second_super(void);
 static double izum_borrowed_shield_active(void);
 static void izum_fire_first_ability(void);
 static void fire_super2(void);
+
+static void ruby_deflect_projectiles(double x, double y);

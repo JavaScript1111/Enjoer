@@ -83,9 +83,33 @@ int main(void) {
     ice_blocks[0].y = 300; ice_blocks[0].r = 15;
     fire_super2(); assert(punch_enemy_push_left == 0); /* blocked by ice */
     ice_reset();
+    /* Push redirects nearby projectiles without changing their speed or age. */
+    reset_second_super(); player->hp = 50; player->x = 400; player->y = 300;
+    enemy_ball.active = 1; enemy_ball.x = 500; enemy_ball.y = 300;
+    enemy_ball.vx = -620; enemy_ball.vy = 0; enemy_ball.t = 2; enemy_ball.bounces = 3;
+    enemy_xmas_balls[0].active = 1; enemy_xmas_balls[0].x = 400; enemy_xmas_balls[0].y = 400;
+    enemy_xmas_balls[0].vx = 0; enemy_xmas_balls[0].vy = -620;
+    enemy_xmas_balls[1].active = 1; enemy_xmas_balls[1].x = 900; enemy_xmas_balls[1].y = 300;
+    enemy_xmas_balls[1].vx = -620; enemy_xmas_balls[1].vy = 0;
+    enemy_gift->active = 1; enemy_gift->x = 300; enemy_gift->y = 300;
+    enemy_gift->dx = 1; enemy_gift->dy = 0; enemy_gift->t = 0.2; enemy_gift->shot = 2;
+    fire_super2();
+    assert(enemy_ball.vx == 620 && enemy_ball.t == 2 && enemy_ball.bounces == 3);
+    assert(enemy_xmas_balls[0].vy == 620 && enemy_xmas_balls[1].vx == -620);
+    assert(enemy_gift->dx == -1 && enemy_gift->t == 0.2);
+    double snow_x, snow_y;
+    snow_step_pos(enemy_gift->x0, enemy_gift->y0, enemy_gift->dx, enemy_gift->dy,
+                  enemy_gift->t, enemy_gift->shot, &snow_x, &snow_y);
+    assert(fabs(snow_x - enemy_gift->x) < 1e-8 && fabs(snow_y - enemy_gift->y) < 1e-8);
+    enemy_ball.active = 0; enemy_gift->active = 0;
+    enemy_xmas_balls[0].active = enemy_xmas_balls[1].active = 0;
     reset_second_super(); game_state = ST_BOSS; player->hp = 50;
     enemy->x = 525; enemy->y = 300; enemy->hp = 100;
+    boss_proj_life[0] = 3; boss_proj_x[0] = 500; boss_proj_y[0] = 300;
+    boss_proj_vx[0] = -200; boss_proj_vy[0] = 0; boss_proj_ball[0] = 0;
     fire_super2(); assert(punch_enemy_push_left > 0);
+    assert(boss_proj_vx[0] == 200 && boss_proj_life[0] == 3);
+    boss_proj_life[0] = 0;
     for (int i = 0; i < 12; i++) tick_punch_knockback();
     assert(enemy->x > 625 && enemy->hp == 100);
     game_state = ST_SOLO;
