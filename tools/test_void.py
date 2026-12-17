@@ -29,14 +29,14 @@ int main(void) {
      * using only grey shades and moving without gameplay RNG. */
     adm_circle_n = 0; dt = 0.016;
     draw_fighter_body_stretched(500, 350, 0, LOOK_VOID, 0, 1, 0);
-    assert(adm_circle_n == 42);
+    assert(adm_circle_n == 140);
     double half = fighter_sprite_half(player_scale);
     int inside = 0, outside = 0, near_centre = 0;
     for (int i = 0; i < adm_circle_n; i++) {
         unsigned c = adm_circle_colors[i];
         unsigned r = (c >> 16) & 255, g = (c >> 8) & 255, b = c & 255;
         double distance = hypot(adm_circle_xs[i] - 500, adm_circle_ys[i] - 350);
-        assert(r == g && g == b && r >= 135 && (c >> 24) > 200);
+        assert(r == g && g == b && r >= 165 && (c >> 24) > 0 && (c >> 24) < 200);
         assert(distance <= half * 1.49);
         if (distance < half * 0.8) inside++;
         if (distance < half * 0.35) near_centre++;
@@ -46,7 +46,7 @@ int main(void) {
     double particle_x = adm_circle_xs[0], particle_y = adm_circle_ys[0];
     adm_circle_n = 0; dt = 0.05;
     draw_fighter_body_stretched(500, 350, 0, LOOK_VOID, 0, 1, 0);
-    assert(adm_circle_n == 42 && hypot(adm_circle_xs[0] - particle_x, adm_circle_ys[0] - particle_y) > 0.1);
+    assert(adm_circle_n == 140 && hypot(adm_circle_xs[0] - particle_x, adm_circle_ys[0] - particle_y) > 0.1);
     pick_skin(0); assert(current_skin() == SKIN_NORMAL && stub_void_selected == 0);
     punch_snd(); assert(strcmp(stub_last_snd, "punch.wav") == 0);
     izum_reroll_cd = 0; izum_reroll_first_ability();

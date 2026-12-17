@@ -250,16 +250,23 @@ static void draw_fighter_body_stretched(double x, double y, double ang, double l
         void_phase += clamp(dt, 0, 0.05) * 1.7;
         /* Draw after the black body: particles span the centre, the surface
          * and the space just outside the cube. Each keeps a smooth orbit. */
-        for (int i = 0; i < 42; i++) {
+        for (int i = 0; i < 112; i++) {
             uint32_t h = 0x9e3779b9u * (uint32_t)(i + 1);
             h ^= h >> 16; h *= 0x85ebca6bu; h ^= h >> 13;
             double speed = 0.72 + (h & 15u) / 30.0;
-            double a = void_phase * speed + i * 2 * pi / 42 + ((h >> 4) & 15u) / 50.0;
+            double a = void_phase * speed + i * 2.399963229728653 + ((h >> 4) & 15u) / 50.0;
             double base = sqrt(((h >> 8) & 65535u) / 65535.0);
             double r = half_px * clamp(0.05 + 1.35 * base + 0.05 * sin(void_phase * 1.2 + i * 1.7), 0, 1.48);
-            unsigned grey = 135 + ((h >> 24) % 121u);
-            circle(x + cos(a) * r, y + sin(a) * r, 2.2 + (i % 3),
-                   ui_alpha_color(RGB(grey, grey, grey), alpha * 0.90));
+            unsigned grey = 165 + ((h >> 24) % 91u);
+            double px = x + cos(a) * r, py = y + sin(a) * r;
+            double size = 1.2 + ((h >> 6) & 3u) * 0.38;
+            double flicker = 0.70 + 0.30 * sin(void_phase * (1.1 + (h & 3u) * 0.2) + i);
+            /* A soft translucent halo around occasional sparks echoes the
+             * layered glow of Vulkan particle examples without shaders or
+             * expensive per-particle textures on low-end Android GPUs. */
+            if (i % 4 == 0)
+                circle(px, py, size * 2.7, ui_alpha_color(RGB(grey, grey, grey), alpha * 0.13 * flicker));
+            circle(px, py, size, ui_alpha_color(RGB(grey, grey, grey), alpha * 0.70 * flicker));
         }
     }
 }
