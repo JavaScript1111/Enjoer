@@ -29,24 +29,30 @@ int main(void) {
      * using only grey shades and moving without gameplay RNG. */
     adm_circle_n = 0; dt = 0.016;
     draw_fighter_body_stretched(500, 350, 0, LOOK_VOID, 0, 1, 0);
-    assert(adm_circle_n == 140);
+    assert(adm_circle_n == 360);
     double half = fighter_sprite_half(player_scale);
     int inside = 0, outside = 0, near_centre = 0;
     for (int i = 0; i < adm_circle_n; i++) {
         unsigned c = adm_circle_colors[i];
         unsigned r = (c >> 16) & 255, g = (c >> 8) & 255, b = c & 255;
         double distance = hypot(adm_circle_xs[i] - 500, adm_circle_ys[i] - 350);
-        assert(r == g && g == b && r >= 165 && (c >> 24) > 0 && (c >> 24) < 200);
-        assert(distance <= half * 1.49);
+        assert(r == 255 && g == 255 && b == 255 && (c >> 24) > 0);
+        assert(distance <= half * 1.63);
         if (distance < half * 0.8) inside++;
         if (distance < half * 0.35) near_centre++;
         if (distance > half * 1.05) outside++;
     }
     assert(inside > 0 && outside > 0 && near_centre > 0);
+    /* Every core has a larger, translucent white halo at the same location. */
+    for (int i = 0; i < 360; i += 2) {
+        assert(adm_circle_xs[i] == adm_circle_xs[i + 1] && adm_circle_ys[i] == adm_circle_ys[i + 1]);
+        assert(fabs(adm_circle_rs[i] / adm_circle_rs[i + 1] - 3.5) < 1e-5);
+        assert((adm_circle_colors[i] >> 24) < (adm_circle_colors[i + 1] >> 24));
+    }
     double particle_x = adm_circle_xs[0], particle_y = adm_circle_ys[0];
     adm_circle_n = 0; dt = 0.05; tick_visual_animation_clock();
     draw_fighter_body_stretched(500, 350, 0, LOOK_VOID, 0, 1, 0);
-    assert(adm_circle_n == 140 && hypot(adm_circle_xs[0] - particle_x, adm_circle_ys[0] - particle_y) > 0.1);
+    assert(adm_circle_n == 360 && hypot(adm_circle_xs[0] - particle_x, adm_circle_ys[0] - particle_y) > 0.1);
     /* Drawing another Void in the same frame must not speed either orbit. */
     particle_x = adm_circle_xs[0]; particle_y = adm_circle_ys[0];
     adm_circle_n = 0; draw_fighter_body_stretched(500, 350, 0, LOOK_VOID, 0, 1, 0);
@@ -57,6 +63,8 @@ int main(void) {
     void_phase = phase_start; dt = 1.0 / 60;
     for (int i = 0; i < 60; i++) tick_visual_animation_clock();
     assert(fabs(void_phase - phase_start - elapsed30) < 1e-8);
+    adm_circle_n = 0; draw_fighter_body_stretched(500, 350, 0, LOOK_VOID, 0, 0, 0);
+    assert(adm_circle_n == 0); /* no opaque particles during full fade */
     pick_skin(0); assert(current_skin() == SKIN_NORMAL && stub_void_selected == 0);
     punch_snd(); assert(strcmp(stub_last_snd, "punch.wav") == 0);
     izum_reroll_cd = 0; izum_reroll_first_ability();

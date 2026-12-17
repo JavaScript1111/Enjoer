@@ -69,8 +69,8 @@ static double fighter_region_sx[8], fighter_region_sw[8], fighter_region_ox[8];
 static double adm_last_circle_r;
 static double adm_last_circle_x, adm_last_circle_y;
 static int adm_circle_n;
-static uint32_t adm_circle_colors[192];
-static double adm_circle_xs[192], adm_circle_ys[192], adm_circle_rs[192];
+static uint32_t adm_circle_colors[512];
+static double adm_circle_xs[512], adm_circle_ys[512], adm_circle_rs[512];
 static void adm_record_color(uint32_t c) {
     if (adm_color_n < ADM_COLOR_MAX)
         adm_colors[adm_color_n++] = c;

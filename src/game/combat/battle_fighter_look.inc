@@ -7,6 +7,13 @@ static void tick_visual_animation_clock(void) {
     void_phase += clamp(dt, 0, 0.1) * 1.7;
 }
 
+/* Deterministic visual-only noise: no gameplay RNG or per-frame allocations. */
+static double void_particle_random(int i, uint32_t salt) {
+    uint32_t h = (uint32_t)(i + 1) * 0x9e3779b9u + salt * 0x85ebca6bu;
+    h ^= h >> 16; h *= 0x7feb352du; h ^= h >> 15; h *= 0x846ca68bu; h ^= h >> 16;
+    return (double)(h & 0x00ffffffu) / 16777215.0;
+}
+
 static double fighter_look_of(double slot) { return arr_get(fighter_looks, slot); }
 
 /* Loutka snaps a little clockwise only during an actual punch. This is a
@@ -251,26 +258,30 @@ static void draw_fighter_body_stretched(double x, double y, double ang, double l
         /* The shared death collapse fades the fallen fighter out. */
         tex_alpha(x - half_px, y - half_px, art, sprite_a(ang), sprite_scale, alpha);
     }
-    if (look == LOOK_VOID) {
-        /* Draw after the black body: particles span the centre, the surface
-         * and the space just outside the cube. Each keeps a smooth orbit. */
-        for (int i = 0; i < 112; i++) {
-            uint32_t h = 0x9e3779b9u * (uint32_t)(i + 1);
-            h ^= h >> 16; h *= 0x85ebca6bu; h ^= h >> 13;
-            double speed = 0.72 + (h & 15u) / 30.0;
-            double a = void_phase * speed + i * 2.399963229728653 + ((h >> 4) & 15u) / 50.0;
-            double base = sqrt(((h >> 8) & 65535u) / 65535.0);
-            double r = half_px * clamp(0.05 + 1.35 * base + 0.05 * sin(void_phase * 1.2 + i * 1.7), 0, 1.48);
-            unsigned grey = 165 + ((h >> 24) % 91u);
-            double px = x + cos(a) * r, py = y + sin(a) * r;
-            double size = 1.2 + ((h >> 6) & 3u) * 0.38;
-            double flicker = 0.70 + 0.30 * sin(void_phase * (1.1 + (h & 3u) * 0.2) + i);
-            /* A soft translucent halo around occasional sparks echoes the
-             * layered glow of Vulkan particle examples without shaders or
-             * expensive per-particle textures on low-end Android GPUs. */
-            if (i % 4 == 0)
-                circle(px, py, size * 2.7, ui_alpha_color(RGB(grey, grey, grey), alpha * 0.13 * flicker));
-            circle(px, py, size, ui_alpha_color(RGB(grey, grey, grey), alpha * 0.70 * flicker));
+    if (look == LOOK_VOID && alpha > 0.005) {
+        /* Based on the supplied canvas spiral: 180 white sparks, three turns,
+         * individual phase and drift. Convert its 60 Hz steps to seconds and
+         * scale its 4..64 px radius to the actual fighter size.  Two circles
+         * approximate the radial glow without a gradient allocation per spark. */
+        double t = void_phase / 1.7;
+        for (int i = 0; i < 180; i++) {
+            double theta = void_particle_random(i, 0) * 6 * pi;
+            double phase0 = void_particle_random(i, 1) * 2 * pi;
+            double speed = 0.012 + void_particle_random(i, 2) * 0.018;
+            double drift = 0.004 + void_particle_random(i, 3) * 0.006;
+            double jitter = (void_particle_random(i, 4) - 0.5) * 2.5;
+            double size = 0.5 + void_particle_random(i, 5) * 1.1;
+            double opacity = 0.35 + void_particle_random(i, 6) * 0.65;
+            double phase = phase0 + t * speed * 60.0;
+            double angle = theta + t * drift * 60.0 + phase * 0.5;
+            double radius = (4 + theta * 3.2 + jitter + sin(phase) * 1.5) * (half_px * 1.55 / 65.0);
+            double px = x + cos(angle) * radius, py = y + sin(angle) * radius;
+            double a = alpha * opacity;
+            /* Alpha zero is treated as opaque by the renderer, so skip it. */
+            if (a * 0.12 * 255 >= 1)
+                circle(px, py, size * 3.5, ui_alpha_color(0xFFFFFFu, a * 0.12));
+            if (a * 255 >= 1)
+                circle(px, py, size, ui_alpha_color(0xFFFFFFu, a));
         }
     }
 }
