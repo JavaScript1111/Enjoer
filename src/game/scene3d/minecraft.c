@@ -116,15 +116,16 @@ static void mc_set_block(int wx, int wy, int wz, uint8_t block) {
 /* ---------------------------------------------------------------- */
 
 uint32_t mc_block_color(int block) {
+    /* Little-endian VK_FORMAT_R8G8B8A8 colours are stored as AABBGGRR. */
     switch (block) {
-        case MC_BLOCK_GRASS:  return 0x4caf50ff;
-        case MC_BLOCK_DIRT:   return 0x795548ff;
-        case MC_BLOCK_STONE:  return 0x9e9e9eff;
-        case MC_BLOCK_WOOD:   return 0x8d6e63ff;
-        case MC_BLOCK_LEAVES: return 0x2e7d32ff;
-        case MC_BLOCK_SAND:   return 0xffeb3bcc;
-        case MC_BLOCK_WATER:  return 0x00bcd460;
-        default:              return 0xffffff80;
+        case MC_BLOCK_GRASS:  return 0xff50af4cu;
+        case MC_BLOCK_DIRT:   return 0xff485579u;
+        case MC_BLOCK_STONE:  return 0xff9e9e9eu;
+        case MC_BLOCK_WOOD:   return 0xff636e8du;
+        case MC_BLOCK_LEAVES: return 0xff327d2eu;
+        case MC_BLOCK_SAND:   return 0xff4fd5ffu;
+        case MC_BLOCK_WATER:  return 0xfff6b629u;
+        default:              return 0xffffffffu;
     }
 }
 
@@ -168,7 +169,14 @@ void mc_world_init(MCWorld *w, int seed) {
     w->world_seed = seed;
     /* One chunk ring keeps the complete visible mesh below the 16-bit renderer limit. */
     w->render_distance = 1;
-    w->player.x = 8.0f; w->player.y = 22.0f; w->player.z = 8.0f;
+    w->player.x = 8.0f; w->player.z = 8.0f;
+    w->player.y = 2.0f;
+    for (int y = MC_CHUNK_H - 1; y >= 0; --y) {
+        if (mc_block_at(8, y, 8) != MC_BLOCK_AIR) {
+            w->player.y = (float)y + 1.01f;
+            break;
+        }
+    }
     w->player.yaw = 0.0f; w->player.pitch = 0.0f;
     w->player.vx = 0; w->player.vy = 0; w->player.vz = 0;
     w->player.on_ground = 0;
@@ -383,6 +391,102 @@ size_t mc_build_mesh(const MCWorld *w, EnVertex3D *out, size_t capacity) {
     /* Return only initialized vertices. Returning the theoretical count here
      * made the Vulkan renderer read past the mesh buffer on real devices. */
     return at;
+}
+
+/* ---------------------------------------------------------------- */
+/* Stable mobile voxel projection.                                  */
+/* ---------------------------------------------------------------- */
+
+static int mc_column_top(int wx, int wz, int *block) {
+    for (int y = MC_CHUNK_H - 1; y >= 0; --y) {
+        int b = mc_block_at(wx, y, wz);
+        if (b != MC_BLOCK_AIR) {
+            if (block) *block = b;
+            return y;
+        }
+    }
+    if (block) *block = MC_BLOCK_AIR;
+    return -1;
+}
+
+static uint32_t mc_shade_color(uint32_t color, float amount) {
+    uint32_t r = (color >> 16) & 255u;
+    uint32_t g = (color >> 8) & 255u;
+    uint32_t b = color & 255u;
+    r = (uint32_t)((float)r * amount);
+    g = (uint32_t)((float)g * amount);
+    b = (uint32_t)((float)b * amount);
+    if (r > 255u) r = 255u;
+    if (g > 255u) g = 255u;
+    if (b > 255u) b = 255u;
+    return 0xff000000u | (r << 16) | (g << 8) | b;
+}
+
+static void mc_draw_column(const MCWorld *w, int wx, int wz, float focal, float horizon) {
+    const MCPlayer *p = &w->player;
+    float dx = (float)wx + 0.5f - p->x;
+    float dz = (float)wz + 0.5f - p->z;
+    float sy = sinf(p->yaw), cy = cosf(p->yaw);
+    float view_x = dx * cy + dz * sy;
+    float view_z = dx * sy - dz * cy;
+    int block;
+    int top;
+    float size, sx, top_y, side_y;
+    uint32_t color;
+
+    if (view_z < 0.65f || view_z > 28.0f)
+        return;
+    top = mc_column_top(wx, wz, &block);
+    if (top < 0)
+        return;
+    size = focal / view_z;
+    if (size < 2.0f) size = 2.0f;
+    if (size > (float)screen_h * 0.48f) size = (float)screen_h * 0.48f;
+    sx = (float)screen_w * 0.5f + view_x * focal / view_z;
+    top_y = horizon - ((float)top + 1.0f - (p->y + 1.6f)) * focal / view_z;
+    side_y = top_y + size * 0.22f;
+    if (sx + size < 0.0f || sx - size > (float)screen_w ||
+        side_y > (float)screen_h || side_y + size < 0.0f)
+        return;
+
+    color = mc_block_color(block);
+    /* A dark side plus a bright top reads as a voxel without invoking the
+     * unstable corridor shader or allocating a giant triangle mesh. */
+    rect(sx - size * 0.52f, side_y, size * 1.04f, size * 0.82f,
+         mc_shade_color(color, 0.72f));
+    rect(sx - size * 0.50f, top_y, size, size * 0.28f,
+         mc_shade_color(color, 1.18f));
+}
+
+void mc_draw_world(const MCWorld *w) {
+    float sw = screen_w > 0 ? (float)screen_w : 1.0f;
+    float sh = screen_h > 0 ? (float)screen_h : 1.0f;
+    float focal = fmaxf(180.0f, fminf(sw, sh) * 0.82f);
+    float horizon = sh * 0.48f + w->player.pitch * focal;
+    int px = (int)floorf(w->player.x);
+    int pz = (int)floorf(w->player.z);
+    if (horizon < 0.0f) horizon = 0.0f;
+    if (horizon > sh) horizon = sh;
+
+    rect(0.0f, 0.0f, sw, sh, 0xffebce87u);
+    rect(0.0f, horizon, sw, sh - horizon, 0xff238e6bu);
+    circle(sw * 0.82f, sh * 0.16f, fmaxf(18.0f, sh * 0.045f), 0xff82e0ffu);
+
+    /* Painter's order, far to near. A bounded 37x37 area keeps old phones smooth. */
+    for (int d = 18; d >= 0; --d) {
+        if (d == 0) {
+            mc_draw_column(w, px, pz, focal, horizon);
+            continue;
+        }
+        for (int x = -d; x <= d; ++x) {
+            mc_draw_column(w, px + x, pz - d, focal, horizon);
+            mc_draw_column(w, px + x, pz + d, focal, horizon);
+        }
+        for (int z = -d + 1; z < d; ++z) {
+            mc_draw_column(w, px - d, pz + z, focal, horizon);
+            mc_draw_column(w, px + d, pz + z, focal, horizon);
+        }
+    }
 }
 
 /* ---------------------------------------------------------------- */

@@ -76,7 +76,8 @@ void mc_jump(MCWorld *w);
 void mc_break(MCWorld *w);
 void mc_place(MCWorld *w, int block_type);
 
-/* Draw HUD (crosshair, block selector) using 2D commands. */
+/* Draw the voxel world and HUD with the stable 2D Vulkan command path. */
+void mc_draw_world(const MCWorld *w);
 void mc_draw_hud(const MCWorld *w);
 
 /* Lifecycle wrapper: push DS_CMD_MINECRAFT command. Called from game loop. */

@@ -228,10 +228,9 @@ public final class GameActivity extends NativeActivity {
 
     @Override
     protected void onCreate(Bundle state) {
-        // The Vulkan surface and touch coordinates are landscape-only. Lock the
-        // activity before NativeActivity creates its window so auto-rotate can
-        // never hand native code a transient portrait surface.
-        setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE);
+        // Preserve the phone's current orientation. Forcing landscape here
+        // caused a destructive surface rotation while Vulkan was starting.
+        setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_LOCKED);
         super.onCreate(state);
         getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         allowDisplayCutout();

@@ -13,9 +13,9 @@ removed Drive prototype is not part of the APK.
 - Tap the lower-right square button to place a block.
 - Back closes the game.
 
-The activity is locked to landscape before the native Vulkan window is created,
-so Android auto-rotation cannot replace it with a transient portrait surface.
-Vulkan 1.0 and Android 8 (API 26) or newer are required.
+The activity preserves and locks the phone's orientation before the native
+Vulkan window is created. It no longer forces a landscape rotation during
+startup. Vulkan 1.0 and Android 8 (API 26) or newer are required.
 
 ## Build
 

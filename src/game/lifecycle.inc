@@ -41,9 +41,9 @@ void game_update(void) {
 
 void game_draw(Buffer *buffer) {
     (void)buffer;
-    ds_gfx_minecraft(g_world.player.x, g_world.player.y + 1.6f,
-                     g_world.player.z, g_world.player.yaw,
-                     g_world.player.pitch);
+    /* The old corridor shader produced noise and huge per-frame meshes on
+     * phones. Use the bounded voxel projection on the stable solid pipeline. */
+    mc_draw_world(&g_world);
     mc_draw_hud(&g_world);
 }
 
