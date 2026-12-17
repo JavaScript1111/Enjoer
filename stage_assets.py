@@ -19,7 +19,6 @@ ASSET_GROUPS = (
     # Music and sound effects live in their own folders inside the audio tree.
     ("audio/tracks", Path("sounds/tracks")),
     ("audio/sfx", Path("sounds/sfx")),
-    ("hack", Path("hack")),
     # Vulkan shaders ported from Somber and corridor pipeline.
     ("shaders", Path("shaders")),
 )
