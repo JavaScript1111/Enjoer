@@ -49,23 +49,23 @@ static void rooms_set_msg(const char *text) {
     rooms_msg = rooms_msg_buf;
 }
 
-static const char *tr_rooms_title(void) { return language == 1 ? "Комнаты" : "Rooms"; }
-static const char *tr_rooms_create(void) { return language == 1 ? "Создать комнату" : "Create room"; }
-static const char *tr_rooms_refresh(void) { return language == 1 ? "Обновить" : "Refresh"; }
-static const char *tr_rooms_loading(void) { return language == 1 ? "Загрузка..." : "Loading..."; }
-static const char *tr_rooms_empty(void) { return language == 1 ? "Комнат пока нет - создай первую!" : "No rooms yet - create the first!"; }
-static const char *tr_rooms_no_match(void) { return language == 1 ? "Комнаты не найдены" : "No matching rooms"; }
-static const char *tr_rooms_search_ph(void) { return language == 1 ? "Поиск комнаты..." : "Search room..."; }
-static const char *tr_rooms_name(void) { return language == 1 ? "Название комнаты" : "Room name"; }
-static const char *tr_rooms_name_ph(void) { return language == 1 ? "Например: dima-room" : "E.g.: dima-room"; }
-static const char *tr_rooms_pass(void) { return language == 1 ? "Пароль (необязательно)" : "Password (optional)"; }
-static const char *tr_rooms_pass_req(void) { return language == 1 ? "Пароль комнаты" : "Room password"; }
-static const char *tr_rooms_join(void) { return language == 1 ? "Войти" : "Join"; }
-static const char *tr_rooms_need_pass(void) { return language == 1 ? "У комнаты есть пароль" : "This room has a password"; }
-static const char *tr_rooms_bad_pass(void) { return language == 1 ? "Неверный пароль" : "Wrong password"; }
-static const char *tr_rooms_exists(void) { return language == 1 ? "Такая комната уже есть" : "That room already exists"; }
+static const char *tr_rooms_title(void) { return "Rooms"; }
+static const char *tr_rooms_create(void) { return "Create room"; }
+static const char *tr_rooms_refresh(void) { return "Refresh"; }
+static const char *tr_rooms_loading(void) { return "Loading..."; }
+static const char *tr_rooms_empty(void) { return "No rooms yet - create the first!"; }
+static const char *tr_rooms_no_match(void) { return "No matching rooms"; }
+static const char *tr_rooms_search_ph(void) { return "Search room..."; }
+static const char *tr_rooms_name(void) { return "Room name"; }
+static const char *tr_rooms_name_ph(void) { return "E.g.: dima-room"; }
+static const char *tr_rooms_pass(void) { return "Password (optional)"; }
+static const char *tr_rooms_pass_req(void) { return "Room password"; }
+static const char *tr_rooms_join(void) { return "Join"; }
+static const char *tr_rooms_need_pass(void) { return "This room has a password"; }
+static const char *tr_rooms_bad_pass(void) { return "Wrong password"; }
+static const char *tr_rooms_exists(void) { return "That room already exists"; }
 static const char *tr_rooms_bad_name(void) {
-    return language == 1 ? "Название: 1-24 символа, латиница, цифры, _ и -" : "Name: 1-24 chars, letters, digits, _ and -";
+    return "Name: 1-24 chars, letters, digits, _ and -";
 }
 
 /* Case-insensitive substring match against active search query. */

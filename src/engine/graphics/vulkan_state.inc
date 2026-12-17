@@ -5,6 +5,8 @@
 #include <dlfcn.h>
 #endif
 #include "engine/graphics/shaders_spirv.inc"
+#include "engine/graphics/corridor_spirv.inc"
+#include "game/scene3d/corridor.h"
 
 #define DS_VK_MAX_SW_IMAGES 32
 #define DS_VK_FRAMES_IN_FLIGHT 2
@@ -77,9 +79,11 @@ static int vk_pace_on = 1;
 
 static VkRenderPass vk_renderpass;
 static VkFormat vk_rp_format;
+static VkPipelineLayout vk_layout_corridor;
 static VkPipelineLayout vk_layout_solid;
 static VkPipelineLayout vk_layout_image;
 static VkPipelineLayout vk_layout_tint;
+static VkPipeline vk_pipe_corridor;
 static VkPipeline vk_pipe_solid;
 static VkPipeline vk_pipe_image;
 static VkPipeline vk_pipe_tint;
@@ -94,6 +98,10 @@ static VkSampler vk_sampler;
 static int vk_render_mode;
 static VkSampleCountFlagBits vk_msaa_samples = VK_SAMPLE_COUNT_1_BIT;
 
+static VkImage vk_depth_image;
+static VkDeviceMemory vk_depth_mem;
+static VkImageView vk_depth_view;
+static VkFormat vk_depth_format;
 static VkImage vk_off_image;
 static VkDeviceMemory vk_off_mem;
 static VkImageView vk_off_view;
@@ -203,7 +211,11 @@ static VkSampleCountFlagBits ds_vk_best_msaa_samples(VkFormat format) {
                                                  VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT, 0, &image_props) != VK_SUCCESS)
         return VK_SAMPLE_COUNT_1_BIT;
     vkGetPhysicalDeviceProperties(vk_phys, &props);
-    samples = props.limits.framebufferColorSampleCounts & image_props.sampleCounts;
+    samples = props.limits.framebufferColorSampleCounts & props.limits.framebufferDepthSampleCounts & image_props.sampleCounts;
+    if (vkGetPhysicalDeviceImageFormatProperties(vk_phys, vk_depth_format, VK_IMAGE_TYPE_2D, VK_IMAGE_TILING_OPTIMAL,
+            VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT, 0, &image_props) != VK_SUCCESS)
+        return VK_SAMPLE_COUNT_1_BIT;
+    samples &= image_props.sampleCounts;
     if (samples & VK_SAMPLE_COUNT_4_BIT)
         return VK_SAMPLE_COUNT_4_BIT;
     if (samples & VK_SAMPLE_COUNT_2_BIT)

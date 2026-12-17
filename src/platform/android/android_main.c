@@ -72,13 +72,13 @@ int net_fs_take_fd(int *kind) {
 }
 
 /* Called from the Java side once the document picker returns a descriptor. */
-JNIEXPORT void JNICALL Java_com_cb4_GameActivity_nativePickedFd(JNIEnv *env, jobject thiz, jint fd) {
+JNIEXPORT void JNICALL Java_com_enjoer_GameActivity_nativePickedFd(JNIEnv *env, jobject thiz, jint fd) {
     (void)env;
     (void)thiz;
     fs_hand_fd(1, (int)fd);
 }
 
-JNIEXPORT void JNICALL Java_com_cb4_GameActivity_nativeSavedFd(JNIEnv *env, jobject thiz, jint fd) {
+JNIEXPORT void JNICALL Java_com_enjoer_GameActivity_nativeSavedFd(JNIEnv *env, jobject thiz, jint fd) {
     (void)env;
     (void)thiz;
     fs_hand_fd(2, (int)fd);
@@ -207,7 +207,7 @@ static void protected_game_back(void *userdata) {
 }
 static void mark_game_failed(const char *hook) {
     const char *message = ds_runtime_error_message();
-    __android_log_print(ANDROID_LOG_ERROR, "CubicBattle", "game hook '%s' stopped: %s; scheduling a restart",
+    __android_log_print(ANDROID_LOG_ERROR, "Enjoer", "game hook '%s' stopped: %s; scheduling a restart",
                         hook ? hook : "unknown", message);
     ds_console_log(1, "game error: hook '%s' stopped: %s; restarting", hook ? hook : "unknown", message);
     unsigned int shift = restart_failures < 5 ? restart_failures : 5;
@@ -483,7 +483,7 @@ void android_main(struct android_app *app) {
         net_set_system_language(lang);
     }
     ds_set_activity(app->activity);
-    ds_log("Cubic Battle 4: C + Vulkan");
+    ds_log("Enjoer: C + Vulkan");
     for (;;) {
         struct android_poll_source *source = NULL;
         int ident;

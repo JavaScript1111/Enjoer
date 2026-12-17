@@ -137,6 +137,10 @@ static void pc_tri(int pipeline, const uint32_t *tex, int tw, int th, GeoVert a,
             } else if (rw0 < -1e-6 || rw1 < -1e-6 || (1.0 - rw0 - rw1) < -1e-6) {
                 covered = 0;
             }
+            /* Adjacent opaque triangles share a color, so fill center samples
+             * fully rather than blending each triangle edge independently. */
+            if (opaque_col && rw0 >= -1e-6 && rw1 >= -1e-6 && 1.0-rw0-rw1 >= -1e-6)
+                covered = 4;
             if (covered == 0) {
                 rw0 += dw0dx;
                 rw1 += dw1dx;
@@ -343,6 +347,8 @@ static void pc_draw_range(int pipeline, const uint32_t *tex, int tw, int th, siz
     }
 }
 
+#include "platform/pc/pc_corridor.inc"
+
 static void pc_render_frame(void) {
     Buffer *b = cur_buf;
     size_t i;
@@ -368,6 +374,9 @@ static void pc_render_frame(void) {
             continue;
         }
         switch (c->t) {
+        case DS_CMD_CORRIDOR:
+            pc_corridor(c);
+            break;
         case DS_CMD_RECT:
             geo_rect(c->v.rc.x, c->v.rc.y, c->v.rc.w, c->v.rc.h, c->v.rc.c);
             break;

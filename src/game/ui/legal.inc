@@ -291,11 +291,6 @@ static void draw_login_consent(void) {
                         fit_text_scale(tr_consent_more(), login_more_w() - 24, 0.5));
 }
 
-/* Bilingual startup epilepsy and terms warning text. */
-static const char *const warn_ru[] = {"Внимание", "В игре есть яркие вспышки и быстрая",
-                                      "смена цветов (диско-режим в онлайне).", "При эпилепсии или чувствительности",
-                                      "к свету играйте осторожно.", "Нажимая кнопку согласия, вы принимаете",
-                                      "Пользовательское соглашение (см. «Документы»)."};
 static const char *const warn_en[] = {"Warning", "This game contains bright flashes and",
                                       "fast color changes (disco mode online).", "If you have epilepsy or are sensitive",
                                       "to light, please play with caution.", "By tapping the consent button you accept",
@@ -306,9 +301,6 @@ static double warn_rgb(double rgb) {
 }
 
 static const char *tr_legal_accept(void) {
-    if (language == 1) {
-        return "Понимаю и принимаю";
-    }
     return "I understand and accept";
 }
 
@@ -340,8 +332,8 @@ static void draw_warning(void) {
     uint32_t body = warn_rgb(text_color);
     double y = clamp(screen_h / 2 - 244, 8, screen_h);
         /* Game language first (picked from the phone language), the copy below. */
-    warn_block(language == 1 ? warn_ru : warn_en, y, body);
-    warn_block(language == 1 ? warn_en : warn_ru, y + 214, body);
+    warn_block(warn_en, y, body);
+    warn_block(warn_en, y + 214, body);
     draw_age_mark(screen_w - screen_margin - 96, back_y, 96, body);
     const char *label = tr_legal_accept();
     if (warn_ready < 1) {

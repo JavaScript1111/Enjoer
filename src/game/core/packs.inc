@@ -246,15 +246,15 @@ static void packs_apply(void) {
 static void packs_set_active(const char *name) {
     if (!name || !*name || strcmp(name, packs_active) == 0) {
         packs_active[0] = 0;
-        packs_msg_set(packs_tr("Пак выключен", "Pack off"));
+        packs_msg_set("Pack off");
     } else {
         snprintf(packs_active, sizeof(packs_active), "%s", name);
-        packs_msg_set(packs_tr("Пак включён", "Pack on"));
+        packs_msg_set("Pack on");
     }
     packs_save_active();
     packs_apply();
-    snprintf(packs_msg, sizeof(packs_msg), "%s: %s", packs_tr("Пак", "Pack"),
-             packs_active[0] ? packs_active : packs_tr("обычные текстуры", "built-in textures"));
+    snprintf(packs_msg, sizeof(packs_msg), "%s: %s", "Pack",
+             packs_active[0] ? packs_active : "built-in textures");
     packs_msg_t = 4.0;
     ds_log("texture pack active: %s", packs_active[0] ? packs_active : "(none)");
 }
@@ -265,11 +265,11 @@ static void packs_import_zip(const unsigned char *data, int len, const char *sou
     int i = 0, o = 0;
     const char *slash;
     if (!data || len <= 0 || len > PACK_ZIP_MAX) {
-        packs_msg_set(packs_tr("Файл не подошёл", "Cannot use this file"));
+        packs_msg_set("Cannot use this file");
         return;
     }
     if (packs_root() != 1) {
-        packs_msg_set(packs_tr("Папка паков недоступна", "Pack folder is not available"));
+        packs_msg_set("Pack folder is not available");
         return;
     }
     slash = source ? strrchr(source, '/') : NULL;
@@ -289,16 +289,16 @@ static void packs_import_zip(const unsigned char *data, int len, const char *sou
         snprintf(base, sizeof(base), "%s", "pack");
     snprintf(rel, sizeof(rel), "%s.zip", base);
     if (net_packs_write(rel, data, len) != 1) {
-        packs_msg_set(packs_tr("Не удалось записать .zip", "Could not write the .zip"));
+        packs_msg_set("Could not write the .zip");
         return;
     }
     if (packs_unzip(base) != 1) {
-        packs_msg_set(packs_tr("В архиве нет файлов", "The archive has no files"));
+        packs_msg_set("The archive has no files");
         return;
     }
     packs_scan();
     packs_set_active(base);
-    packs_msg_set(packs_tr("Пак установлен", "Pack installed"));
+    packs_msg_set("Pack installed");
     ds_log("texture pack imported: %s", base);
 }
 
@@ -328,14 +328,14 @@ static void pack_import_tick(void) {
             if (n > 0)
                 packs_import_zip(pack_import_data, n, "imported-pack.zip");
             else
-                packs_msg_set(packs_tr("Файл не читается", "Cannot read the file"));
+                packs_msg_set("Cannot read the file");
             return;
         }
         net_fs_close_fd(fd);
     }
     if (pack_import_wait > 120.0) {
         pack_import_pending = 0;
-        packs_msg_set(packs_tr("Импорт отменён", "Import cancelled"));
+        packs_msg_set("Import cancelled");
     }
 }
 
@@ -373,7 +373,7 @@ static char pack_export_sources[PACK_EXPORT_FILES][PACK_EXPORT_NAME_MAX];
 /* This file travels inside every exported archive. The filename, not a sprite's
  * appearance, is what connects it to a fighter and a pose. */
 static const unsigned char pack_export_guide[] =
-    "CUBIC BATTLE 4 TEXTURE PACK - FILE NAMES\n"
+    "ENJOER TEXTURE PACK - FILE NAMES\n"
     "==========================================\n\n"
     "Keep every filename exactly as written. The filename selects the character\n"
     "and pose; the PNG pixels only change its appearance.\n"
@@ -425,7 +425,7 @@ static const unsigned char pack_export_guide[] =
     "built-in textures. In the Packs screen choose Built-in / Obychnye to turn\n"
     "the custom pack off and return to normal textures.\n";
 
-static const unsigned char pack_export_name[] = "Обычный\n";
+static const unsigned char pack_export_name[] = "Ordinary\n";
 
 /* A small ready-made pack for people who want to see the feature work before
  * editing PNGs: every fighter cube uses this round sprite. The punch files are
@@ -440,7 +440,7 @@ static const char *pack_example_sprites[] = {
 };
 #define PACK_EXAMPLE_FILES ((int)(sizeof(pack_example_sprites) / sizeof(pack_example_sprites[0])))
 static ZipEntry pack_example_entries[PACK_EXAMPLE_FILES + 1];
-static const unsigned char pack_example_name[] = "Кружки\n";
+static const unsigned char pack_example_name[] = "Mugs\n";
 
 /* Remember one PNG by the name the loader asks for it. */
 static int pack_export_add(int used, const char *source) {
@@ -458,9 +458,9 @@ static int pack_export_add(int used, const char *source) {
 static int pack_export_build(void) {
     static char listing[PACK_EXPORT_LIST];
     int used = 0, p = 0, i, total = 0, size, count = 0;
-    packs_msg_set(packs_tr("Готовлю пак...", "Building the pack..."));
+    packs_msg_set("Building the pack...");
     if (ds_asset_list("", listing, sizeof(listing)) <= 0) {
-        packs_msg_set(packs_tr("Текстуры не читаются", "Cannot read the textures"));
+        packs_msg_set("Cannot read the textures");
         return -1;
     }
     /* Listing lines are "f|<name>|" / "d|<name>|". */
@@ -483,7 +483,7 @@ static int pack_export_build(void) {
             used = used + 1;
     }
     if (used <= 0) {
-        packs_msg_set(packs_tr("В игре нет текстур", "The game has no textures"));
+        packs_msg_set("The game has no textures");
         return -1;
     }
     for (i = 0; i < used; i++) {
@@ -500,12 +500,12 @@ static int pack_export_build(void) {
         count = count + 1;
     }
     if (total <= 0) {
-        packs_msg_set(packs_tr("Текстуры не читаются", "Cannot read the textures"));
+        packs_msg_set("Cannot read the textures");
         return -1;
     }
     /* Add the guide and display name after the PNGs. */
     if (count + 2 > PACK_EXPORT_FILES) {
-        packs_msg_set(packs_tr("Слишком много текстур", "Too many textures"));
+        packs_msg_set("Too many textures");
         return -1;
     }
     snprintf(pack_export_names[count], PACK_EXPORT_NAME_MAX, "%s", PACK_EXPORT_GUIDE_FILE);
@@ -521,13 +521,13 @@ static int pack_export_build(void) {
     if (!pack_export_zip) {
         pack_export_zip = (unsigned char *)malloc(PACK_EXPORT_MAX);
         if (!pack_export_zip) {
-            packs_msg_set(packs_tr("Пак не помещается в память", "The pack does not fit in memory"));
+            packs_msg_set("The pack does not fit in memory");
             return -1;
         }
     }
     size = zip_build(pack_export_entries, count, pack_export_zip, PACK_EXPORT_MAX);
     if (size <= 0) {
-        packs_msg_set(packs_tr("Пак не помещается в память", "The pack does not fit in memory"));
+        packs_msg_set("The pack does not fit in memory");
         return -1;
     }
     ds_log("texture pack export: %d files, %d bytes", count, size);
@@ -538,16 +538,16 @@ static int pack_export_build(void) {
  * bundled 50x50 circle PNG is copied under every fighter sprite name. */
 static int pack_example_build(void) {
     int i, sprite_size, size;
-    packs_msg_set(packs_tr("Готовлю пример...", "Building example..."));
+    packs_msg_set("Building example...");
     sprite_size = ds_asset_extract(PACK_EXAMPLE_SPRITE, pack_chunk, (int)sizeof(pack_chunk));
     if (sprite_size <= 0) {
-        packs_msg_set(packs_tr("Пример недоступен", "Example is unavailable"));
+        packs_msg_set("Example is unavailable");
         return -1;
     }
     if (!pack_export_zip) {
         pack_export_zip = (unsigned char *)malloc(PACK_EXPORT_MAX);
         if (!pack_export_zip) {
-            packs_msg_set(packs_tr("Пак не помещается в память", "The pack does not fit in memory"));
+            packs_msg_set("The pack does not fit in memory");
             return -1;
         }
     }
@@ -561,7 +561,7 @@ static int pack_example_build(void) {
     pack_example_entries[PACK_EXAMPLE_FILES].len = (unsigned int)(sizeof(pack_example_name) - 1);
     size = zip_build(pack_example_entries, PACK_EXAMPLE_FILES + 1, pack_export_zip, PACK_EXPORT_MAX);
     if (size <= 0) {
-        packs_msg_set(packs_tr("Не удалось собрать пример", "Could not build example"));
+        packs_msg_set("Could not build example");
         return -1;
     }
     ds_log("texture pack example: %d files, %d bytes", PACK_EXAMPLE_FILES + 1, size);
@@ -580,10 +580,10 @@ static void pack_export_tick(void) {
     fd = net_fs_take_fd(&kind);
     if (fd >= 0 && kind == 2) {
         if (net_fs_write_fd(fd, pack_export_zip, pack_export_size) == 1) {
-            packs_msg_set(packs_tr("Пак сохранён", "Pack saved"));
+            packs_msg_set("Pack saved");
             ds_log("texture pack exported to the picked document");
         } else {
-            packs_msg_set(packs_tr("Не удалось записать .zip", "Could not write the .zip"));
+            packs_msg_set("Could not write the .zip");
         }
         net_fs_close_fd(fd);
         pack_export_size = 0;
@@ -602,10 +602,10 @@ static void pack_export_save_ready(const char *suggested) {
 #if defined(__ANDROID__)
     if (net_fs_pick_export(suggested) != 1) {
         pack_export_size = 0;
-        packs_msg_set(packs_tr("Системный выбор файла недоступен", "No system file picker here"));
+        packs_msg_set("No system file picker here");
         return;
     }
-    packs_msg_set(packs_tr("Выбери, куда сохранить .zip", "Pick where to save the .zip"));
+    packs_msg_set("Pick where to save the .zip");
 #else
     char target[1024];
     if (ds_pick_save_file(suggested, target, (int)sizeof(target)) != 1) {
@@ -613,10 +613,10 @@ static void pack_export_save_ready(const char *suggested) {
         return;
     }
     if (net_fs_write(target, pack_export_zip, pack_export_size) == 1) {
-        packs_msg_set(packs_tr("Пак сохранён", "Pack saved"));
+        packs_msg_set("Pack saved");
         ds_log("texture pack exported: %s", target);
     } else {
-        packs_msg_set(packs_tr("Не удалось записать .zip", "Could not write the .zip"));
+        packs_msg_set("Could not write the .zip");
     }
     pack_export_size = 0;
 #endif

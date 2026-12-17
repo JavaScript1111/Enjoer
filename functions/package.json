@@ -1,7 +1,7 @@
 {
   "name": "cb4-functions",
   "private": true,
-  "description": "Cubic Battle 4 server functions (admin password reset)",
+  "description": "Enjoer server functions (admin password reset)",
   "engines": {
     "node": "20"
   },

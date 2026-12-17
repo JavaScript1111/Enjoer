@@ -83,19 +83,22 @@ static double update_remote_grab(double slot) {
         double width = astra_zone_width(lv);
         double u = clamp((t - ASTRA_PULLBACK_TIME) / ASTRA_DASH_TIME, 0, 1);
         double p = astra_dash_progress(u);
-        double sx = gx - gdx * astra_ability_lunge_dist;
-        double sy = gy - gdy * astra_ability_lunge_dist;
+        /* Backward dash: start at cast position, move backward. */
+        double sx = gx;
+        double sy = gy;
+        double end_x = gx - gdx * astra_ability_lunge_dist;
+        double end_y = gy - gdy * astra_ability_lunge_dist;
         double swept = astra_ability_lunge_dist * p;
+        double cx = sx + (end_x - sx) * p;
+        double cy = sy + (end_y - sy) * p;
         double target = -1;
-        if (strip_hits_player(sx, sy, gdx, gdy, astra_grab_forward_offset - ASTRA_PULLBACK_DIST,
+        if (strip_hits_player(cx, cy, -gdx, -gdy, astra_grab_forward_offset - ASTRA_PULLBACK_DIST,
                               swept + astra_grab_forward_offset + reach, width / 2) == 1) {
             target = 0;
         } else {
-            double cx = sx + (gx - sx) * p;
-            double cy = sy + (gy - sy) * p;
-            target = punch_resolve_target(cx, cy, gdx, gdy, reach, width);
+            target = punch_resolve_target(cx, cy, -gdx, -gdy, reach, width);
             if (target < 0) {
-                target = punch_resolve_target(gx, gy, gdx, gdy, reach, width);
+                target = punch_resolve_target(gx, gy, -gdx, -gdy, reach, width);
             }
         }
         if (target == 0) {

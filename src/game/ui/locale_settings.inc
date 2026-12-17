@@ -1,19 +1,13 @@
 static const char *tr_language_mode_name(void) {
-    return language == 1 ? "Язык: Русский" : "Language: English";
+    return "Language: English";
 }
 
 static const char *tr_music_volume(void) {
-    return ds_concat(ds_concat(language == 1 ? "Громкость музыки: " : "Music volume: ",
+    return ds_concat(ds_concat("Music volume: ",
                                ds_num_to_string(music_volume)), "%");
 }
 
 static const char *tr_hitboxes_toggle(void) {
-    if (language == 1) {
-        if (show_hitboxes == 1) {
-            return "Хитбоксы: ВКЛ";
-        }
-        return "Хитбоксы: ВЫКЛ";
-    }
     if (show_hitboxes == 1) {
         return "Hitboxes: ON";
     }
@@ -21,9 +15,6 @@ static const char *tr_hitboxes_toggle(void) {
 }
 
 static const char *tr_christmas_banner(void) {
-    if (language == 1) {
-        return "С Новым годом!";
-    }
     return "Merry Christmas!";
 }
 
@@ -33,12 +24,12 @@ static const char *tr_theme_label(void) {
     double mode = active_theme_mode();
     if (language == 1) {
         if (mode == 1) {
-            return winter_theme_on() == 1 ? "Тема: Новогодняя" : "Тема: Новогодняя (недоступна)";
+            return winter_theme_on() == 1 ? "Theme: New Year (locked)" : "Theme: New Year (locked)";
         }
-        return "Тема: Обычная";
+        return "Theme: Ordinary";
     }
     if (mode == 1) {
-        return winter_theme_on() == 1 ? "Theme: New Year" : "Theme: New Year (locked)";
+        return winter_theme_on() == 1 ? "Theme: New Year (locked)" : "Theme: New Year (locked)";
     }
     return "Theme: Ordinary";
 }
@@ -51,5 +42,5 @@ static const char *tr_graphics_mode_name(double mode) {
     if (mode == 2) {
         return "SMAA";
     }
-    return language == 1 ? "Пикселизация" : "Pixelation";
+    return "Pixelation";
 }

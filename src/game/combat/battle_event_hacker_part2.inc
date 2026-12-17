@@ -3,12 +3,12 @@
  * drives everything from glitch to clean victory. */
 
 /* Menu junk the avalanche drops: real menu rows plus the hacker's fantasies. */
-static const char *hack_junk_ru[10] = {"Выйти в меню",   "Купить премиум",  "Настройки звука",
-                                       "Выбор карты",   "Удалить Cubic Battle", "Получить 1 000 000 звёзд",
-                                       "Настройки",     "Магазин",         "Достижения",
-                                       "Аккаунт"};
+static const char *hack_junk_ru[10] = {"Exit to menu",   "Buy premium",  "Sound settings",
+                                       "Map selection",   "Delete Enjoer", "Get 1 000 000 stars",
+                                       "Settings",     "Shop",         "Achievements",
+                                       "Account"};
 static const char *hack_junk_en[10] = {"Quit to menu",    "Buy premium",     "Sound settings",
-                                       "Map select",      "Delete Cubic Battle", "Get 1,000,000 stars",
+                                       "Map select",      "Delete Enjoer", "Get 1,000,000 stars",
                                        "Settings",        "Shop",            "Achievements",
                                        "Account"};
 

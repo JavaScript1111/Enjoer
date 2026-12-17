@@ -7,19 +7,19 @@ static char fs_dir[256];
 static char fs_names[4096];
 static int fs_count;
 
-static const char *tr_fs_title(void) { return packs_tr("Импорт пака (.zip)", "Import pack (.zip)"); }
-static const char *tr_fs_home(void) { return packs_tr("Загрузки", "Downloads"); }
-static const char *tr_fs_packs(void) { return packs_tr("Паки", "Packs"); }
-static const char *tr_fs_up(void) { return packs_tr("Наверх", "Up"); }
-static const char *tr_fs_close(void) { return packs_tr("Закрыть", "Close"); }
-static const char *tr_fs_refresh(void) { return packs_tr("Обновить", "Refresh"); }
+static const char *tr_fs_title(void) { return "Import pack (.zip)"; }
+static const char *tr_fs_home(void) { return "Downloads"; }
+static const char *tr_fs_packs(void) { return "Packs"; }
+static const char *tr_fs_up(void) { return "Up"; }
+static const char *tr_fs_close(void) { return "Close"; }
+static const char *tr_fs_refresh(void) { return "Refresh"; }
 #if defined(__ANDROID__)
-static const char *tr_fs_system(void) { return packs_tr("Телефон", "Phone"); }
+static const char *tr_fs_system(void) { return "Phone"; }
 #else
-static const char *tr_fs_system(void) { return packs_tr("Проводник", "Explorer"); }
+static const char *tr_fs_system(void) { return "Explorer"; }
 #endif
-static const char *tr_fs_no_access(void) { return packs_tr("Нет доступа к этой папке", "No access to this folder"); }
-static const char *tr_fs_empty(void) { return packs_tr("Тут нет .zip и папок", "No .zip or folders here"); }
+static const char *tr_fs_no_access(void) { return "No access to this folder"; }
+static const char *tr_fs_empty(void) { return "No .zip or folders here"; }
 
 static double fs_rows(void) { return 12; }
 static double fs_row_h(void) { return 40; }
@@ -168,7 +168,7 @@ static void fs_install(const char *name) {
     snprintf(path, sizeof(path), "%s/%s", fs_dir, name);
     n = net_fs_read(path, pack_import_data, PACK_ZIP_MAX);
     if (n <= 0) {
-        packs_msg_set(packs_tr("Файл не читается", "Cannot read the file"));
+        packs_msg_set("Cannot read the file");
         return;
     }
     packs_import_zip(pack_import_data, n, name);
@@ -180,7 +180,7 @@ static void fs_system_dialog(void) {
 #if defined(__ANDROID__)
     if (net_fs_pick_import() == 1) {
         pack_import_begin_wait();
-        packs_msg_set(packs_tr("Выбери .zip", "Choose a .zip"));
+        packs_msg_set("Choose a .zip");
     } else {
         packs_msg_set(tr_fs_no_access());
     }
@@ -191,10 +191,10 @@ static void fs_system_dialog(void) {
         if (n > 0)
             packs_import_zip(pack_import_data, n, target);
         else
-            packs_msg_set(packs_tr("Файл не читается", "Cannot read the file"));
+            packs_msg_set("Cannot read the file");
         return;
     }
-    packs_msg_set(packs_tr("Системного диалога нет", "No system dialog here"));
+    packs_msg_set("No system dialog here");
 }
 
 static void draw_fs_list(void) {

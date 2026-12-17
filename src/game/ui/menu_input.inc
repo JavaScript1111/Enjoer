@@ -1,9 +1,9 @@
-static const char *tr_login_pin2(void) { return language == 1 ? "Доп. пароль" : "Extra password"; }
-static const char *tr_login_pin2_ph(void) { return language == 1 ? "Введите доп. пароль" : "Enter extra password"; }
-static const char *tr_login_pin2_error(void) { return language == 1 ? "Неверный доп. пароль" : "Wrong extra password"; }
-static const char *tr_local_account(void) { return language == 1 ? "Локальный аккаунт" : "Local Account"; }
-static const char *tr_online_account(void) { return language == 1 ? "Онлайн аккаунт" : "Online Account"; }
-static const char *tr_local_create(void) { return language == 1 ? "Создать локальный аккаунт" : "Create Local Account"; }
+static const char *tr_login_pin2(void) { return "Extra password"; }
+static const char *tr_login_pin2_ph(void) { return "Enter extra password"; }
+static const char *tr_login_pin2_error(void) { return "Wrong extra password"; }
+static const char *tr_local_account(void) { return "Local Account"; }
+static const char *tr_online_account(void) { return "Online Account"; }
+static const char *tr_local_create(void) { return "Create Local Account"; }
 
 static const char *login_error_text(void) {
     if (login_status == 10) {
@@ -80,12 +80,11 @@ static void draw_login(void) {
     } else {
         /* 152-FZ: the nick must stay a pseudonym, so no personal data is collected. */
         const char *hint1 = login_local_mode == 1
-                                ? (language == 1 ? "Сохраняется только на этом устройстве." : "Saved only on this device.")
-                                : (language == 1 ? "Ник - это псевдоним." : "A nick is a pseudonym.");
+                                ? ("Saved only on this device.")
+                                : ("A nick is a pseudonym.");
         const char *hint2 = login_local_mode == 1
-                                ? (language == 1 ? "Пароль и серверный аккаунт не нужны." : "No password or server account is needed.")
-                                : (language == 1 ? "Не пишите настоящее имя, фамилию, телефон или почту."
-                                                 : "Never use your real name, phone or email.");
+                                ? ("No password or server account is needed.")
+                                : ("Never use your real name, phone or email.");
         login_ctext_scaled(hint1, login_msg_y() - 6, text_color, fit_text_scale(hint1, fit_w(screen_w) - 24, 0.46));
         login_ctext_scaled(hint2, login_msg_y() + 16, text_color, fit_text_scale(hint2, fit_w(screen_w) - 24, 0.46));
     }

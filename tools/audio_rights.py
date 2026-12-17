@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Copyright notice for every sound the game ships.
 
-Most of the Cubic Battle 4 audio is generated in ``tools/``. The separately
+Most of the Enjoer audio is generated in ``tools/``. The separately
 provided ``azum_meme_dash.wav`` is a user-supplied Meme Azum dash recording;
 its ownership and permissions have not been independently verified and it is
 not represented as an original project recording.
@@ -34,14 +34,14 @@ from pathlib import Path
 # Used by the notices in LICENSE, the legal texts and every WAV header.
 RIGHTS_HOLDER_RU = "Дима Густенёв (Dimasi4ek229)"
 RIGHTS_HOLDER_LATIN = "Dima Gustenev (Dimasi4ek229)"
-PROJECT = "Cubic Battle 4"
+PROJECT = "Enjoer"
 YEAR = "2026"
 COPYRIGHT = f"(C) {YEAR} {RIGHTS_HOLDER_LATIN}. All rights reserved."
 # Eclipse Of Two has its own expressly credited author and copyright holder.
 ECLIPSE_RIGHTS_HOLDER_RU = "Дмитрий Густенёв"
 ECLIPSE_RIGHTS_HOLDER_LATIN = "Dmitry Gustenev"
 ECLIPSE_COPYRIGHT = f"(C) {YEAR} {ECLIPSE_RIGHTS_HOLDER_LATIN}. All rights reserved."
-ORIGIN = "Original work synthesised by the Cubic Battle 4 tools. No samples, no third-party recordings or melodies."
+ORIGIN = "Original work synthesised by the Enjoer tools. No samples, no third-party recordings or melodies."
 USER_MEME_DASH_ARTIST = "User-provided recording"
 USER_MEME_DASH_COPYRIGHT = "User-provided recording; rights not independently verified."
 USER_MEME_DASH_ORIGIN = "User supplied this recording as the Meme Azum dash sound; ownership and permissions have not been independently verified."

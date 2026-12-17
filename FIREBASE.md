@@ -1,4 +1,4 @@
-# Онлайн-хранилище Cubic Battle 4
+# Онлайн-хранилище Enjoer
 
 Этот файл описывает только безопасную эксплуатацию онлайн-хранилища. Детали
 внутренней схемы учётных записей, преобразования логина, служебные
@@ -159,7 +159,7 @@ python3 tools/rotate_db_secret.py --show
 1. <https://console.cloud.google.com> → тот же проект → **APIs & Services →
    Credentials** → ключ `AIzaSy…DgVs`.
 2. **Application restrictions → Android apps → Add an item**: имя пакета
-   `com.cb4` и отпечаток SHA-1 релизной подписи. SHA-1 релизного ключа лежит в **Project
+   `com.enjoer` и отпечаток SHA-1 релизной подписи. SHA-1 релизного ключа лежит в **Project
    settings → Your apps → Android app → SHA certificate fingerprints**; если
    подписываете вручную: `keytool -list -v -keystore my.keystore`.
 3. Добавьте **два** отпечатка: и релизной подписи, и дебажной (если собираете

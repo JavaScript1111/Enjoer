@@ -42,7 +42,7 @@ AAsset *AAssetManager_open(AAssetManager *mgr, const char *filename, int mode) {
     snprintf(path, sizeof(path), "%s/%s", pc_asset_root, filename);
     FILE *f = fopen(path, "rb");
     /* Nothing on disk: serve the copy embedded in the executable, so a bare
-     * CubicBattle4.exe (no assets folder) still has textures, font and music. */
+     * Enjoer.exe (no assets folder) still has textures, font and music. */
     if (!f) {
         if (pc_asset_read_embedded(filename, &embedded, &embedded_size) != 1)
             return NULL;

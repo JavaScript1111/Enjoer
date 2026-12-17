@@ -51,58 +51,56 @@ static double pin2_hash(const char *s) {
     }
     return (double)(h & 0x7FFFFFFFu);
 }
-static const char *tr_acct_title(void) { return acct_tr("Аккаунт: ", "Account: "); }
-static const char *tr_acct_change(void) { return acct_tr("Сменить пароль", "Change password"); }
-static const char *tr_acct_switch(void) { return acct_tr("Войти в другой аккаунт", "Sign in to another account"); }
-static const char *tr_acct_logout(void) { return acct_tr("Выйти из аккаунта", "Sign out"); }
-static const char *tr_acct_old(void) { return acct_tr("Текущий пароль", "Current password"); }
-static const char *tr_acct_new(void) { return acct_tr("Новый пароль", "New password"); }
-static const char *tr_acct_repeat(void) { return acct_tr("Повторите новый пароль", "Repeat the new password"); }
-static const char *tr_acct_pass(void) { return acct_tr("Пароль аккаунта", "Account password"); }
-static const char *tr_acct_need_pass(void) { return acct_tr("Введите пароль", "Enter the password"); }
-static const char *tr_acct_need_new(void) { return acct_tr("Введите новый пароль", "Enter a new password"); }
-static const char *tr_acct_mismatch(void) { return acct_tr("Новые пароли не совпадают", "The new passwords do not match"); }
-static const char *tr_acct_same(void) { return acct_tr("Новый пароль совпадает со старым", "The new password is the same"); }
+static const char *tr_acct_title(void) { return "Account: "; }
+static const char *tr_acct_change(void) { return "Change password"; }
+static const char *tr_acct_switch(void) { return "Sign in to another account"; }
+static const char *tr_acct_logout(void) { return "Sign out"; }
+static const char *tr_acct_old(void) { return "Current password"; }
+static const char *tr_acct_new(void) { return "New password"; }
+static const char *tr_acct_repeat(void) { return "Repeat the new password"; }
+static const char *tr_acct_pass(void) { return "Account password"; }
+static const char *tr_acct_need_pass(void) { return "Enter the password"; }
+static const char *tr_acct_need_new(void) { return "Enter a new password"; }
+static const char *tr_acct_mismatch(void) { return "The new passwords do not match"; }
+static const char *tr_acct_same(void) { return "The new password is the same"; }
 static const char *tr_acct_too_many(void) {
-    return acct_tr("Слишком много попыток, попробуйте позже", "Too many attempts, try again later");
+    return "Too many attempts, try again later";
 }
 static const char *tr_acct_admin(void) {
-    return acct_tr("Пароль админа задан в коде игры", "The admin password is set in the game code");
+    return "The admin password is set in the game code";
 }
-static const char *tr_acct_wrong(void) { return acct_tr("Неверный пароль", "Wrong password"); }
-static const char *tr_acct_changing(void) { return acct_tr("Меняем пароль...", "Changing the password..."); }
-static const char *tr_acct_changed(void) { return acct_tr("Пароль изменён", "Password changed"); }
-static const char *tr_acct_failed(void) { return acct_tr("Не удалось: нет связи, повторите позже", "Failed: no connection, try again later"); }
-static const char *tr_acct_signed_out(void) { return acct_tr("Сначала войдите в аккаунт", "Sign in first"); }
+static const char *tr_acct_wrong(void) { return "Wrong password"; }
+static const char *tr_acct_changing(void) { return "Changing the password..."; }
+static const char *tr_acct_changed(void) { return "Password changed"; }
+static const char *tr_acct_failed(void) { return "Failed: no connection, try again later"; }
+static const char *tr_acct_signed_out(void) { return "Sign in first"; }
 static const char *tr_acct_warn1(void) {
-    return acct_tr("Аккаунт, прогресс и все данные будут удалены", "The account, progress and all data will be");
+    return "The account, progress and all data will be";
 }
 static const char *tr_acct_warn2(void) {
-    return acct_tr("навсегда, восстановить их будет нельзя.", "deleted forever and cannot be restored.");
+    return "deleted forever and cannot be restored.";
 }
-static const char *tr_acct_swipe(void) { return acct_tr("Проведите вправо, чтобы удалить", "Swipe right to delete"); }
-static const char *tr_pin2_title(void) { return acct_tr("Доп. пароль", "Extra password"); }
-static const char *tr_pin2_current(void) { return acct_tr("Текущий доп. пароль", "Current extra password"); }
-static const char *tr_pin2_new(void) { return acct_tr("Новый доп. пароль", "New extra password"); }
-static const char *tr_pin2_repeat(void) { return acct_tr("Повторите пароль", "Repeat the password"); }
-static const char *tr_pin2_save(void) { return acct_tr("Сохранить", "Save"); }
-static const char *tr_pin2_del(void) { return acct_tr("Удалить", "Delete"); }
-static const char *tr_pin2_saved(void) { return acct_tr("Доп. пароль сохранён", "Extra password saved"); }
-static const char *tr_pin2_removed(void) { return acct_tr("Доп. пароль удалён", "Extra password deleted"); }
+static const char *tr_acct_swipe(void) { return "Swipe right to delete"; }
+static const char *tr_pin2_title(void) { return "Extra password"; }
+static const char *tr_pin2_current(void) { return "Current extra password"; }
+static const char *tr_pin2_new(void) { return "New extra password"; }
+static const char *tr_pin2_repeat(void) { return "Repeat the password"; }
+static const char *tr_pin2_save(void) { return "Save"; }
+static const char *tr_pin2_del(void) { return "Delete"; }
+static const char *tr_pin2_saved(void) { return "Extra password saved"; }
+static const char *tr_pin2_removed(void) { return "Extra password deleted"; }
 static const char *tr_pin2_cloud_failed(void) {
-    return acct_tr("Не удалось сохранить пароль в аккаунте; проверьте связь и повторите",
-                   "Could not sync the password to your account; check connection and retry");
+    return "Could not sync the password to your account; check connection and retry";
 }
-static const char *tr_pin2_short(void) { return acct_tr("Пароль от 4 символов", "At least 4 characters"); }
-static const char *tr_pin2_mismatch(void) { return acct_tr("Пароли не совпадают", "Passwords do not match"); }
-static const char *tr_pin2_wrong(void) { return acct_tr("Неверный доп. пароль", "Wrong extra password"); }
+static const char *tr_pin2_short(void) { return "At least 4 characters"; }
+static const char *tr_pin2_mismatch(void) { return "Passwords do not match"; }
+static const char *tr_pin2_wrong(void) { return "Wrong extra password"; }
 static const char *tr_pin2_hint(void) {
-    return acct_tr("Пароль связан с аккаунтом и синхронизируется; в форме входа поле пустое",
-                   "Linked to your account and synced; the sign-in field stays blank");
+    return "Linked to your account and synced; the sign-in field stays blank";
 }
 static const char *tr_pin2_menu(void) {
-    return net_load_pin2() > 0 ? acct_tr("Доп. пароль: вкл", "Extra password: on")
-                               : acct_tr("Доп. пароль: выкл", "Extra password: off");
+    return net_load_pin2() > 0 ? "Extra password: on"
+                               : "Extra password: off";
 }
 static void acct_clear_fields(void) {
     memset(acct_buf, 0, sizeof(acct_buf));
@@ -613,7 +611,7 @@ static void draw_account(void) {
     const char *title = acct_open == ACCT_PASS ? tr_acct_change()
                         : acct_open == ACCT_PIN ? tr_pin2_title()
                         : acct_open == ACCT_DELETE ? tr_delete_account()
-                        : acct_open == ACCT_GIFTS ? (language == 1 ? "Подарки" : "Gifts")
+                        : acct_open == ACCT_GIFTS ? ("Gifts")
                                                   : ds_concat(tr_acct_title(), net_login_nick());
     double tscale = fit_text_scale(title, fit_w(screen_w), 0.8);
     if (acct_open == ACCT_MENU) {
@@ -629,7 +627,7 @@ static void draw_account(void) {
     }
     if (acct_open == ACCT_MENU) {
         const char *rows[6] = {tr_acct_change(), tr_acct_switch(), tr_acct_logout(), tr_delete_account(),
-                               language == 1 ? "Подарки" : "Gifts", tr_pin2_menu()};
+                               "Gifts", tr_pin2_menu()};
         double count = 6;
         if (net_local_profile_active() == 1) {
             rows[0] = tr_acct_switch();

@@ -35,6 +35,10 @@ static double take_damage(double dmg) {
      * the shared slot role is available. Environment and Solo damage continue
      * through this common local mitigation gateway unchanged. */
     dmg = dmg * weak_hit_damage_mult();
+    /* Astra backward dash: take 10% more damage while dashing. */
+    if (astra_dash_active == 1 && player_class == CLASS_ASTRA) {
+        dmg = dmg * 1.10;
+    }
     if (astra_parry_active() == 1) {
         dmg_from_k = 0;
         if (dmg > 0) {

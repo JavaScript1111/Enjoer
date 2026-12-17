@@ -8,48 +8,48 @@ static double admin_handle(const char *msg) {
         double cur = net_event();
         if (cur == 0) {
             net_event_set(1);
-            net_chat_send(ds_concat(ds_concat("ДИСКО-СОБЫТИЕ от ", by), "!"));
+            net_chat_send(ds_concat(ds_concat("DISCO EVENT from ", by), "!"));
             ds_log("admin: event 0 -> disco ON");
         } else {
             net_event_set(0);
-            net_chat_send(ds_concat("СОБЫТИЕ ВЫКЛЮЧИЛ ", by));
+            net_chat_send(ds_concat("EVENT DISABLED BY ", by));
             ds_log("admin: event 0 -> OFF");
         }
         return 1;
     }
     if (str_eq(msg, "event 1") == 1) {
         net_event_set(1);
-        net_chat_send(ds_concat(ds_concat("ДИСКО-СОБЫТИЕ от ", by), "!"));
+        net_chat_send(ds_concat(ds_concat("DISCO EVENT from ", by), "!"));
         ds_log("admin: event 1 disco");
         return 1;
     }
     if (str_eq(msg, "event 2") == 1) {
         net_event_set(2);
-        net_chat_send(ds_concat("СОБЫТИЕ «ПЛИТЫ» от ", by));
+        net_chat_send(ds_concat("EVENT «PLATES» from ", by));
         ds_log("admin: event 2 plates");
         return 1;
     }
     if (str_eq(msg, "event 3") == 1) {
         net_event_set(3);
-        net_chat_send(ds_concat("СОБЫТИЕ «ДЕД МОРОЗ» от ", by));
+        net_chat_send(ds_concat("EVENT «SANTA» from ", by));
         ds_log("admin: event 3 santa");
         return 1;
     }
     if (str_eq(msg, "event 4") == 1) {
         net_event_set(4);
-        net_chat_send(ds_concat(ds_concat("СОБЫТИЕ «КУБИК» от ", by), "!"));
+        net_chat_send(ds_concat(ds_concat("EVENT «CUBE» from ", by), "!"));
         ds_log("admin: event 4 dice");
         return 1;
     }
     if (str_eq(msg, "event 5") == 1) {
         net_event_set(5);
-        net_chat_send(ds_concat(ds_concat("СОБЫТИЕ «КОЛОНКИ» от ", by), "!"));
+        net_chat_send(ds_concat(ds_concat("EVENT «TURRETS» from ", by), "!"));
         ds_log("admin: event 5 columns");
         return 1;
     }
     if (str_eq(msg, "event 6") == 1) {
         net_event_set(6);
-        net_chat_send(ds_concat(ds_concat("СОБЫТИЕ «СЛАБЫЕ УДАРЫ» от ", by), "! Встаньте на плиту!"));
+        net_chat_send(ds_concat(ds_concat("EVENT «WEAK HITS» from ", by), "! Stand on the plate!"));
         ds_log("admin: event 6 weak-hit plates");
         return 1;
     }
@@ -60,7 +60,7 @@ static double admin_handle(const char *msg) {
             return 1;
         }
         net_event_set(7);
-        net_chat_send(ds_concat(ds_concat("СОБЫТИЕ «ВЗЛОМ H4c4k0r» от ", by), "! Он уже ломает ивенты..."));
+        net_chat_send(ds_concat(ds_concat("EVENT «H4c4k0r HACK» from ", by), "! He is already breaking events..."));
         ds_log("admin: event 7 hacker raid");
         return 1;
     }
@@ -81,7 +81,7 @@ static double admin_handle(const char *msg) {
             while (t1[(int)i] != 0 && i < (double)(sizeof(admin_passwd_target_buf) - 1)) { admin_passwd_target_buf[(int)i] = t1[(int)i]; i = i + 1; }
             admin_passwd_target_buf[(int)i] = 0;
             net_admin_reset_password(t1, np);
-            net_chat_send(language == 1 ? "Меняю пароль..." : "Changing password...");
+            net_chat_send("Changing password...");
             ds_log("admin passwd reset requested for %s", t1);
             return 1;
         }
@@ -95,7 +95,7 @@ static double admin_handle(const char *msg) {
                 return 1;
             }
             net_ban_set(t1, 1);
-            net_chat_send(ds_concat(ds_concat(t1, " ЗАБЛОКИРОВАН, админ "), by));
+            net_chat_send(ds_concat(ds_concat(t1, " BLOCKED, admin "), by));
             ds_log("admin ban %s", t1);
             return 1;
         }
@@ -104,7 +104,7 @@ static double admin_handle(const char *msg) {
         const char *t2 = net_chat_unban_target(msg);
         if (str_len(t2) > 0) {
             net_ban_set(t2, 0);
-            net_chat_send(ds_concat(ds_concat(t2, " РАЗБЛОКИРОВАН, админ "), by));
+            net_chat_send(ds_concat(ds_concat(t2, " UNBLOCKED, admin "), by));
             ds_log("admin unban %s", t2);
             return 1;
         }
@@ -311,17 +311,17 @@ static void admin_draw_gifts(void) {
     double rh = admin_row_h();
     for (int i = 0; i < NET_GIFT_TYPE_COUNT; ++i) {
         const char *name = admin_gift_names[i];
-        if (language == 1) name = i == 0 ? "Какашка" : i == 1 ? "Торт" : i == 2 ? "Мишка" :
-                                  i == 3 ? "Ракета" : i == 4 ? "Изумруд" : "Тыква-куб";
+        if (language == 1) name = i == 0 ? "Poop" : i == 1 ? "Cake" : i == 2 ? "Bear" :
+                                  i == 3 ? "Rocket" : i == 4 ? "Emerald" : "Pumpkin-cube";
         const char *label = ds_concat(admin_gift_choice == i ? "> " : "", name);
         admin_btn(label, px, y + i * (rh + admin_gap()), w, rh, admin_gift_choice == i, 0.55);
     }
     double target_y = y + NET_GIFT_TYPE_COUNT * (rh + admin_gap());
     roundrect(px, target_y, w, rh, 12, admin_off());
     roundrect_outline(px, target_y, w, rh, 12, 2, admin_frame());
-    const char *target_label = admin_gift_target[0] ? admin_gift_target : (language == 1 ? "Ник получателя" : "Recipient nickname");
+    const char *target_label = admin_gift_target[0] ? admin_gift_target : ("Recipient nickname");
     text_in_box(target_label, px + 8, target_y, w - 16, rh, admin_frame(), 0.55);
-    const char *grant = admin_gift_busy == 1 ? (language == 1 ? "Выдаём..." : "Granting...") : admin_gift_busy == 2 ? (language == 1 ? "Подарок выдан!" : "Gift granted!") : admin_gift_busy == 3 ? (language == 1 ? "Ошибка, нажмите для повтора" : "Failed - tap to retry") : (language == 1 ? "Выдать подарок" : "Grant gift");
+    const char *grant = admin_gift_busy == 1 ? ("Granting...") : admin_gift_busy == 2 ? ("Gift granted!") : admin_gift_busy == 3 ? ("Failed - tap to retry") : ("Grant gift");
     admin_btn(grant, px, target_y + rh + admin_gap(), w, rh, 0, 0.55);
 }
 static void admin_draw_panel(void) {

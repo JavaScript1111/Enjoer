@@ -73,7 +73,7 @@ static void countdown_build(void) {
     hours = (left / 60L) % 24L;
     minutes = left % 60L;
     if (language == 1) {
-        snprintf(countdown_text, sizeof(countdown_text), "%ld д. %ld ч. %ld мин.", days, hours, minutes);
+        snprintf(countdown_text, sizeof(countdown_text), "%ld d. %ld h. %ld min.", days, hours, minutes);
     } else {
         snprintf(countdown_text, sizeof(countdown_text), "%ld d. %ld h. %ld min.", days, hours, minutes);
     }

@@ -59,28 +59,28 @@ static void admin_cmd_reset(void) {
 
 static const char *admin_cmd_caption(void) {
     if (admin_cmd_status_t > 0) {
-        if (admin_cmd_status == 3) return language == 1 ? "Все события выключены" : "All events switched off";
+        if (admin_cmd_status == 3) return "All events switched off";
         if (admin_cmd_status == 4)
-            return ds_concat(language == 1 ? "Выберите номер от 0 до " : "Choose a number from 0 to ",
+            return ds_concat("Choose a number from 0 to ",
                              ds_num_to_string(ADMIN_CMD_EVENTS - 1));
         if (admin_cmd_status == 5)
-            return language == 1 ? "Рейд H4c4k0r только для главного админа" : "The H4c4k0r raid is root-admin only";
-        if (admin_cmd_status == 6) return language == 1 ? "Введите текст" : "Enter some text";
+            return "The H4c4k0r raid is root-admin only";
+        if (admin_cmd_status == 6) return "Enter some text";
         if (admin_cmd_status == 7)
-            return language == 1 ? "Писать объявления может только главный админ" : "Only the full admin can write banners";
-        return language == 1 ? "Ивент запущен" : "Event launched";
+            return "Only the full admin can write banners";
+        return "Event launched";
     }
-    return language == 1 ? "Запустить ивент" : "Run event";
+    return "Run event";
 }
 
 static const char *admin_cmd_write_title(void) {
-    return language == 1 ? "Что написать?" : "What do you want to write?";
+    return "What do you want to write?";
 }
 static const char *admin_cmd_write_hint(void) {
-    return language == 1 ? "Введите текст..." : "Enter text...";
+    return "Enter text...";
 }
 static const char *admin_cmd_write_button(void) {
-    return language == 1 ? "Написать" : "Write";
+    return "Write";
 }
 
 static double admin_cmd_event_number(void) {

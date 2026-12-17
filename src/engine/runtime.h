@@ -73,6 +73,7 @@ const char *str_sub(const char *s, double start, double len);
 const char *str_trim(const char *s);
 const char *str_upper(const char *s);
 void ds_set_activity(void *activity);
+int ds_open_access_settings(int kind);
 /* Local wall clock in seconds since 1970, for the New Year countdown badge.
  * 0 means the platform cannot read a clock. */
 long ds_wall_clock(void);
@@ -91,6 +92,10 @@ void keyboard_backspace(void);
  * monotonic millisecond clock; cancel stops repeats on hide/focus loss. */
 void keyboard_tick(uint64_t now_ms);
 void keyboard_cancel_repeat(void);
+/* Draw the 3D corridor from a first-person camera (world metres, yaw radians). */
+void ds_gfx_corridor(float x, float z, float yaw, float pitch, int level, float cabinet, int wire);
+/* Push the minecraft voxel world for the current camera (world metres, yaw radians). */
+void ds_gfx_minecraft(float x, float z, float yaw, float pitch);
 void rect(float x, float y, float w, float h, uint32_t color);
 void roundrect(float x, float y, float w, float h, float r, uint32_t color);
 /* Draw rounded vertical gradient button fill. */
@@ -153,10 +158,11 @@ void ds_sound_pause(void);
 void ds_sound_resume(void);
 void ds_sound_set_java_vm(void *vm);
 
-#define DS_FONT_ASSET "fonts/ComicRelief-Regular.ttf"
+#define DS_FONT_ASSET "fonts/Roboto-Regular.ttf"
 #define DS_FONT_PIXEL_HEIGHT 32
 void text(const char *string, float x, float y, uint32_t color);
 void text_scaled(const char *string, float x, float y, uint32_t color, float scale);
+void text_scaled_color(const char *string, float x, float y, uint32_t color, float scale);
 /* Draw scaled text with per-glyph rainbow hue starting at `hue` in [0, 1). */
 void text_rainbow(const char *string, float x, float y, float scale, float hue);
 /* Draw scaled text with subtle per-glyph shimmer around `color`. */

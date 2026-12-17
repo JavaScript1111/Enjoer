@@ -1,12 +1,16 @@
-/* Astra counter-strike tuning, developer access gate, and lunge motion. */
+/* Astra counter-strike tuning, developer access gate, and backward dash motion. */
 
 static const double astra_ability_hp_factor = 0.95;
 static const double astra_ability_punch_factor = 0.93;
-#define ASTRA_PULLBACK_DIST 0.0
+#define ASTRA_PULLBACK_DIST 350.0
 #define ASTRA_PULLBACK_TIME PUNCH_WINDUP
-#define ASTRA_DASH_TIME 0.44
-static const double astra_ability_lunge_dist = 245.0;
+#define ASTRA_DASH_TIME 0.70
+static const double astra_ability_lunge_dist = 350.0;
 static const double astra_ability_lunge_time = ASTRA_DASH_TIME;
+
+/* Backward dash spin speed (radians per second) and contact damage per second. */
+#define ASTRA_SPIN_SPEED 10.0
+#define ASTRA_DASH_DAMAGE 3.0
 
 #define ASTRA_STRIKE_DELAY 0.0
 #define ASTRA_STRIKE_ACTIVE (ASTRA_DASH_TIME + 0.06)
@@ -130,10 +134,13 @@ static void astra_ability_lunge_start(void) {
         player_dir_y = joy.dy / jm;
         player->angle = atan2(joy.dy, joy.dx);
     }
-    astra_ability_lunge_dx = cos(player->angle);
-    astra_ability_lunge_dy = sin(player->angle);
+    /* Backward dash: move opposite to facing direction. */
+    astra_ability_lunge_dx = -cos(player->angle);
+    astra_ability_lunge_dy = -sin(player->angle);
     astra_dx = astra_ability_lunge_dx;
     astra_dy = astra_ability_lunge_dy;
+    astra_dash_active = 1;
+    astra_spin_angle = 0;
     astra_ability_lunge_tx = clamp(player->x + astra_ability_lunge_dx * astra_ability_lunge_dist, player->size,
                                    battle_world_w() - player->size);
     astra_ability_lunge_ty = clamp(player->y + astra_ability_lunge_dy * astra_ability_lunge_dist, player->size,
@@ -147,20 +154,31 @@ static void astra_ability_lunge_tick(void) {
     player_vx = 0;
     player_vy = 0;
     player_stop_from = 0;
-    player->angle = atan2(astra_ability_lunge_dy, astra_ability_lunge_dx);
+    /* Spin during backward dash. */
+    astra_spin_angle = astra_spin_angle + ASTRA_SPIN_SPEED * dt;
+    player->angle = atan2(astra_ability_lunge_dy, astra_ability_lunge_dx) + astra_spin_angle;
     astra_ability_lunge_t = astra_ability_lunge_t + dt;
     if (astra_ability_lunge_t >= astra_ability_lunge_time) {
         astra_ability_lunge_t = astra_ability_lunge_time;
         ice_move_body(&player->x, &player->y, player_half(), astra_ability_lunge_tx, astra_ability_lunge_ty);
         astra_ability_lunge_fx = player->x;
         astra_ability_lunge_fy = player->y;
+        astra_dash_active = 0;
         return;
     }
-    /* Smooth forward dash from the cast point to the aimed target. */
+    /* Smooth backward dash from the cast point to the aimed target. */
     double u = clamp(astra_ability_lunge_t / ASTRA_DASH_TIME, 0, 1);
     double p = astra_dash_progress(u);
     ice_move_body(&player->x, &player->y, player_half(),
                   astra_ability_lunge_fx + (astra_ability_lunge_tx - astra_ability_lunge_fx) * p,
                   astra_ability_lunge_fy + (astra_ability_lunge_ty - astra_ability_lunge_fy) * p);
     tick_dust(astra_ability_lunge_dx, astra_ability_lunge_dy, 1);
+
+    /* Contact damage during backward dash. */
+    if (game_state != ST_ONLINE && enemy != NULL && enemy->hp > 0 && revive_prot <= 0) {
+        double dd = dist(player->x, player->y, enemy->x, enemy->y);
+        if (dd < player->size + enemy->size + 12.0) {
+            enemy_apply_damage_at(ASTRA_DASH_DAMAGE * dt, player->x, player->y);
+        }
+    }
 }

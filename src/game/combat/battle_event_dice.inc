@@ -85,7 +85,7 @@ static const char *dice_cube_tex(double cube) {
 
 static const char *dice_cube_name(double cube) {
     if (cube == DICE_CUBE_LEGENDARY) {
-        return language == 1 ? "Легендарный Азум" : "Legendary Azum";
+        return "Legendary Azum";
     }
     if (cube == DICE_CUBE_CODECRACKER) {
         return class_name_of(CLASS_CODECRACKER);
@@ -255,6 +255,6 @@ static void draw_dice_event(void) {
     tex(cx - hw, cy - hw + wob, ORDINARY_TEX, ang, sc);
     draw_cube_sunlight(cx, cy + wob, hw, ORDINARY_TEX, ang, sc);
     if (pop > 0.35) {
-        draw_overhead_nick(language == 1 ? "Кубик" : "Cube", cx, cy + wob - hw, 0xFFFFFF);
+        draw_overhead_nick("Cube", cx, cy + wob - hw, 0xFFFFFF);
     }
 }
