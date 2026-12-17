@@ -44,7 +44,8 @@ static const char *tr_level_status_locked(void) {
 
 static const char *tr_level_unlock_cost(double cost) {
     const char *out = "";
-    out = ds_concat(ds_concat("Unlock · ", ds_num_to_string((double)(cost))), " "), tr_cups_unit());
+    out = ds_concat(ds_concat("Unlock · ", ds_num_to_string((double)(cost))), " ");
+    out = ds_concat(out, tr_cups_unit());
     return out;
 }
 
@@ -190,7 +191,7 @@ static const char *tr_skins_need_legends(void) {
 
 static const char *tr_cups_reward(double amount) {
     const char *out = "";
-    out = ds_concat("+", ds_num_to_string((double)(amount))), " Cups");
+    out = ds_concat(ds_concat("+", ds_num_to_string((double)(amount))), " Cups");
     return out;
 }
 
@@ -211,7 +212,7 @@ static const char *tr_cups_online(void) {
 
 static const char *tr_cups_lose(double amount) {
     const char *out = "";
-    out = ds_concat("", ds_num_to_string((double)(amount))), " Cups");
+    out = ds_concat(ds_concat("", ds_num_to_string((double)(amount))), " Cups");
     return out;
 }
 
