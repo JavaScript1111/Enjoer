@@ -1,5 +1,11 @@
 static double prev_look[4];
 static double blend_t[4];
+/* One animation clock per game update, not once per rendered fighter. */
+static double void_phase;
+
+static void tick_visual_animation_clock(void) {
+    void_phase += clamp(dt, 0, 0.1) * 1.7;
+}
 
 static double fighter_look_of(double slot) { return arr_get(fighter_looks, slot); }
 
@@ -246,8 +252,6 @@ static void draw_fighter_body_stretched(double x, double y, double ang, double l
         tex_alpha(x - half_px, y - half_px, art, sprite_a(ang), sprite_scale, alpha);
     }
     if (look == LOOK_VOID) {
-        static double void_phase = 0;
-        void_phase += clamp(dt, 0, 0.05) * 1.7;
         /* Draw after the black body: particles span the centre, the surface
          * and the space just outside the cube. Each keeps a smooth orbit. */
         for (int i = 0; i < 112; i++) {

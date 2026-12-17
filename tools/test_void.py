@@ -44,9 +44,19 @@ int main(void) {
     }
     assert(inside > 0 && outside > 0 && near_centre > 0);
     double particle_x = adm_circle_xs[0], particle_y = adm_circle_ys[0];
-    adm_circle_n = 0; dt = 0.05;
+    adm_circle_n = 0; dt = 0.05; tick_visual_animation_clock();
     draw_fighter_body_stretched(500, 350, 0, LOOK_VOID, 0, 1, 0);
     assert(adm_circle_n == 140 && hypot(adm_circle_xs[0] - particle_x, adm_circle_ys[0] - particle_y) > 0.1);
+    /* Drawing another Void in the same frame must not speed either orbit. */
+    particle_x = adm_circle_xs[0]; particle_y = adm_circle_ys[0];
+    adm_circle_n = 0; draw_fighter_body_stretched(500, 350, 0, LOOK_VOID, 0, 1, 0);
+    assert(fabs(adm_circle_xs[0] - particle_x) < 1e-6 && fabs(adm_circle_ys[0] - particle_y) < 1e-6);
+    double phase_start = void_phase; dt = 1.0 / 30;
+    for (int i = 0; i < 30; i++) tick_visual_animation_clock();
+    double elapsed30 = void_phase - phase_start;
+    void_phase = phase_start; dt = 1.0 / 60;
+    for (int i = 0; i < 60; i++) tick_visual_animation_clock();
+    assert(fabs(void_phase - phase_start - elapsed30) < 1e-8);
     pick_skin(0); assert(current_skin() == SKIN_NORMAL && stub_void_selected == 0);
     punch_snd(); assert(strcmp(stub_last_snd, "punch.wav") == 0);
     izum_reroll_cd = 0; izum_reroll_first_ability();

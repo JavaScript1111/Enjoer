@@ -1,3 +1,4 @@
+static void tick_visual_animation_clock(void);
 static double fighter_look_of(double slot);
 static double fighter_pose_of(double slot, double punching);
 static void resolve_fighter_look(double slot, double cls, double skin);

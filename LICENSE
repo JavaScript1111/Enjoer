@@ -5,6 +5,13 @@ All rights reserved.
 
 RU:
 
+Единая лицензия проекта применяется к Cubic Battle 4 в обоих официальных
+репозиториях правообладателя: JavaScript1111/TEST и
+JavaScript1111/Cubic-Battle-4-Releases, включая исходные материалы и
+выпущенные сборки, в пределах принадлежащих правообладателю прав.
+Публичная доступность репозитория релизов не меняет условия лицензии и не
+отменяет действующие лицензии сторонних компонентов.
+
 Настоящий исходный код, а также все связанные с ним материалы (код, графика,
 музыка, тексты, названия, персонажи и иные объекты) являются собственностью
 правообладателя.
@@ -19,9 +26,9 @@ RU:
   создавать производные работы на основе кода или материалов;
 - выдавать код или материалы за свои, удалять указания об авторстве.
 
-Доступ к репозиторию предоставляется исключительно для ознакомления
-правообладателем приглашённым лицам и не даёт никаких прав на использование
-кода. Любое использование, не разрешённое настоящей лицензией в явной форме,
+Доступ к закрытому репозиторию предоставляется для ознакомления приглашённым
+лицам; публичный репозиторий релизов доступен для ознакомления всем. Доступ
+сам по себе не даёт никаких прав на использование исходного кода. Любое использование, не разрешённое настоящей лицензией в явной форме,
 запрещено.
 
 Игра может распространяться правообладателем для игроков бесплатно; это не
@@ -39,6 +46,13 @@ RU:
 
 EN:
 
+This single project license applies to Cubic Battle 4 in both official
+repositories of the rights holder: JavaScript1111/TEST and
+JavaScript1111/Cubic-Battle-4-Releases, including project materials and
+released builds, to the extent of the rights holder's rights. Public access
+to the releases repository does not change these terms or override any
+applicable third-party licenses.
+
 This source code and all related materials (code, graphics, music, texts,
 names, characters and other assets) are the property of the copyright holder.
 
@@ -52,8 +66,9 @@ WITHOUT THE PRIOR WRITTEN PERMISSION OF THE COPYRIGHT HOLDER, YOU MAY NOT:
   derivative works based on the code or materials;
 - claim the code or materials as your own, or remove copyright notices.
 
-Access to the repository is provided solely for review to persons invited by
-the copyright holder and grants no rights to use the code. Any use not
+Access to the private repository is provided for review to invited persons;
+the public releases repository is available for review by everyone. Access
+alone grants no rights to use the source code. Any use not
 expressly permitted by this license is prohibited.
 
 The game may be distributed by the copyright holder to players free of
