@@ -244,8 +244,23 @@ static void chat_delete_key_async(const char *key) {
     free(url);
 }
 
+/* Compare exactly the precision written on the wire. Tiny float noise that
+ * serializes identically must not trigger an extra request. */
+static int room_wire_equal(double a, double b, int decimals, int normalized) {
+    char x[96], y[96];
+    if (a == b) return 1;
+    if (normalized) {
+        a = a < 0 ? 0 : (a > 1 ? 1 : safe(a));
+        b = b < 0 ? 0 : (b > 1 ? 1 : safe(b));
+    } else { a = safe(a); b = safe(b); }
+    int nx = snprintf(x, sizeof(x), "%.*f", decimals, a);
+    int ny = snprintf(y, sizeof(y), "%.*f", decimals, b);
+    return nx >= 0 && ny >= 0 && nx < (int)sizeof(x) && ny < (int)sizeof(y) && strcmp(x, y) == 0;
+}
+
 static int actor_same(const Actor *x, const Actor *y) {
-    return x->x == y->x && x->y == y->y && x->a == y->a && x->hp == y->hp && x->alive == y->alive &&
+    return room_wire_equal(x->x, y->x, 5, 1) && room_wire_equal(x->y, y->y, 5, 1) &&
+           room_wire_equal(x->a, y->a, 5, 0) && room_wire_equal(x->hp, y->hp, 2, 0) && x->alive == y->alive &&
            x->punch_x == y->punch_x && x->punch_y == y->punch_y && x->punch_dx == y->punch_dx &&
            x->punch_dy == y->punch_dy && x->punch == y->punch && x->snow_x == y->snow_x && x->snow_y == y->snow_y &&
            x->snow_dx == y->snow_dx && x->snow_dy == y->snow_dy && x->snow == y->snow && x->station_x == y->station_x &&

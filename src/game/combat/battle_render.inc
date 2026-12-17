@@ -850,6 +850,17 @@ static void draw_game(void) {
     draw_battle_hud_bar(20, 20, w, 28, player->hp, player->max_hp, 0x7ED321, 0);
     draw_battle_hud_bar(screen_w - w - 20, 20, w, 28, enemy->hp, enemy->max_hp, 0xE94560, 0);
     draw_controls();
+    if (game_state == ST_ONLINE) {
+        char label[96];
+        double ms = net_write_latency_ms();
+        if (net_status() != NET_PLAYING)
+            snprintf(label, sizeof(label), "Firebase: connecting");
+        else if (ms < 0)
+            snprintf(label, sizeof(label), "Firebase: -- ms / %s", net_receive_stream_live() ? "stream" : "poll");
+        else
+            snprintf(label, sizeof(label), "Firebase write: %.0f ms / %s", ms, net_receive_stream_live() ? "stream" : "poll");
+        text_scaled(label, 20, 54, 0xFFFFFFFFu, 0.42);
+    }
     draw_hurt_flash();
     draw_fps_meter();
     draw_hacker_event();

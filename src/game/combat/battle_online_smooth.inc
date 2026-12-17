@@ -52,35 +52,37 @@ static void smooth_remotes(void) {
                 rx = nx;
                 ry = ny;
                 ra = na;
-            } else if (nx != rpred_lx[si] || ny != rpred_ly[si]) {
-                double dx = nx - rpred_lx[si];
-                double dy = ny - rpred_ly[si];
-                double jump = sqrt(dx * dx + dy * dy);
-                if (jump > remote_snap) {
-                    rpred_vx[si] = 0;
-                    rpred_vy[si] = 0;
-                    rx = nx;
-                    ry = ny;
-                    ra = na;
-                } else {
-                    double step = clamp(rpred_dt[si], 0.025, 0.35);
-                    double ivx = dx / step;
-                    double ivy = dy / step;
-                    double spd = sqrt(ivx * ivx + ivy * ivy);
-                    double blend = (ivx * rpred_vx[si] + ivy * rpred_vy[si] < 0) ? 0.85 : 0.6;
-                    if (spd > RPRED_MAX_SPEED) {
-                        ivx = ivx * (RPRED_MAX_SPEED / spd);
-                        ivy = ivy * (RPRED_MAX_SPEED / spd);
-                    }
-                    rpred_vx[si] = lerp(rpred_vx[si], ivx, blend);
-                    rpred_vy[si] = lerp(rpred_vy[si], ivy, blend);
-                }
-                rpred_lx[si] = nx;
-                rpred_ly[si] = ny;
-                rpred_dt[si] = 0;
             } else {
-                rpred_dt[si] = rpred_dt[si] + dt;
-                if (rpred_dt[si] > RPRED_LEAD_MAX) {
+                /* Include the current frame in the snapshot interval; otherwise
+                 * velocity is overestimated when snapshots arrive every frame. */
+                rpred_dt[si] += clamp(dt, 0, 0.1);
+                if (nx != rpred_lx[si] || ny != rpred_ly[si]) {
+                    double dx = nx - rpred_lx[si];
+                    double dy = ny - rpred_ly[si];
+                    double jump = sqrt(dx * dx + dy * dy);
+                    if (jump > remote_snap) {
+                        rpred_vx[si] = 0;
+                        rpred_vy[si] = 0;
+                        rx = nx;
+                        ry = ny;
+                        ra = na;
+                    } else {
+                        double step = clamp(rpred_dt[si], 0.025, 0.35);
+                        double ivx = dx / step;
+                        double ivy = dy / step;
+                        double spd = sqrt(ivx * ivx + ivy * ivy);
+                        double blend = (ivx * rpred_vx[si] + ivy * rpred_vy[si] < 0) ? 0.85 : 0.6;
+                        if (spd > RPRED_MAX_SPEED) {
+                            ivx = ivx * (RPRED_MAX_SPEED / spd);
+                            ivy = ivy * (RPRED_MAX_SPEED / spd);
+                        }
+                        rpred_vx[si] = lerp(rpred_vx[si], ivx, blend);
+                        rpred_vy[si] = lerp(rpred_vy[si], ivy, blend);
+                    }
+                    rpred_lx[si] = nx;
+                    rpred_ly[si] = ny;
+                    rpred_dt[si] = 0;
+                } else if (rpred_dt[si] > RPRED_LEAD_MAX) {
                     double decay = exp(0 - clamp(dt, 0, 0.1) * 18.0);
                     rpred_vx[si] = rpred_vx[si] * decay;
                     rpred_vy[si] = rpred_vy[si] * decay;

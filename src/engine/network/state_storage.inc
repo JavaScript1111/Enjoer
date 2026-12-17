@@ -108,6 +108,8 @@ static int chat_keep = 20;
 static struct {
     DSThread thread, rthread, sthread;
     long long stream_live_at;
+    long long write_done_at;
+    double write_ms;
     int stream_active;
     DSMutex lock;
     JavaVM *vm;

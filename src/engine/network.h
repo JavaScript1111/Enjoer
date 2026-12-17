@@ -111,6 +111,10 @@ void net_publish_xball(double x, double y, double dx, double dy, double shot);
 void net_publish_codecracker_super(double on);
 void net_set_class(double cls);
 double net_status(void);
+/* Last successful Firebase write round-trip in milliseconds; -1 when unknown/stale.
+ * This is not player-to-player ping. */
+double net_write_latency_ms(void);
+double net_receive_stream_live(void);
 double net_slot(void);
 /* Live server flags and public New Year Battle Pass tier configuration. */
 double net_azum_buff(void);

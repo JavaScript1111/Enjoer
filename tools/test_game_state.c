@@ -4675,6 +4675,8 @@ const char *net_chat_key(double idx) {
     return ret;
 }
 double net_status(void) { return net_st_playing; }
+double net_write_latency_ms(void) { return -1; }
+double net_receive_stream_live(void) { return 0; }
 static double stub_lb_count;
 static char stub_lb_nick[64];
 double net_leaderboard_status(void) { return 0; }
