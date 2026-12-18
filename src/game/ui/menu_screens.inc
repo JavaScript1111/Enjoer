@@ -156,6 +156,8 @@ static void draw_class_card(double vi) {
     if (player_class == cls && class_owned_of(cls) == 1) {
         selected = 1;
     }
+    /* Claim the nested select button before its enclosing swipe card. */
+    (void)button_press_k(x + class_pick_inset(), class_pick_y(), class_pick_w(), class_pick_h * 1.05);
     double p = button_press_k(x, top, w, class_card_h);
     uint32_t tc = shade(text_color, 1 - PRESS_SHADE * p);
     card_state(x, top, w, class_card_h, selected, 0, 1 - PRESS_SHADE * p);
@@ -173,10 +175,10 @@ static void draw_class_card(double vi) {
                   class_level_y(), tc, 0.45);
     if (flash_sale_active == 1 && class_owned_of(cls) == 0) {
         /* A discounted price is red, so the sale is visible at a glance. */
-        button_scaled_card(class_pick_label(cls), x + class_pick_inset(), class_pick_y(), class_pick_w(), class_pick_h,
+        button_scaled_card(class_pick_label(cls), x + class_pick_inset(), class_pick_y(), class_pick_w(), class_pick_h * 1.05,
                            0.55, RGB(255,48,48));
     } else {
-        button_scaled_card(class_pick_label(cls), x + class_pick_inset(), class_pick_y(), class_pick_w(), class_pick_h,
+        button_scaled_card(class_pick_label(cls), x + class_pick_inset(), class_pick_y(), class_pick_w(), class_pick_h * 1.05,
                            0.55, text_color);
     }
 }
@@ -286,7 +288,12 @@ static void draw_skin_card(double index) {
     if (current_skin() == skin) {
         selected = 1;
     }
-    /* The Meme skin gets a slightly smaller card than the other Azum skins. */
+    /* Claim the select pill before the containing card. */
+    double pill_w = (w - 12 * card_scale) * 1.05;
+    double pill_x = x + (w - pill_w) / 2;
+    double pill_y = top + (skin_status_y() - skins_top() - 3) * card_scale;
+    double pill_h = 28 * card_scale * 1.05;
+    if (locked == 0) (void)button_press_k(pill_x, pill_y, pill_w, pill_h);
     double p = button_press_k(x, top, w, h);
     card_state(x, top, w, h, selected, locked, 1 - PRESS_SHADE * p);
     double sprite = 50 * skin_preview_scale() * card_scale;
@@ -313,7 +320,12 @@ static void draw_skin_card(double index) {
     double name_y = top + (skin_name_y() - skins_top()) * card_scale;
     double status_y = top + (skin_status_y() - skins_top()) * card_scale;
     centered_text(name, x, w, name_y, c, fit_text_scale(name, w - 10 * card_scale, 0.8 * card_scale));
-    centered_text(status, x, w, status_y, c, fit_text_scale(status, w - 10 * card_scale, 0.45 * card_scale));
+    if (locked == 0) {
+        button_scaled_card(status, pill_x, pill_y, pill_w, pill_h,
+                           fit_text_scale(status, pill_w - 8, 0.45 * card_scale), text_color);
+    } else {
+        centered_text(status, x, w, status_y, c, fit_text_scale(status, w - 10 * card_scale, 0.45 * card_scale));
+    }
 }
 
 static void draw_skins(void) {

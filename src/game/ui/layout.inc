@@ -147,11 +147,11 @@ static double class_desc_y(void) { return classes_top() + 181; }
 
 static double class_level_y(void) { return classes_top() + 205; }
 
-static double class_pick_inset(void) { return 24; }
+static double class_pick_inset(void) { return (classes_card_w() - (classes_card_w() - 48) * 1.05) / 2; }
 
 static double class_pick_w(void) { return classes_card_w() - 2 * class_pick_inset(); }
 
-static double class_pick_y(void) { return classes_top() + class_card_h - class_pick_h - class_pick_pad; }
+static double class_pick_y(void) { return classes_top() + class_card_h - class_pick_h * 1.05 - class_pick_pad; }
 
 static double hit_class_card(double px, double py, double vi) {
     return hit_button(px, py, classes_card_x(vi), classes_top(), classes_card_w(), class_card_h);
@@ -159,7 +159,7 @@ static double hit_class_card(double px, double py, double vi) {
 
 /* Test whether point hits the buy/select pill inside shop card `vi`. */
 static double hit_class_pill(double px, double py, double vi) {
-    return hit_button(px, py, classes_card_x(vi) + class_pick_inset(), class_pick_y(), class_pick_w(), class_pick_h);
+    return hit_button(px, py, classes_card_x(vi) + class_pick_inset(), class_pick_y(), class_pick_w(), class_pick_h * 1.05);
 }
 
 static double classes_swipe_zone(double px, double py) {

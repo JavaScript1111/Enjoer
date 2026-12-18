@@ -17,14 +17,19 @@ int main(void) {
     double x = 200, y = 100, w = 300, h = 60;
     press_points_move(250, 130, 7); button("test", x, y, w, h);
     assert(stub_glow_n == 0 && press_phase[0] == 0); /* no drag-over */
+    press_points_add(250, 130, 99); press_points_move(650, 130, 99); button("test", x, y, w, h);
+    assert(press_held[0] == 1 && press_button_scale(x,y,w,h) == 1 && stub_glow_n == 0);
+    press_points_drop(99);
     press_points_add(250, 130, 7); button("test", x, y, w, h);
     assert(press_held[0] == 1 && stub_glow_n == 1 && press_button_scale(x,y,w,h) > 1);
     double before = stub_glow_x;
     press_points_move(350, 130, 7); button("test", x, y, w, h);
     assert(stub_glow_n == 2 && stub_glow_x > before + 90 && fabs(stub_glow_x - 350) < 0.001);
     press_points_move(505, 130, 7); button("test", x, y, w, h);
-    assert(stub_glow_n == 3 && fabs(stub_glow_x - 505) < 0.001); /* just outside */
-    press_points_move(350, 130, 7);
+    assert(stub_glow_n == 2 && press_button_scale(x,y,w,h) == 1);
+    assert(button_press_k(x,y,w,h) == 0); /* outside hides all feedback */
+    press_points_move(350, 130, 7); button("test", x, y, w, h);
+    assert(stub_glow_n == 3 && button_press_k(x,y,w,h) > 0); /* re-enter */
     for (int i = 0; i < 20; i++) update_button_press();
     assert(press_button_scale(x,y,w,h) > 1.045 && press_button_scale(x,y,w,h) < 1.055);
     button("test", x, y, w, h);
@@ -34,6 +39,9 @@ int main(void) {
     int bounced = 0;
     for (int i = 0; i < 60; i++) { update_button_press(); if (press_button_scale(x,y,w,h) < 0.999) bounced = 1; }
     assert(bounced && press_button_scale(x,y,w,h) == 1);
+    press_points_add(250, 130, 8); button("test", x, y, w, h);
+    press_points_move(700, 130, 8); press_points_drop(8);
+    assert(press_button_scale(x,y,w,h) == 1 && button_press_k(x,y,w,h) == 0);
     press_points_add(250, 130, 8); button("test", x, y, w, h);
     press_points_clear(); button("test", x, y, w, h); assert(press_held[0] == 0);
     press_pulses_clear(); press_points_add(250, 130, 10); button("test", x, y, w, h);
@@ -64,6 +72,52 @@ int main(void) {
     logic_touch(lx + lw * 0.5, ly + lh * 0.5, 0, 44); logic_draw();
     slot = press_button_slot(lx,ly,lw,lh); assert(slot >= 0 && press_held[slot] == 1);
     logic_touch(0,0,3,-1); assert(press_held[slot] == 0);
+    /* Battle's Back button must brighten rather than darken. */
+    press_points_clear(); press_pulses_clear(); ui_act_reset();
+    game_state = ST_SOLO; finished=0;
+    double bx=battle_back_x(), by=battle_back_y();
+    press_points_add(bx+btn_w/2, by+btn_h/2, 49); draw_battle_back();
+    assert((stub_gradient_color & 0xffffffu) ==
+           ((uint32_t)blend_color(ui_purple, RGB(255,255,255), 0.05) & 0xffffffu));
+    press_points_drop(49);
+    /* Class pill beats its enclosing scroll card and keeps the drag captured. */
+    press_points_clear(); press_pulses_clear(); ui_act_reset();
+    game_state = ST_CLASSES; player_class = CLASS_ORDINARY; classes_scroll = 0;
+    classes_swipe_reset();
+    double cx = classes_card_x(0) + class_pick_inset(), cy = class_pick_y();
+    double cw = class_pick_w(), ch = class_pick_h * 1.05;
+    double start_scroll = classes_scroll;
+    logic_touch(cx + cw/2, cy + ch/2, 0, 50); logic_draw();
+    slot = press_button_slot(cx,cy,cw,ch); assert(slot >= 0 && press_held[slot]);
+    for (int i=0;i<20;i++) { update_button_press(); logic_draw(); }
+    assert(press_button_scale(cx,cy,cw,ch)>1.045);
+    logic_touch(cx + cw + 40, cy + ch/2, 2, 50); logic_draw();
+    assert(classes_scroll == start_scroll && press_button_scale(cx,cy,cw,ch)==1);
+    logic_touch(cx + cw/2, cy + ch/2, 2, 50); logic_draw();
+    assert(press_held[slot] && button_press_k(cx,cy,cw,ch)>0);
+    logic_touch(cx + cw/2, cy + ch/2, 1, 50); assert(!press_held[slot]);
+    /* Normal card swipes remain scrollable. */
+    logic_touch(classes_card_x(0)+cw/2, classes_top()+30, 0, 51);
+    logic_touch(classes_card_x(0)+cw/2-60, classes_top()+30, 2, 51);
+    assert(classes_scroll_needed()==0 || classes_scroll>start_scroll);
+    logic_touch(0,0,3,51);
+    /* An unlocked skin gets its own select pill and the same hold effects. */
+    press_points_clear(); press_pulses_clear(); ui_act_reset();
+    game_state = ST_SKINS; player_class = CLASS_ORDINARY;
+    double sc = skin_card_scale(skin_at_index(player_class, 0));
+    double sw = skins_card_w_fit()*sc;
+    double spw=(sw-12*sc)*1.05, sph=28*sc*1.05;
+    double sx = skins_card_x(0)+(skins_card_w_fit()-sw)/2+(sw-spw)/2;
+    double sy = skins_top()+(skin_card_h-skin_card_h*sc)/2+(skin_status_y()-skins_top()-3)*sc;
+    logic_touch(sx+spw/2,sy+sph/2,0,52); logic_draw();
+    slot=press_button_slot(sx,sy,spw,sph); assert(slot>=0 && press_held[slot]);
+    for (int i=0;i<20;i++) { update_button_press(); logic_draw(); }
+    assert(press_button_scale(sx,sy,spw,sph)>1.045);
+    logic_touch(sx+spw+30,sy+sph/2,2,52); logic_draw();
+    assert(press_button_scale(sx,sy,spw,sph)==1 && button_press_k(sx,sy,spw,sph)==0);
+    logic_touch(sx+spw/2,sy+sph/2,2,52); logic_draw();
+    assert(button_press_k(sx,sy,spw,sph)>0);
+    logic_touch(sx+spw/2,sy+sph/2,1,52); assert(!press_held[slot]);
     state_destroy(); puts("button: spring, multi-touch ownership, light tracking and release OK");
 }
 '''

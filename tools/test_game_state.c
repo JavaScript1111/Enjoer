@@ -10216,24 +10216,25 @@ int main(void) {
         /* The pill is a button: it buys when the finger lifts on it. */
         logic_touch(pill_x, pill_y, 0, 3);
         assert(class_owned_of(cls) == 0 && cups == 1000);
-        /* The pressed-colour pulse on the pill belongs to the whole card. */
+        /* The select pill claims its own press before its parent card. */
         assert(press_point_n == 1);
-        (void)button_press_k(classes_card_x(v0), classes_top(), classes_card_w(), class_card_h);
+        (void)button_press_k(classes_card_x(v0) + class_pick_inset(), class_pick_y(),
+                             class_pick_w(), class_pick_h * 1.05);
         assert(press_point_n == 0 && press_phase[0] == 1);
         n = 0;
         while (n < 3) {
             update_button_press();
             n = n + 1;
         }
-        assert(button_press_k(classes_card_x(v0), classes_top(), classes_card_w(), class_card_h) > 0.8);
+        assert(button_press_k(classes_card_x(v0), classes_top(), classes_card_w(), class_card_h) == 0);
         assert(button_press_k(classes_card_x(v0) + class_pick_inset(), class_pick_y(), class_pick_w(),
-                              class_pick_h) == 0);
+                              class_pick_h * 1.05) > 0.8);
         n = 0;
         while (n < 30) {
             update_button_press();
             n = n + 1;
         }
-        /* The finger is still on the pill, so the card keeps its dark face. */
+        /* The finger is still on the pill, so its press remains active. */
         assert(press_k[0] == 1 && press_phase[0] == 2);
         logic_touch(pill_x, pill_y, 1, 3);
         assert(class_owned_of(cls) == 1 && player_class == cls && cups == 1000 - class_cost_of(cls));

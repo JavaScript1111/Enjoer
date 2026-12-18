@@ -387,10 +387,10 @@ static void battle_button(const char *label, double x, double y, double w, doubl
     by = y + h * (1 - s) / 2;
     bw = w * s;
     bh = h * s;
-    button_face(bx, by, bw, bh, ui_alpha_color((uint32_t)shade(face, 1 - PRESS_SHADE * p), alpha));
+    button_face(bx, by, bw, bh, ui_alpha_color((uint32_t)blend_color(face, RGB(255,255,255), 0.05 * p), alpha));
     press_button_glow(x, y, w, h, bx, by, bw, bh, btn_radius, alpha);
     text_in_box(label, bx, by, bw, bh,
-                ui_alpha_color((uint32_t)shade(text_color, 1 - PRESS_SHADE * p), alpha), s);
+                ui_alpha_color((uint32_t)text_color, alpha), s);
 }
 
 static void draw_battle_back(void) {

@@ -38,6 +38,7 @@ static double hit_button(double px, double py, double x, double y, double w, dou
 
 static double press_point_x[PRESS_POINTS];
 static double press_point_y[PRESS_POINTS];
+static double press_point_now_x[PRESS_POINTS], press_point_now_y[PRESS_POINTS];
 static double press_point_id[PRESS_POINTS];
 static double press_point_n;
 
@@ -85,6 +86,7 @@ static void press_points_add(double x, double y, double id) {
         if (press_point_id[(int)i] == id) {
             press_point_x[(int)i] = x;
             press_point_y[(int)i] = y;
+            press_point_now_x[(int)i] = x; press_point_now_y[(int)i] = y;
             return;
         }
         i = i + 1;
@@ -95,6 +97,7 @@ static void press_points_add(double x, double y, double id) {
     }
     press_point_x[(int)press_point_n] = x;
     press_point_y[(int)press_point_n] = y;
+    press_point_now_x[(int)press_point_n] = x; press_point_now_y[(int)press_point_n] = y;
     press_point_id[(int)press_point_n] = id;
     press_point_n = press_point_n + 1;
 }
@@ -102,6 +105,11 @@ static void press_points_add(double x, double y, double id) {
 /* A drag only updates an already claimed finger; it cannot press a button
  * merely by moving over it. */
 static void press_points_move(double x, double y, double id) {
+    /* The move can arrive before the first draw; keep the down location for
+     * ownership and the latest location for the visual feedback separately. */
+    for (int i = 0; i < (int)press_point_n; ++i) {
+        if (press_point_id[i] == id) { press_point_now_x[i] = x; press_point_now_y[i] = y; }
+    }
     for (int i = 0; i < PRESS_PULSES; ++i) {
         if (press_held[i] == 1 && press_hold_id[i] == id) {
             press_hold_x[i] = x; press_hold_y[i] = y;
@@ -115,6 +123,13 @@ static void press_points_drop(double id) {
     /* The finger is gone, so a control it held must fade back on its own. */
     while (i < PRESS_PULSES) {
         if (press_held[(int)i] == 1 && press_hold_id[(int)i] == id) {
+            /* A release outside must not revive an invisible press pulse. */
+            if (hit_round(press_hold_x[(int)i], press_hold_y[(int)i],
+                          press_btn_x[(int)i], press_btn_y[(int)i], press_btn_w[(int)i],
+                          press_btn_h[(int)i], btn_radius) == 0) {
+                press_k[(int)i] = press_phase[(int)i] = 0;
+                press_spring[(int)i] = press_velocity[(int)i] = 0;
+            }
             press_held[(int)i] = 0;
         }
         i = i + 1;
@@ -126,6 +141,8 @@ static void press_points_drop(double id) {
             while (j + 1 < press_point_n) {
                 press_point_x[(int)j] = press_point_x[(int)(j + 1)];
                 press_point_y[(int)j] = press_point_y[(int)(j + 1)];
+                press_point_now_x[(int)j] = press_point_now_x[(int)(j + 1)];
+                press_point_now_y[(int)j] = press_point_now_y[(int)(j + 1)];
                 press_point_id[(int)j] = press_point_id[(int)(j + 1)];
                 j = j + 1;
             }
@@ -195,6 +212,13 @@ static void press_pulse_claim(double x, double y, double w, double h, double id,
     press_spring[(int)slot] = 0.35; press_velocity[(int)slot] = 0;
 }
 
+/* Keep ownership outside the button so dragging back in restores feedback. */
+static double press_inside(int i) {
+    return press_held[i] == 1 &&
+        hit_round(press_hold_x[i], press_hold_y[i], press_btn_x[i], press_btn_y[i],
+                  press_btn_w[i], press_btn_h[i], btn_radius) == 1;
+}
+
 /* Claim touch points inside rounded control bounds and return a smooth press factor. */
 static double button_press_k_round(double x, double y, double w, double h, double rad) {
     double i = 0;
@@ -203,7 +227,7 @@ static double button_press_k_round(double x, double y, double w, double h, doubl
         while (i < press_point_n) {
             if (hit_round(press_point_x[(int)i], press_point_y[(int)i], x, y, w, h, rad) == 1) {
                 double id = press_point_id[(int)i];
-                double px = press_point_x[(int)i], py = press_point_y[(int)i];
+                double px = press_point_now_x[(int)i], py = press_point_now_y[(int)i];
                 press_points_drop(id);
                 press_pulse_claim(x, y, w, h, id, px, py);
                 continue;
@@ -217,7 +241,7 @@ static double button_press_k_round(double x, double y, double w, double h, doubl
                       y == press_btn_y[(int)i] && w == press_btn_w[(int)i] && h == press_btn_h[(int)i];
         if (same == 1) {
             /* Smoothstep: pressed shading eases in and out. */
-            double p = press_k[(int)i];
+            double p = press_held[(int)i] == 1 && press_inside((int)i) == 0 ? 0 : press_k[(int)i];
             double eased = p * p * (3 - 2 * p);
             if (eased > best) {
                 best = eased;
@@ -247,7 +271,7 @@ static double button_press_k_oval(double cx, double cy, double rx, double ry) {
             double dy = (press_point_y[(int)i] - cy) / ry;
             if (dx * dx + dy * dy <= 1) {
                 double id = press_point_id[(int)i];
-                double px = press_point_x[(int)i], py = press_point_y[(int)i];
+                double px = press_point_now_x[(int)i], py = press_point_now_y[(int)i];
                 press_points_drop(id);
                 press_pulse_claim(cx - rx, cy - ry, rx * 2, ry * 2, id, px, py);
                 continue;
@@ -261,7 +285,7 @@ static double button_press_k_oval(double cx, double cy, double rx, double ry) {
                       press_btn_x[(int)i] == cx - rx && press_btn_y[(int)i] == cy - ry &&
                       press_btn_w[(int)i] == rx * 2 && press_btn_h[(int)i] == ry * 2;
         if (same == 1) {
-            double p = press_k[(int)i];
+            double p = press_held[(int)i] == 1 && press_inside((int)i) == 0 ? 0 : press_k[(int)i];
             double eased = p * p * (3 - 2 * p);
             if (eased > best) {
                 best = eased;
@@ -282,14 +306,14 @@ static int press_button_slot(double x, double y, double w, double h) {
 }
 static double press_button_scale(double x, double y, double w, double h) {
     int i = press_button_slot(x, y, w, h);
-    return i < 0 ? 1 : 1 + 0.05 * clamp(press_spring[i], -0.25, 1.2);
+    return i < 0 || (press_held[i] == 1 && press_inside(i) == 0)
+               ? 1 : 1 + 0.05 * clamp(press_spring[i], -0.25, 1.2);
 }
 static void press_button_glow(double x, double y, double w, double h,
                               double bx, double by, double bw, double bh, double rad, double alpha) {
     int i = press_button_slot(x, y, w, h);
     if (i < 0 || press_held[i] != 1 || press_covered() != 0 || alpha <= 0.001 || w <= 0 || h <= 0) return;
-    /* The glow's soft radius reaches the face even slightly outside it;
-     * the renderer clips the light to the rounded button. */
+    if (press_inside(i) == 0) return;
     /* Finger coordinates are already screen-space, even as the face grows. */
     double px = press_hold_x[i];
     double py = press_hold_y[i];
@@ -304,7 +328,7 @@ static void update_button_press(void) {
             double remain = clamp(dt, 0, 0.1);
             while (remain > 0) {
                 double step = remain < 0.008 ? remain : 0.008;
-                double target = press_held[(int)i] == 1 ? 1 : 0;
+                double target = press_inside((int)i) == 1 ? 1 : 0;
                 press_velocity[(int)i] += (240 * (target - press_spring[(int)i]) - 22 * press_velocity[(int)i]) * step;
                 press_spring[(int)i] += press_velocity[(int)i] * step;
                 remain -= step;

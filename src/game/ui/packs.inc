@@ -212,23 +212,21 @@ static uint32_t packs_press_color(double face, double p, double alpha) {
     return ui_alpha_color((uint32_t)shade(face, 1 - PRESS_SHADE * p), alpha);
 }
 
+/* Packs actions share the lobby button's spring and finger highlight. */
 static void packs_button_scaled(const char *label, double x, double y, double w, double h, double scale) {
     double alpha = packs_alpha();
     double p = button_press_k(x, y, w, h);
-    button_face(x, y, w, h, packs_press_color(ui_purple, p, alpha));
-    text_in_box(label, x, y, w, h, packs_press_color(text_color, p, alpha), scale);
+    double s = press_button_scale(x, y, w, h);
+    double bx = x + w * (1 - s) / 2, by = y + h * (1 - s) / 2;
+    double bw = w * s, bh = h * s;
+    button_face(bx, by, bw, bh,
+                ui_alpha_color((uint32_t)blend_color(ui_purple, RGB(255,255,255), 0.05 * p), alpha));
+    press_button_glow(x, y, w, h, bx, by, bw, bh, btn_radius, alpha);
+    text_in_box(label, bx, by, bw, bh, ui_alpha_color((uint32_t)text_color, alpha), scale * s);
 }
 
-/* The Close button keeps its own dark press while the window waits before
- * it starts to leave. */
 static void packs_close_button_scaled(const char *label, double x, double y, double w, double h, double scale) {
-    double alpha = packs_alpha();
-    double p = button_press_k(x, y, w, h);
-    if (packs_close_press > p) {
-        p = packs_close_press;
-    }
-    button_face(x, y, w, h, packs_press_color(ui_purple, p, alpha));
-    text_in_box(label, x, y, w, h, packs_press_color(text_color, p, alpha), scale);
+    packs_button_scaled(label, x, y, w, h, scale);
 }
 
 static void packs_open_screen(void) {
