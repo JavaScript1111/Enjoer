@@ -363,10 +363,17 @@ static void draw_online(void) {
     draw_battle_hud_bar(20, 20, w, 28, player->hp, player->max_hp, 0x7ED321, 0);
     draw_controls();
     draw_hurt_flash();
+    draw_battle_back();
     draw_fps_meter();
     /* Chat is part of the normal game presentation and must not disappear
      * from the phone when the in-game recorder starts. */
     draw_chat();
+    if (net_status() != NET_PLAYING && finished == 0) {
+        const char *message = net_status() == NET_FULL ? (language == 1 ? "Комната заполнена" : "Room is full") :
+                              net_status() == NET_ERROR ? (language == 1 ? "Ошибка подключения" : "Connection error") :
+                              (language == 1 ? "Подключение..." : "Connecting...");
+        ctext_scaled(message, screen_h * 0.22, 0xFFFFFFFFu, 0.7);
+    }
     draw_plates_hud();
     draw_hacker_event();
     draw_alone_wait();
@@ -443,6 +450,12 @@ static void touch_game(double x, double y, double action, double id) {
         sprint_id = -1; sprint_active = 0; sprint_exhausted = 0;
         return;
     }
+    /* Chat owns its close button even though it occupies the same position as
+     * the battle exit. Closing it must never leave the online room. */
+    if (game_state == ST_ONLINE && chat_open == 1) {
+        (void)touch_chat(x, y, action, id);
+        return;
+    }
     /* The shared death animation owns the round: no combat input and no
      * tap-to-return until the collapse delivered the result. */
     if (death_active() == 1) {
@@ -479,8 +492,7 @@ static void touch_game(double x, double y, double action, double id) {
         drop_joy();
         return;
     }
-    /* Keep battle exit ahead of chat routing: chat controls share the global
-     * press table and must never swallow the Back button's release. */
+    /* When chat is closed this is the battle exit. */
     if (battle_back_hit(x, y) == 1) {
         if (action == 0) {
             ui_act_claim(BATTLE_CTRL_BACK, id);

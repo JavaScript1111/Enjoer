@@ -67,9 +67,12 @@ static int http_ex(const char *method, const char *url, const char *body, char *
         m = "POST";
         override_method = "PATCH";
     }
+    net_rate_wait();
     code = pc_http_request(m, &u, body, out, cap, header, value, override_method, etag, etag_cap);
-    if (code == 0 && !net_fast && pc_retry_safe(method ? method : "GET"))
+    if (code == 0 && !net_fast && pc_retry_safe(method ? method : "GET")) {
+        net_rate_wait();
         code = pc_http_request(m, &u, body, out, cap, header, value, override_method, etag, etag_cap);
+    }
     return code;
 }
 
@@ -81,5 +84,6 @@ static int http_stream(const char *url, const char *accept, DSStreamChunkFn cb, 
     }
     if (!cb)
         return 0;
+    net_rate_wait();
     return pc_http_stream(&u, accept ? accept : "text/event-stream", cb, ctx);
 }

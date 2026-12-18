@@ -313,9 +313,13 @@ static int http_retry_safe(const char *method) {
 
 static int http_ex(const char *method, const char *url, const char *body, char *out, size_t cap, const char *header,
                    const char *value, char *etag, size_t etag_cap) {
-    int code = http_ex_once(method, url, body, out, cap, header, value, etag, etag_cap);
-    if (code == 0 && !net_fast && http_retry_safe(method))
+    int code;
+    net_rate_wait();
+    code = http_ex_once(method, url, body, out, cap, header, value, etag, etag_cap);
+    if (code == 0 && !net_fast && http_retry_safe(method)) {
+        net_rate_wait();
         code = http_ex_once(method, url, body, out, cap, header, value, etag, etag_cap);
+    }
     return code;
 }
 
@@ -325,6 +329,7 @@ static int http_stream(const char *url, const char *accept, DSStreamChunkFn cb, 
     jobject conn = NULL, stream = NULL, urlobj = NULL;
     jbyteArray buf;
     int code = 0, cached;
+    net_rate_wait();
     env = http_env();
     if (!env || !cb)
         return 0;

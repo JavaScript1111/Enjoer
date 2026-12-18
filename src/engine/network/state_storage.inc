@@ -338,6 +338,29 @@ static void *http_delete_job(void *arg);
 static void room_slot_delete_async(int slot);
 static void sleep_ms(int ms);
 
+/* Per-process outgoing request budget. This is client-side pacing, not a
+ * security boundary: server-side limits still require server enforcement.
+ * Slots are reserved under a separate lock; waiting never holds a game lock. */
+#define NET_RATE_INTERVAL_MS 17
+#define NET_RATE_BURST 12
+static DSMutex net_rate_lock = DS_MUTEX_INIT;
+static long long net_rate_next;
+static int net_rate_reserve(long long now) {
+    long long earliest = now - (NET_RATE_BURST - 1) * NET_RATE_INTERVAL_MS;
+    long long delay;
+    if (net_rate_next < earliest || net_rate_next == 0) net_rate_next = earliest;
+    delay = net_rate_next > now ? net_rate_next - now : 0;
+    net_rate_next += NET_RATE_INTERVAL_MS;
+    return delay > INT_MAX ? INT_MAX : (int)delay;
+}
+static void net_rate_wait(void) {
+    int delay;
+    ds_mutex_lock(net_rate_lock);
+    delay = net_rate_reserve(now_ms());
+    ds_mutex_unlock(net_rate_lock);
+    if (delay > 0) sleep_ms(delay);
+}
+
 #define PROGRESS_DIRTY_FILE "progress.dirty"
 static void cloud_dirty_set(int on) {
     char path[320];

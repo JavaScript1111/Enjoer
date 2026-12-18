@@ -138,6 +138,7 @@ static void draw_boss_stage(void) {
     draw_battle_hud_bar(screen_w - w - 20, 20, w, 28, enemy->hp, enemy->max_hp, 0xE94560, 0);
     draw_controls();
     draw_hurt_flash();
+    draw_battle_back();
     draw_fps_meter();
     if (finished == 1) {
         draw_result(tr_victory());

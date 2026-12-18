@@ -262,6 +262,11 @@ static void draw_rooms(void) {
     }
     if (str_len(rooms_msg) > 0) ctext_scaled(rooms_msg, screen_h - 96, RGB(255,96,96), 0.55);
     draw_back();
+    if (rooms_waiting != 0) {
+        /* The async create/join worker owns the form until it completes. */
+        rect(0, 0, screen_w, screen_h, 0xB0000000u);
+        ctext_scaled(tr_rooms_loading(), screen_h * 0.48, 0xFFFFFFFFu, 0.8);
+    }
 }
 
 #include "rooms_touch.inc"

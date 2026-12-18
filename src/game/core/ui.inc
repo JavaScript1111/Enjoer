@@ -394,8 +394,8 @@ static void battle_button(const char *label, double x, double y, double w, doubl
 }
 
 static void draw_battle_back(void) {
-    battle_button(tr_back(), battle_back_x(), battle_back_y(), btn_w, btn_h,
-                  finished != 0 ? result_face_color() : ui_purple);
+    /* Identical menu button, independent of battle-pad opacity settings. */
+    button(tr_back(), battle_back_x(), battle_back_y(), btn_w, btn_h);
 }
 
 static double battle_back_hit(double x, double y) { return hit_button(x, y, battle_back_x(), battle_back_y(), btn_w, btn_h); }

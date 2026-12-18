@@ -2,7 +2,7 @@ static int state_ready;
 
 void game_init(AAssetManager *assets) {
     ds_set_asset_manager(assets);
-#ifdef __ANDROID__
+#ifdef CB_ASYNC_LOGIN
     /* A window may be recreated while authentication is still in flight. Do
      * not start autologin or reinitialise the shared account in parallel. */
     if (login_auth_busy()) return;
@@ -15,7 +15,7 @@ void game_init(AAssetManager *assets) {
 }
 
 void game_reset(void) {
-#ifdef __ANDROID__
+#ifdef CB_ASYNC_LOGIN
     if (login_auth_busy()) return;
 #endif
     if (state_ready)
@@ -27,7 +27,7 @@ void game_reset(void) {
 }
 
 void game_update(void) {
-#ifdef __ANDROID__
+#ifdef CB_ASYNC_LOGIN
     if (login_auth_busy()) {
         double result;
         login_loading_time += dt;
@@ -43,7 +43,7 @@ void game_update(void) {
 
 void game_draw(Buffer *buffer) {
     (void)buffer;
-#ifdef __ANDROID__
+#ifdef CB_ASYNC_LOGIN
     if (login_auth_busy()) {
         draw_login_loading();
         return;
@@ -53,7 +53,7 @@ void game_draw(Buffer *buffer) {
 }
 
 int game_back(void) {
-#ifdef __ANDROID__
+#ifdef CB_ASYNC_LOGIN
     if (login_auth_busy()) return 1;
 #endif
     return logic_back() != 0;
@@ -61,7 +61,7 @@ int game_back(void) {
 
 /* Flush pending progress and roll exit notification on app stop. */
 void game_bye(void) {
-#ifdef __ANDROID__
+#ifdef CB_ASYNC_LOGIN
     if (login_auth_busy()) return;
 #endif
     if (state_ready) {
@@ -75,7 +75,7 @@ void game_bye(void) {
 }
 
 void game_touch(float x, float y, int action, int pointer_id) {
-#ifdef __ANDROID__
+#ifdef CB_ASYNC_LOGIN
     if (login_auth_busy()) return;
 #endif
     mouse_clicked = action == 0;

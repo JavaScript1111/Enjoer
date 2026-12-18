@@ -115,6 +115,13 @@ static void *thread_main(void *arg) {
             mine = slot;
             LOG("slot %d claimed", slot);
         }
+        /* Urgent combat events may wake the writer, but cannot turn it into
+         * an unbounded stream of PUTs. Keep the newest state coalesced. */
+        if (pc.have_last) {
+            long long wait = 20 - (now_ms() - pc.last_put);
+            if (wait > 0) sleep_ms((int)wait);
+            if (!net_gen_ok(gen)) break;
+        }
         if (!push_state(&pc, gen)) {
             if (!net_gen_ok(gen))
                 break;

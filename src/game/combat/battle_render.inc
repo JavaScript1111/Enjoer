@@ -699,9 +699,7 @@ static void draw_controls(void) {
      * remains visible on the phone but is excluded from the resulting video. */
     if (recording_clean_view() == 1) {
         recording_show_native_controls();
-        /* Back remains an ordinary game control: only the joystick and action
-         * pads are private to the player's secure layer. */
-        draw_battle_back();
+        /* Back is drawn after the hurt flash by each battle screen. */
         return;
     }
     recording_hide_native_controls();
@@ -759,7 +757,6 @@ static void draw_controls(void) {
         draw_super_pad(atk3_x, atk3_y, second_col, second, second_left, second_disabled);
     }
     draw_christmas_pad();
-    draw_battle_back();
 }
 
 #define RESULT_CURTAIN 0xCC1A1A2E
@@ -869,6 +866,7 @@ static void draw_game(void) {
         text_scaled(label, 20, 54, 0xFFFFFFFFu, 0.42);
     }
     draw_hurt_flash();
+    draw_battle_back();
     draw_fps_meter();
     draw_hacker_event();
     if (finished == 1) {

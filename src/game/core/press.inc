@@ -74,7 +74,7 @@ static double press_covered(void) {
         return 0;
     }
     if (game_state == ST_SOLO || game_state == ST_ONLINE) {
-        return finished != 0 || (game_state == ST_ONLINE && chat_open == 1);
+        return game_state == ST_ONLINE && chat_open == 1;
     }
     return 0;
 }

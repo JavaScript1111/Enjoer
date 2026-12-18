@@ -1,8 +1,16 @@
-#ifdef __ANDROID__
+#ifdef CB_ASYNC_LOGIN
 /* The HTTP authentication sequence can take several network timeouts. It must
  * never run on the thread responsible for drawing and Android input. Only one
  * request may exist: net_auth also changes the active session and progress. */
+#ifdef _WIN32
+static SRWLOCK login_job_lock = SRWLOCK_INIT;
+#define login_lock() AcquireSRWLockExclusive(&login_job_lock)
+#define login_unlock() ReleaseSRWLockExclusive(&login_job_lock)
+#else
 static pthread_mutex_t login_job_lock = PTHREAD_MUTEX_INITIALIZER;
+#define login_lock() pthread_mutex_lock(&login_job_lock)
+#define login_unlock() pthread_mutex_unlock(&login_job_lock)
+#endif
 static int login_job_state; /* 0 idle, 1 running, 2 finished (not yet consumed) */
 static double login_job_result;
 static char login_job_nick[256];
@@ -11,9 +19,9 @@ static double login_loading_time;
 
 static int login_auth_busy(void) {
     int busy;
-    pthread_mutex_lock(&login_job_lock);
+    login_lock();
     busy = login_job_state != 0;
-    pthread_mutex_unlock(&login_job_lock);
+    login_unlock();
     return busy;
 }
 
@@ -21,50 +29,70 @@ static void *login_auth_thread(void *unused) {
     double result;
     (void)unused;
     result = net_auth(FIREBASE, login_job_nick, login_job_pass);
-    pthread_mutex_lock(&login_job_lock);
+    login_lock();
     memset(login_job_pass, 0, sizeof(login_job_pass));
     memset(login_job_nick, 0, sizeof(login_job_nick));
     login_job_result = result;
     login_job_state = 2;
-    pthread_mutex_unlock(&login_job_lock);
+    login_unlock();
     return NULL;
 }
 
+#ifdef _WIN32
+static DWORD WINAPI login_auth_win_thread(LPVOID unused) {
+    login_auth_thread(unused);
+    return 0;
+}
+#endif
+
 static int login_auth_start(const char *nick, const char *pass) {
+#ifdef _WIN32
+    HANDLE thread;
+#else
     pthread_t thread;
+#endif
     int error;
     if (strlen(nick) >= sizeof(login_job_nick) || strlen(pass) >= sizeof(login_job_pass))
         return 0;
-    pthread_mutex_lock(&login_job_lock);
+    login_lock();
     if (login_job_state != 0) {
-        pthread_mutex_unlock(&login_job_lock);
+        login_unlock();
         return 0;
     }
     snprintf(login_job_nick, sizeof(login_job_nick), "%s", nick);
     snprintf(login_job_pass, sizeof(login_job_pass), "%s", pass);
     login_job_state = 1;
     login_loading_time = 0;
+#ifdef _WIN32
+    thread = CreateThread(NULL, 0, login_auth_win_thread, NULL, 0, NULL);
+    error = thread == NULL;
+#else
     error = pthread_create(&thread, NULL, login_auth_thread, NULL);
+#endif
     if (error != 0) {
         memset(login_job_nick, 0, sizeof(login_job_nick));
         memset(login_job_pass, 0, sizeof(login_job_pass));
         login_job_state = 0;
     }
-    pthread_mutex_unlock(&login_job_lock);
+    login_unlock();
     if (error != 0) return 0;
+#ifdef _WIN32
+    CloseHandle(thread);
+#else
     pthread_detach(thread);
+#endif
     return 1;
 }
 
 static int login_auth_take_result(double *result) {
     int ready;
-    pthread_mutex_lock(&login_job_lock);
+    login_lock();
     ready = login_job_state == 2;
     if (ready) {
         *result = login_job_result;
         login_job_state = 0;
     }
-    pthread_mutex_unlock(&login_job_lock);
+    login_unlock();
     return ready;
 }
 
@@ -287,7 +315,7 @@ static void login_do(void) {
         keyboard_hide();
         return;
     }
-#ifdef __ANDROID__
+#ifdef CB_ASYNC_LOGIN
     keyboard_hide();
     if (!login_auth_start(login_nick, login_pass))
         login_status = NET_ERROR;

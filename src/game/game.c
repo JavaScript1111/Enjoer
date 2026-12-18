@@ -4,8 +4,16 @@
 #include "engine/runtime.h"
 #include "engine/network.h"
 #include <math.h>
-#ifdef __ANDROID__
+#if defined(__ANDROID__) || defined(CB_PC)
+#define CB_ASYNC_LOGIN 1
+#ifdef _WIN32
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#include <windows.h>
+#else
 #include <pthread.h>
+#endif
 #endif
 
 #include "types.inc"

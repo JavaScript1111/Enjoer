@@ -102,6 +102,8 @@ with tempfile.TemporaryDirectory(prefix="cb4-login-") as d:
     source = Path(d) / "test.c"
     binary = Path(d) / "test"
     source.write_text('#define _POSIX_C_SOURCE 200809L\n#include <time.h>\n' + fixture)
-    cmd = [os.environ.get("CC", "cc"), "-std=c99", "-D__ANDROID__", "-pthread", "-ffunction-sections", "-fdata-sections", "-I", str(ROOT / "src"), "-I", str(ROOT), "-I", str(ROOT / "tools/host_test/stub"), str(source), "-Wl,--gc-sections", "-lm", "-o", str(binary)]
-    subprocess.run(cmd, cwd=ROOT, check=True)
-    subprocess.run([str(binary)], cwd=ROOT, check=True, timeout=10)
+    for platform in ("__ANDROID__", "CB_PC"):
+        cmd = [os.environ.get("CC", "cc"), "-std=c99", "-D" + platform, "-pthread", "-ffunction-sections", "-fdata-sections", "-I", str(ROOT / "src"), "-I", str(ROOT), "-I", str(ROOT / "tools/host_test/stub"), str(source), "-Wl,--gc-sections", "-lm", "-o", str(binary)]
+        subprocess.run(cmd, cwd=ROOT, check=True)
+        subprocess.run([str(binary)], cwd=ROOT, check=True, timeout=10)
+        print(platform, "async login OK")

@@ -19,6 +19,13 @@ int __android_log_print(int prio, const char *tag, const char *fmt, ...) {
     (void)prio; (void)tag; (void)fmt; return 0;
 }
 void ds_console_log(int error, const char *fmt, ...) { (void)error; (void)fmt; }
+static void check_rate(void) {
+    net_rate_next = 0;
+    for (int i = 0; i < NET_RATE_BURST; ++i) assert(net_rate_reserve(100000) == 0);
+    assert(net_rate_reserve(100000) == NET_RATE_INTERVAL_MS);
+    assert(net_rate_reserve(100000) == 2 * NET_RATE_INTERVAL_MS);
+    assert(net_rate_reserve(200000) == 0); /* budget refills after idle */
+}
 static void check_strings(void) {
     char *tiny = malloc(1);
     assert(tiny);
@@ -346,6 +353,7 @@ int main(int argc, char **argv) {
     else if (!strcmp(argv[1], "gifts")) check_gifts();
     else if (!strcmp(argv[1], "unescape")) check_unescape();
     else if (!strcmp(argv[1], "brokenchat")) check_broken_chat();
+    else if (!strcmp(argv[1], "rate")) check_rate();
     else return 2;
     printf("network memory: %s OK\n", argv[1]);
     return 0;
@@ -374,7 +382,7 @@ def main():
         ], check=True)
         failed = False
         for name in ("roomdiag", "strings", "leaderboard", "numbers", "profile", "expiry", "progress", "truncation",
-                     "fuzz", "merge", "stream", "passwd", "bpx", "gifts", "unescape", "brokenchat"):
+                     "fuzz", "merge", "stream", "passwd", "bpx", "gifts", "unescape", "brokenchat", "rate"):
             try:
                 result = subprocess.run([str(binary), name], cwd=temp, capture_output=True, text=True, timeout=5)
                 print(result.stdout, end="")
