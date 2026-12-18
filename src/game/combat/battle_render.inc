@@ -682,15 +682,18 @@ static void recording_show_native_controls(void) {
 }
 
 static void draw_controls(void) {
-    /* HUD sits below the joystick; its number remains legible in recordings. */
+    /* A wider, centered stamina meter stays in the normal HUD/recording. */
     if (finished == 0) {
         char label[64];
-        double w = clamp(screen_w * 0.22, 90, 180);
+        double w = clamp(screen_w * 0.27, 120, 300);
+        double x = (screen_w - w) * 0.5;
+        double y = screen_h - 34;
         double amount = clamp(sprint_stamina, 0, 100);
+        double fill = (w - 4) * amount / 100;
         snprintf(label, sizeof(label), "%s %.0f/100", language == 1 ? "Стамина" : "Stamina", amount);
-        text_scaled(label, 20, screen_h - 43, 0xFFFFFFFFu, 0.40);
-        roundrect(20, screen_h - 19, w, 9, 4, 0xB0000000u);
-        if (amount > 0.5) roundrect(20, screen_h - 19, w * amount / 100, 9, 4, 0xFF70D976u);
+        roundrect(x, y, w, 24, 12, 0xC0182A3Au);
+        if (fill > 0.5) cb_button_gradient(x + 2, y + 2, fill, 20, 10, 0xFF56C8F0u);
+        text_in_box(label, x, y, w, 24, 0xFFFFFFFFu, 0.43);
     }
     /* Touch regions stay live while recording. A secure player-layer copy
      * remains visible on the phone but is excluded from the resulting video. */

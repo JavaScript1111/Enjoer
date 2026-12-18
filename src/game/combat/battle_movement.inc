@@ -9,7 +9,10 @@ static double enemy_push_distance;
 
 /* Four seconds at full run, five seconds to refill once released.
  * The empty meter requires release before another run, avoiding rapid flicker. */
-#define SPRINT_SPEED_MULT 1.5
+/* Relative to the original walking speed: walking -30%, running -5%
+ * relative to the original 1.5x sprint (1.425x original walking). */
+#define WALK_SPEED_FACTOR 0.70
+#define SPRINT_SPEED_FACTOR (1.5 * 0.95)
 #define SPRINT_DRAIN_PER_SEC 25.0
 #define SPRINT_REGEN_PER_SEC 20.0
 static void tick_sprint(void) {
@@ -36,7 +39,7 @@ static void tick_sprint(void) {
 
 static double player_walk_speed(void) {
     double spd = joy_speed * CUBE_SPEED_MULT;
-    spd *= 1 + (SPRINT_SPEED_MULT - 1) * sprint_active;
+    spd *= WALK_SPEED_FACTOR + (SPRINT_SPEED_FACTOR - WALK_SPEED_FACTOR) * sprint_active;
     if (player_class == CLASS_RUBY && ruby_stone_t > 0) spd *= 0.1;
     if (player_class == CLASS_AZUM && player_level >= 2) {
         spd = spd * (1 + azum_speed_bonus);

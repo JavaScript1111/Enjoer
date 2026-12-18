@@ -12,12 +12,18 @@ int main(void) {
     for (int mode=0; mode<3; ++mode) {
         game_state = mode==0 ? ST_SOLO : mode==1 ? ST_ONLINE : ST_BOSS;
         player_class=CLASS_ORDINARY; reset_battle(); battle_intro_t=0; online_ready=1;
-        player->hp=100; dt=0.1;
+        player->hp=100; dt=0.1; language=0;
+        stub_gradient_n=0; adm_reset_log(); draw_controls();
+        assert(stub_gradient_n > 0 && (stub_gradient_colors[0] & 0xFFFFFFu) == 0x56C8F0u);
+        assert(fabs(stub_gradient_xs[0] - ((screen_w - 300) * 0.5 + 2)) < 0.01);
+        assert(adm_has_text("Stamina 100/100"));
         double x=ui_battle_control_x(blk_x);
         touch_game(x,blk_y,0,101); assert(sprint_id==101 && quick_dash_t==0);
-        joy.dx=1; joy.dy=0; tick_sprint();
+        joy.dx=1; joy.dy=0;
+        assert(fabs(player_walk_speed() - joy_speed*CUBE_SPEED_MULT*0.7)<1e-6);
+        tick_sprint();
         assert(sprint_active==1 && fabs(sprint_stamina-97.5)<1e-7);
-        assert(fabs(player_walk_speed() - joy_speed*CUBE_SPEED_MULT*1.5)<1e-6);
+        assert(fabs(player_walk_speed() - joy_speed*CUBE_SPEED_MULT*1.5*0.95)<1e-6);
         touch_game(x,blk_y,0,102); touch_game(x,blk_y,1,102);
         assert(sprint_id==101);
         for(int i=0;i<39;i++) tick_sprint();

@@ -288,7 +288,8 @@ static void press_button_glow(double x, double y, double w, double h,
                               double bx, double by, double bw, double bh, double rad, double alpha) {
     int i = press_button_slot(x, y, w, h);
     if (i < 0 || press_held[i] != 1 || press_covered() != 0 || alpha <= 0.001 || w <= 0 || h <= 0) return;
-    if (hit_round(press_hold_x[i], press_hold_y[i], x, y, w, h, rad) == 0) return;
+    /* The glow's soft radius reaches the face even slightly outside it;
+     * the renderer clips the light to the rounded button. */
     /* Finger coordinates are already screen-space, even as the face grows. */
     double px = press_hold_x[i];
     double py = press_hold_y[i];

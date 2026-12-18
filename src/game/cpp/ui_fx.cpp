@@ -114,10 +114,10 @@ extern "C" void cb_button_glow(float x, float y, float w, float h, float rad,
     if (w <= 0 || h <= 0 || alpha <= 0) return;
     rad = fmaxf(0, fminf(rad, fminf(w, h) * 0.5f));
     /* A soft, local spot directly underneath the finger. */
-    float radius = fmaxf(1, fminf(w * 0.28f, h * 0.75f));
+    float radius = fmaxf(1, fminf(w * 0.28f, h * 0.90f));
     float top = fmaxf(y, py - radius), bottom = fminf(y + h, py + radius);
     if (top >= bottom) return;
-    const int rows = 12, cols = 16;
+    const int rows = 24, cols = 32;
     for (int row = 0; row < rows; ++row) {
         float y0 = top + (bottom - top) * row / rows;
         float y1 = top + (bottom - top) * (row + 1) / rows;

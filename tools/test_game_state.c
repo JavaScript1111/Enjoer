@@ -2916,7 +2916,7 @@ static void test_battle_intro(void) {
     player_class = CLASS_ORDINARY;
     cheat_speed = 0;
     assert(fabs(CUBE_SPEED_MULT - 1.32) < 1e-9);
-    assert(fabs(player_walk_speed() - joy_speed * CUBE_SPEED_MULT) < 1e-9);
+    assert(fabs(player_walk_speed() - joy_speed * CUBE_SPEED_MULT * WALK_SPEED_FACTOR) < 1e-9);
 
     game_state = saved_state;
     player_class = saved_player_class;
@@ -9129,7 +9129,7 @@ int main(void) {
         codecracker_super_t = codecracker_super_time;
         dt = keep_dt;
     }
-    assert(fabs(player_walk_speed() - joy_speed * CUBE_SPEED_MULT * codecracker_speed_mult * admin_cheat_speed_mult()) < 1e-6);
+    assert(fabs(player_walk_speed() - joy_speed * CUBE_SPEED_MULT * WALK_SPEED_FACTOR * codecracker_speed_mult * admin_cheat_speed_mult()) < 1e-6);
     {
         double hp_before = player->hp;
         player->max_hp = codecracker_hp;
@@ -9139,7 +9139,7 @@ int main(void) {
         player->hp = hp_before;
     }
     codecracker_super_t = 0;
-    assert(fabs(player_walk_speed() - joy_speed * CUBE_SPEED_MULT * admin_cheat_speed_mult()) < 1e-6);
+    assert(fabs(player_walk_speed() - joy_speed * CUBE_SPEED_MULT * WALK_SPEED_FACTOR * admin_cheat_speed_mult()) < 1e-6);
     {
         double ordinary_lv = class_level_of(CLASS_ORDINARY);
         double ordinary_un = class_unlocked_of(CLASS_ORDINARY);
@@ -10876,9 +10876,9 @@ int main(void) {
         touch_game(atk2_x, atk2_y, 0, 7); /* press only - not released! */
         assert(astra_state == 0);
         assert(astra_parry_active() == 1 && fabs(astra_parry_t - 0.7) < 1e-9);
-        assert(player_freeze == 0 && fabs(player_walk_speed() - joy_speed * CUBE_SPEED_MULT * 0.90) < 1e-9);
+        assert(player_freeze == 0 && fabs(player_walk_speed() - joy_speed * CUBE_SPEED_MULT * WALK_SPEED_FACTOR * 0.90) < 1e-9);
         player_block = 1;
-        assert(fabs(player_walk_speed() - joy_speed * CUBE_SPEED_MULT * 0.90) < 1e-9);
+        assert(fabs(player_walk_speed() - joy_speed * CUBE_SPEED_MULT * WALK_SPEED_FACTOR * 0.90) < 1e-9);
         player_block = 0;
         punch->active = 0;
         punch_left = 0;

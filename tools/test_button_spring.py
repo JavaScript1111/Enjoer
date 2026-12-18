@@ -22,8 +22,8 @@ int main(void) {
     double before = stub_glow_x;
     press_points_move(350, 130, 7); button("test", x, y, w, h);
     assert(stub_glow_n == 2 && stub_glow_x > before + 90 && fabs(stub_glow_x - 350) < 0.001);
-    press_points_move(600, 130, 7); button("test", x, y, w, h);
-    assert(stub_glow_n == 2); /* no light when the finger leaves */
+    press_points_move(505, 130, 7); button("test", x, y, w, h);
+    assert(stub_glow_n == 3 && fabs(stub_glow_x - 505) < 0.001); /* just outside */
     press_points_move(350, 130, 7);
     for (int i = 0; i < 20; i++) update_button_press();
     assert(press_button_scale(x,y,w,h) > 1.045 && press_button_scale(x,y,w,h) < 1.055);
@@ -86,6 +86,8 @@ extern "C" void cb_button_glow(float,float,float,float,float,float,float,float);
 int main(){
     cb_button_glow(X,Y,W,H,R,40,20,1); assert(n>0 && weight>0); float left=sx/weight;
     n=0;sx=weight=0; cb_button_glow(X,Y,W,H,R,220,55,1); assert(n>0 && sx/weight>left+100);
+    n=0; cb_button_glow(X,Y,W,H,R,X+W+5,Y+H/2,1); assert(n>0); /* close outside */
+    n=0; cb_button_glow(X,Y,W,H,R,X+W+200,Y+H/2,1); assert(n==0); /* too far */
     n=0;cb_button_glow(X,Y,W,H,R,100,40,0); assert(n==0);
     puts("button glow: clipped rounded corners and finger motion OK");
 }
