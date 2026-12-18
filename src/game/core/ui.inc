@@ -228,13 +228,14 @@ static void button_fixed(const char *label, double x, double y, double w, double
     double fade = ui_button_transition_scale();
     if (fade <= 0.001) return;
     double p = button_press_k(mx, y, w, h);
-    double s = fade;
+    double s = fade * press_button_scale(mx, y, w, h);
     double bx = mx + w * (1 - s) / 2;
     double by = y + h * (1 - s) / 2;
     double bw = w * s;
     double bh = h * s;
     uint32_t col = (uint32_t)shade(face, 1 - PRESS_SHADE * p);
     button_face(bx, by, bw, bh, ui_alpha_color(col, fade));
+    press_button_glow(mx, y, w, h, bx, by, bw, bh, btn_radius, fade);
     text_in_box(label, bx, by, bw, bh, ui_alpha_color((uint32_t)shade(text_color, 1 - PRESS_SHADE * p), fade), s);
 }
 
@@ -268,12 +269,13 @@ static void button_scaled_color(const char *label, double x, double y, double w,
     double fade = ui_button_transition_scale();
     if (fade <= 0.001) return;
     double p = button_press_k(mx, y, w, h);
-    double s = fade;
+    double s = fade * press_button_scale(mx, y, w, h);
     double bx = mx + w * (1 - s) / 2;
     double by = y + h * (1 - s) / 2;
     double bw = w * s;
     double bh = h * s;
     button_face(bx, by, bw, bh, ui_alpha_color((uint32_t)shade(ui_purple, 1 - PRESS_SHADE * p), fade));
+    press_button_glow(mx, y, w, h, bx, by, bw, bh, btn_radius, fade);
     text_in_box(label, bx, by, bw, bh, ui_alpha_color((uint32_t)shade(color, 1 - PRESS_SHADE * p), fade), scale * s);
 }
 
@@ -283,12 +285,13 @@ static void button_scaled_card(const char *label, double x, double y, double w, 
     double fade = ui_button_transition_scale();
     if (fade <= 0.001) return;
     double p = button_press_k(x, y, w, h);
-    double s = fade;
+    double s = fade * press_button_scale(x, y, w, h);
     double bx = x + w * (1 - s) / 2;
     double by = y + h * (1 - s) / 2;
     double bw = w * s;
     double bh = h * s;
     button_face(bx, by, bw, bh, ui_alpha_color((uint32_t)shade(ui_purple, 1 - PRESS_SHADE * p), fade));
+    press_button_glow(x, y, w, h, bx, by, bw, bh, btn_radius, fade);
     text_in_box(label, bx, by, bw, bh, ui_alpha_color((uint32_t)shade(color, 1 - PRESS_SHADE * p), fade), scale * s);
 }
 
@@ -298,12 +301,13 @@ static void button_scaled_face(const char *label, double x, double y, double w, 
     double fade = ui_button_transition_scale();
     if (fade <= 0.001) return;
     double p = button_press_k(mx, y, w, h);
-    double s = fade;
+    double s = fade * press_button_scale(mx, y, w, h);
     double bx = mx + w * (1 - s) / 2;
     double by = y + h * (1 - s) / 2;
     double bw = w * s;
     double bh = h * s;
     button_face(bx, by, bw, bh, ui_alpha_color((uint32_t)shade(face, 1 - PRESS_SHADE * p), fade));
+    press_button_glow(mx, y, w, h, bx, by, bw, bh, btn_radius, fade);
     text_in_box(label, bx, by, bw, bh, ui_alpha_color((uint32_t)shade(text_color, 1 - PRESS_SHADE * p), fade), scale * s);
 }
 
@@ -378,12 +382,13 @@ static void battle_button(const char *label, double x, double y, double w, doubl
         return;
     }
     p = button_press_k(x, y, w, h);
-    s = ui_battle_controls_scale();
+    s = ui_battle_controls_scale() * press_button_scale(x, y, w, h);
     bx = x + w * (1 - s) / 2;
     by = y + h * (1 - s) / 2;
     bw = w * s;
     bh = h * s;
     button_face(bx, by, bw, bh, ui_alpha_color((uint32_t)shade(face, 1 - PRESS_SHADE * p), alpha));
+    press_button_glow(x, y, w, h, bx, by, bw, bh, btn_radius, alpha);
     text_in_box(label, bx, by, bw, bh,
                 ui_alpha_color((uint32_t)shade(text_color, 1 - PRESS_SHADE * p), alpha), s);
 }

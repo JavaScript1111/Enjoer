@@ -3,10 +3,14 @@ static double hit_button(double px, double py, double x, double y, double w, dou
 static double press_covered(void);
 static void press_points_add(double x, double y, double id);
 static void press_points_drop(double id);
+static void press_points_move(double x, double y, double id);
 static void press_points_clear(void);
-static void press_pulse_claim(double x, double y, double w, double h, double id);
+static void press_pulse_claim(double x, double y, double w, double h, double id, double px, double py);
 static double button_press_k_round(double x, double y, double w, double h, double rad);
 static double button_press_k(double x, double y, double w, double h);
 static double button_press_k_oval(double cx, double cy, double rx, double ry);
 static void update_button_press(void);
 static void press_pulses_clear(void);
+
+static double press_button_scale(double x, double y, double w, double h);
+static void press_button_glow(double x, double y, double w, double h, double bx, double by, double bw, double bh, double rad, double alpha);

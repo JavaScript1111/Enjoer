@@ -465,6 +465,8 @@ static void logic_touch(double x, double y, double action, double id) {
         press_points_add(x, y, id);
     } else if (action == 1 || action == 3) {
         press_points_drop(id);
+    } else if (action == 2) {
+        press_points_move(x, y, id);
     }
     /* Route touch to admin orb and panel first. */
     if (admin_touch(x, y, action, id) == 1) {

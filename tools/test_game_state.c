@@ -897,6 +897,12 @@ void circle(float x, float y, float r, uint32_t color) {
 }
 /* The gradient buttons live in C++ (src/game/cpp/ui_fx.cpp); the state test
  * never draws them, so a stub keeps the host link self-contained. */
+static int stub_glow_n;
+static double stub_glow_x, stub_glow_y;
+void cb_button_glow(float x, float y, float w, float h, float rad, float px, float py, float alpha) {
+    (void)x; (void)y; (void)w; (void)h; (void)rad; (void)alpha;
+    stub_glow_n++; stub_glow_x = px; stub_glow_y = py;
+}
 void cb_button_gradient(float x, float y, float w, float h, float rad, uint32_t color) {
     (void)rad;
     if (stub_gradient_n < STUB_GRADIENT_MAX) {
@@ -10152,9 +10158,8 @@ int main(void) {
             ui_button_phase = 0;
             adm_reset_log();
             button("Press test", menu_x(), menu_row(0), btn_w, btn_h);
-            assert(stub_gradient_n == 1 && fabs(stub_gradient_x - menu_x()) < 0.001 &&
-                   fabs(stub_gradient_y - menu_row(0)) < 0.001 && fabs(stub_gradient_w - btn_w) < 0.001 &&
-                   fabs(stub_gradient_h - btn_h) < 0.001);
+            assert(stub_gradient_n == 1 && stub_gradient_w < btn_w && stub_gradient_h < btn_h);
+            assert(hit_button(tx, ty, menu_x(), menu_row(0), btn_w, btn_h) == 1);
             ui_button_phase = saved_phase;
         }
         /* The finger is still down, so the control keeps its dark face. */

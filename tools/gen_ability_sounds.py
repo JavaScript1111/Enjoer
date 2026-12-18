@@ -198,15 +198,13 @@ def main() -> int:
                                 env(t, 0.50, 0.02) * (0.45 * math.sin(2 * math.pi * (180 + 2440 * t) * t) +
                                                       0.18 * math.sin(2 * math.pi * (720 + 9760 * t) * t))))
 
-        # Button click: the familiar soft ui blip - a warm 1.7 kHz tone that
-        # falls away over 45 ms - and only a whisper of noise on the very start.
-        # It used to be exactly this until the sound set was rebuilt; this time
-        # the file is generated, so it no longer comes from an old upload.
+    # UI tap: a soft, rounded two-tone wooden tick, distinct from the old blip.
     def click(t: float, i: int) -> float:
-        tone = 0.95 * math.sin(2 * math.pi * 1700 * t) * math.exp(-t * 62)
-        head = 0.22 * nz(t * 4.1) * math.exp(-t * 180)
-        return math.sin(math.pi * min(1.0, t / 0.045)) * (tone + head)
-    save("button_click.wav", synth(0.045, click))
+        attack = min(1.0, t / 0.002)
+        tail = math.exp(-t * 55)
+        return attack * tail * (0.62 * math.sin(2 * math.pi * 820 * t) +
+                                0.25 * math.sin(2 * math.pi * 1280 * t))
+    save("button_click.wav", synth(0.065, click))
 
         # Zombie punch: the same push as the normal punch plus a growl - a saw
         # 105 -> 50 Hz with tremolo - and a bit of crunch. The growl used to slide to
