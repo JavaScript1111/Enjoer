@@ -55,6 +55,7 @@ static double press_held[PRESS_PULSES];
 static double press_hold_id[PRESS_PULSES];
 static double press_hold_x[PRESS_PULSES], press_hold_y[PRESS_PULSES];
 static double press_spring[PRESS_PULSES], press_velocity[PRESS_PULSES];
+static double press_glow[PRESS_PULSES];
 
 /* Active overlay layer (0 screen, 1 warning/chat, 2 docs, 3 account). */
 static double press_overlay;
@@ -123,13 +124,6 @@ static void press_points_drop(double id) {
     /* The finger is gone, so a control it held must fade back on its own. */
     while (i < PRESS_PULSES) {
         if (press_held[(int)i] == 1 && press_hold_id[(int)i] == id) {
-            /* A release outside must not revive an invisible press pulse. */
-            if (hit_round(press_hold_x[(int)i], press_hold_y[(int)i],
-                          press_btn_x[(int)i], press_btn_y[(int)i], press_btn_w[(int)i],
-                          press_btn_h[(int)i], btn_radius) == 0) {
-                press_k[(int)i] = press_phase[(int)i] = 0;
-                press_spring[(int)i] = press_velocity[(int)i] = 0;
-            }
             press_held[(int)i] = 0;
         }
         i = i + 1;
@@ -170,6 +164,7 @@ static void press_pulses_clear(void) {
         press_held[(int)i] = 0;
         press_hold_id[(int)i] = -1;
         press_spring[(int)i] = press_velocity[(int)i] = 0;
+        press_glow[(int)i] = 0;
         i = i + 1;
     }
 }
@@ -184,11 +179,13 @@ static void press_pulse_claim(double x, double y, double w, double h, double id,
         double same = press_phase[(int)i] != 0 && press_btn_gen[(int)i] == ui_nav_gen && x == press_btn_x[(int)i] &&
                       y == press_btn_y[(int)i] && w == press_btn_w[(int)i] && h == press_btn_h[(int)i];
         if (same == 1) {
-            press_k[(int)i] = 1;
+            press_k[(int)i] = hit_round(px, py, x, y, w, h, btn_radius);
+            if (press_k[(int)i] == 1 && press_spring[(int)i] < 0.35) press_spring[(int)i] = 0.35;
             press_phase[(int)i] = 1;
             press_held[(int)i] = 1;
             press_hold_id[(int)i] = id;
             press_hold_x[(int)i] = px; press_hold_y[(int)i] = py;
+            press_glow[(int)i] = 1;
             return;
         }
         if (slot < 0 && press_phase[(int)i] == 0) {
@@ -204,12 +201,13 @@ static void press_pulse_claim(double x, double y, double w, double h, double id,
     press_btn_w[(int)slot] = w;
     press_btn_h[(int)slot] = h;
     press_btn_gen[(int)slot] = ui_nav_gen;
-    press_k[(int)slot] = 1;
+    press_k[(int)slot] = hit_round(px, py, x, y, w, h, btn_radius);
     press_phase[(int)slot] = 1;
     press_held[(int)slot] = 1;
     press_hold_id[(int)slot] = id;
     press_hold_x[(int)slot] = px; press_hold_y[(int)slot] = py;
-    press_spring[(int)slot] = 0.35; press_velocity[(int)slot] = 0;
+    press_spring[(int)slot] = press_k[(int)slot] * 0.35; press_velocity[(int)slot] = 0;
+    press_glow[(int)slot] = 1;
 }
 
 /* Keep ownership outside the button so dragging back in restores feedback. */
@@ -241,7 +239,7 @@ static double button_press_k_round(double x, double y, double w, double h, doubl
                       y == press_btn_y[(int)i] && w == press_btn_w[(int)i] && h == press_btn_h[(int)i];
         if (same == 1) {
             /* Smoothstep: pressed shading eases in and out. */
-            double p = press_held[(int)i] == 1 && press_inside((int)i) == 0 ? 0 : press_k[(int)i];
+            double p = press_k[(int)i];
             double eased = p * p * (3 - 2 * p);
             if (eased > best) {
                 best = eased;
@@ -285,7 +283,7 @@ static double button_press_k_oval(double cx, double cy, double rx, double ry) {
                       press_btn_x[(int)i] == cx - rx && press_btn_y[(int)i] == cy - ry &&
                       press_btn_w[(int)i] == rx * 2 && press_btn_h[(int)i] == ry * 2;
         if (same == 1) {
-            double p = press_held[(int)i] == 1 && press_inside((int)i) == 0 ? 0 : press_k[(int)i];
+            double p = press_k[(int)i];
             double eased = p * p * (3 - 2 * p);
             if (eased > best) {
                 best = eased;
@@ -306,13 +304,12 @@ static int press_button_slot(double x, double y, double w, double h) {
 }
 static double press_button_scale(double x, double y, double w, double h) {
     int i = press_button_slot(x, y, w, h);
-    return i < 0 || (press_held[i] == 1 && press_inside(i) == 0)
-               ? 1 : 1 + 0.05 * clamp(press_spring[i], -0.25, 1.2);
+    return i < 0 ? 1 : 1 + 0.05 * clamp(press_spring[i], -0.25, 1.2);
 }
 static void press_button_glow(double x, double y, double w, double h,
                               double bx, double by, double bw, double bh, double rad, double alpha) {
     int i = press_button_slot(x, y, w, h);
-    if (i < 0 || press_held[i] != 1 || press_covered() != 0 || alpha <= 0.001 || w <= 0 || h <= 0) return;
+    if (i < 0 || press_glow[i] <= 0.001 || press_covered() != 0 || alpha <= 0.001 || w <= 0 || h <= 0) return;
     /* The luminous spot may overlap the face even just outside its bounds.
      * Its own falloff and rounded clipping hide it once the finger is far. */
     double px = press_hold_x[i];
@@ -320,7 +317,7 @@ static void press_button_glow(double x, double y, double w, double h,
     double radius = fmax(1, fmin(bw * 0.28, bh * 0.90));
     if (px <= bx - radius || px >= bx + bw + radius ||
         py <= by - radius || py >= by + bh + radius) return;
-    cb_button_glow(bx, by, bw, bh, rad, px, py, alpha);
+    cb_button_glow(bx, by, bw, bh, rad, px, py, alpha * press_glow[i]);
 }
 
 static void update_button_press(void) {
@@ -337,26 +334,23 @@ static void update_button_press(void) {
                 remain -= step;
             }
         }
-        if (press_phase[(int)i] == 1) {
-            press_k[(int)i] = press_k[(int)i] + dt / PRESS_IN_TIME;
-            if (press_k[(int)i] >= 1) {
-                press_k[(int)i] = 1;
-                press_phase[(int)i] = 2;
-            }
-        } else if (press_phase[(int)i] == 2) {
-            if (press_held[(int)i] == 1) {
-                /* Keep the pressed appearance until the finger lifts. */
-                press_k[(int)i] = 1;
-            } else {
-                press_k[(int)i] = press_k[(int)i] - dt / PRESS_OUT_TIME;
-                if (press_k[(int)i] <= 0) {
-                    /* Back to rest. */
-                    press_k[(int)i] = 0;
-                    if (fabs(press_spring[(int)i]) < 0.015 && fabs(press_velocity[(int)i]) < 0.12) {
-                        press_phase[(int)i] = 0;
-                        press_spring[(int)i] = press_velocity[(int)i] = 0;
-                    }
-                }
+        if (press_phase[(int)i] != 0) {
+            int index = (int)i;
+            double frame = clamp(dt, 0, 0.1);
+            if (press_inside(index) == 1)
+                press_k[index] = clamp(press_k[index] + frame / PRESS_IN_TIME, 0, 1);
+            else
+                press_k[index] = clamp(press_k[index] - frame / PRESS_OUT_TIME, 0, 1);
+            if (press_held[index] == 1)
+                press_glow[index] = 1;
+            else
+                press_glow[index] = clamp(press_glow[index] - frame / PRESS_OUT_TIME, 0, 1);
+            press_phase[index] = 2;
+            /* Keep ownership while held outside so re-entry works. */
+            if (press_held[index] == 0 && press_k[index] <= 0 && press_glow[index] <= 0 &&
+                fabs(press_spring[index]) < 0.015 && fabs(press_velocity[index]) < 0.12) {
+                press_phase[index] = 0;
+                press_spring[index] = press_velocity[index] = 0;
             }
         }
         i = i + 1;

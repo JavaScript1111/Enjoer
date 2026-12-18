@@ -685,15 +685,17 @@ static void draw_controls(void) {
     /* A wider, centered stamina meter stays in the normal HUD/recording. */
     if (finished == 0) {
         char label[64];
-        double w = clamp(screen_w * 0.27, 120, 300);
+        double w = fmin(screen_w - 24, clamp(screen_w * 0.40, 220, 460));
+        double h = clamp(screen_h * 0.055, 30, 40);
         double x = (screen_w - w) * 0.5;
-        double y = screen_h - 34;
+        double y = screen_h - h - 12;
         double amount = clamp(sprint_stamina, 0, 100);
         double fill = (w - 4) * amount / 100;
         snprintf(label, sizeof(label), "%s %.0f/100", language == 1 ? "Стамина" : "Stamina", amount);
-        roundrect(x, y, w, 24, 12, 0xC0182A3Au);
-        if (fill > 0.5) cb_button_gradient(x + 2, y + 2, fill, 20, 10, 0xFF56C8F0u);
-        text_in_box(label, x, y, w, 24, 0xFFFFFFFFu, 0.43);
+        roundrect(x, y, w, h, h / 2, 0xC0182A3Au);
+        if (fill > 0.5) cb_button_gradient(x + 2, y + 2, fill, h - 4, (h - 4) / 2, 0xFF56C8F0u);
+        /* Centre on the visible glyphs, lifted slightly from the optical baseline. */
+        text_in_box(label, x, y - 3, w, h, 0xFFFFFFFFu, fit_text_scale(label, w - 16, 0.62));
     }
     /* Touch regions stay live while recording. A secure player-layer copy
      * remains visible on the phone but is excluded from the resulting video. */

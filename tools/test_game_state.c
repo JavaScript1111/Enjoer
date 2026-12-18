@@ -898,10 +898,10 @@ void circle(float x, float y, float r, uint32_t color) {
 /* The gradient buttons live in C++ (src/game/cpp/ui_fx.cpp); the state test
  * never draws them, so a stub keeps the host link self-contained. */
 static int stub_glow_n;
-static double stub_glow_x, stub_glow_y;
+static double stub_glow_x, stub_glow_y, stub_glow_alpha;
 void cb_button_glow(float x, float y, float w, float h, float rad, float px, float py, float alpha) {
     (void)x; (void)y; (void)w; (void)h; (void)rad; (void)alpha;
-    stub_glow_n++; stub_glow_x = px; stub_glow_y = py;
+    stub_glow_n++; stub_glow_x = px; stub_glow_y = py; stub_glow_alpha = alpha;
 }
 void cb_button_gradient(float x, float y, float w, float h, float rad, uint32_t color) {
     (void)rad;

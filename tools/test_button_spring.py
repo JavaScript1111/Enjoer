@@ -26,23 +26,29 @@ int main(void) {
     press_points_move(350, 130, 7); button("test", x, y, w, h);
     assert(stub_glow_n == 2 && stub_glow_x > before + 90 && fabs(stub_glow_x - 350) < 0.001);
     press_points_move(505, 130, 7); button("test", x, y, w, h);
-    assert(stub_glow_n == 3 && fabs(stub_glow_x - 505) < 0.001 && press_button_scale(x,y,w,h) == 1);
-    assert(button_press_k(x,y,w,h) == 0); /* size/colour reset outside */
+    assert(stub_glow_n == 3 && fabs(stub_glow_x - 505) < 0.001);
+    assert(button_press_k(x,y,w,h) > 0); /* do not snap on leaving */
+    for (int i=0; i<30; i++) update_button_press();
+    assert(button_press_k(x,y,w,h) == 0 && fabs(press_button_scale(x,y,w,h)-1) < 0.001);
     press_points_move(700, 130, 7); button("test", x, y, w, h);
     assert(stub_glow_n == 3); /* no light when well beyond its radius */
-    press_points_move(350, 130, 7); button("test", x, y, w, h);
+    press_points_move(350, 130, 7); update_button_press(); button("test", x, y, w, h);
     assert(stub_glow_n == 4 && button_press_k(x,y,w,h) > 0); /* re-enter */
     for (int i = 0; i < 20; i++) update_button_press();
     assert(press_button_scale(x,y,w,h) > 1.045 && press_button_scale(x,y,w,h) < 1.055);
     button("test", x, y, w, h);
     assert((stub_gradient_color & 0xFFFFFFu) == ((uint32_t)blend_color(ui_purple, RGB(255,255,255), 0.05) & 0xFFFFFFu));
     press_points_drop(7);
-    int count = stub_glow_n; button("test", x, y, w, h); assert(stub_glow_n == count);
+    int count = stub_glow_n; button("test", x, y, w, h);
+    assert(stub_glow_n == count + 1 && stub_glow_alpha > 0.99);
+    update_button_press(); button("test", x, y, w, h);
+    assert(stub_glow_alpha > 0 && stub_glow_alpha < 1);
     int bounced = 0;
     for (int i = 0; i < 60; i++) { update_button_press(); if (press_button_scale(x,y,w,h) < 0.999) bounced = 1; }
     assert(bounced && press_button_scale(x,y,w,h) == 1);
     press_points_add(250, 130, 8); button("test", x, y, w, h);
     press_points_move(700, 130, 8); press_points_drop(8);
+    for (int i=0; i<60; i++) update_button_press();
     assert(press_button_scale(x,y,w,h) == 1 && button_press_k(x,y,w,h) == 0);
     press_points_add(250, 130, 8); button("test", x, y, w, h);
     press_points_clear(); button("test", x, y, w, h); assert(press_held[0] == 0);
@@ -97,8 +103,10 @@ int main(void) {
     for (int i=0;i<20;i++) { update_button_press(); logic_draw(); }
     assert(press_button_scale(cx,cy,cw,ch)>1.045);
     logic_touch(cx + cw + 40, cy + ch/2, 2, 50); logic_draw();
-    assert(classes_scroll == start_scroll && press_button_scale(cx,cy,cw,ch)==1);
-    logic_touch(cx + cw/2, cy + ch/2, 2, 50); logic_draw();
+    assert(classes_scroll == start_scroll);
+    for (int i=0;i<30;i++) { update_button_press(); logic_draw(); }
+    assert(fabs(press_button_scale(cx,cy,cw,ch)-1)<0.001);
+    logic_touch(cx + cw/2, cy + ch/2, 2, 50); update_button_press(); logic_draw();
     assert(press_held[slot] && button_press_k(cx,cy,cw,ch)>0);
     logic_touch(cx + cw/2, cy + ch/2, 1, 50); assert(!press_held[slot]);
     /* Normal card swipes remain scrollable. */
@@ -119,8 +127,9 @@ int main(void) {
     for (int i=0;i<20;i++) { update_button_press(); logic_draw(); }
     assert(press_button_scale(sx,sy,spw,sph)>1.045);
     logic_touch(sx+spw+30,sy+sph/2,2,52); logic_draw();
-    assert(press_button_scale(sx,sy,spw,sph)==1 && button_press_k(sx,sy,spw,sph)==0);
-    logic_touch(sx+spw/2,sy+sph/2,2,52); logic_draw();
+    for (int i=0;i<30;i++) { update_button_press(); logic_draw(); }
+    assert(fabs(press_button_scale(sx,sy,spw,sph)-1)<0.001 && button_press_k(sx,sy,spw,sph)==0);
+    logic_touch(sx+spw/2,sy+sph/2,2,52); update_button_press(); logic_draw();
     assert(button_press_k(sx,sy,spw,sph)>0);
     logic_touch(sx+spw/2,sy+sph/2,1,52); assert(!press_held[slot]);
     state_destroy(); puts("button: spring, multi-touch ownership, light tracking and release OK");
