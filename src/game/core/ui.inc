@@ -233,10 +233,10 @@ static void button_fixed(const char *label, double x, double y, double w, double
     double by = y + h * (1 - s) / 2;
     double bw = w * s;
     double bh = h * s;
-    uint32_t col = (uint32_t)shade(face, 1 - PRESS_SHADE * p);
+    uint32_t col = (uint32_t)blend_color(face, RGB(255,255,255), 0.05 * p);
     button_face(bx, by, bw, bh, ui_alpha_color(col, fade));
     press_button_glow(mx, y, w, h, bx, by, bw, bh, btn_radius, fade);
-    text_in_box(label, bx, by, bw, bh, ui_alpha_color((uint32_t)shade(text_color, 1 - PRESS_SHADE * p), fade), s);
+    text_in_box(label, bx, by, bw, bh, ui_alpha_color((uint32_t)text_color, fade), s);
 }
 
 /* Draw disabled button without press animation. */
@@ -274,9 +274,9 @@ static void button_scaled_color(const char *label, double x, double y, double w,
     double by = y + h * (1 - s) / 2;
     double bw = w * s;
     double bh = h * s;
-    button_face(bx, by, bw, bh, ui_alpha_color((uint32_t)shade(ui_purple, 1 - PRESS_SHADE * p), fade));
+    button_face(bx, by, bw, bh, ui_alpha_color((uint32_t)blend_color(ui_purple, RGB(255,255,255), 0.05 * p), fade));
     press_button_glow(mx, y, w, h, bx, by, bw, bh, btn_radius, fade);
-    text_in_box(label, bx, by, bw, bh, ui_alpha_color((uint32_t)shade(color, 1 - PRESS_SHADE * p), fade), scale * s);
+    text_in_box(label, bx, by, bw, bh, ui_alpha_color((uint32_t)color, fade), scale * s);
 }
 
 /* A control inside a fixed card retains the card's resting bounds. */
@@ -290,9 +290,9 @@ static void button_scaled_card(const char *label, double x, double y, double w, 
     double by = y + h * (1 - s) / 2;
     double bw = w * s;
     double bh = h * s;
-    button_face(bx, by, bw, bh, ui_alpha_color((uint32_t)shade(ui_purple, 1 - PRESS_SHADE * p), fade));
+    button_face(bx, by, bw, bh, ui_alpha_color((uint32_t)blend_color(ui_purple, RGB(255,255,255), 0.05 * p), fade));
     press_button_glow(x, y, w, h, bx, by, bw, bh, btn_radius, fade);
-    text_in_box(label, bx, by, bw, bh, ui_alpha_color((uint32_t)shade(color, 1 - PRESS_SHADE * p), fade), scale * s);
+    text_in_box(label, bx, by, bw, bh, ui_alpha_color((uint32_t)color, fade), scale * s);
 }
 
 /* Draw scaled button with custom face color. */
@@ -306,9 +306,9 @@ static void button_scaled_face(const char *label, double x, double y, double w, 
     double by = y + h * (1 - s) / 2;
     double bw = w * s;
     double bh = h * s;
-    button_face(bx, by, bw, bh, ui_alpha_color((uint32_t)shade(face, 1 - PRESS_SHADE * p), fade));
+    button_face(bx, by, bw, bh, ui_alpha_color((uint32_t)blend_color(face, RGB(255,255,255), 0.05 * p), fade));
     press_button_glow(mx, y, w, h, bx, by, bw, bh, btn_radius, fade);
-    text_in_box(label, bx, by, bw, bh, ui_alpha_color((uint32_t)shade(text_color, 1 - PRESS_SHADE * p), fade), scale * s);
+    text_in_box(label, bx, by, bw, bh, ui_alpha_color((uint32_t)text_color, fade), scale * s);
 }
 
 static void roundrect_outline(double x, double y, double w, double h, double rad, double t, uint32_t c) {

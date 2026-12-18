@@ -279,15 +279,16 @@ static int press_button_slot(double x, double y, double w, double h) {
 }
 static double press_button_scale(double x, double y, double w, double h) {
     int i = press_button_slot(x, y, w, h);
-    return i < 0 ? 1 : 1 - 0.055 * clamp(press_spring[i], -0.25, 1.2);
+    return i < 0 ? 1 : 1 + 0.05 * clamp(press_spring[i], -0.25, 1.2);
 }
 static void press_button_glow(double x, double y, double w, double h,
                               double bx, double by, double bw, double bh, double rad, double alpha) {
     int i = press_button_slot(x, y, w, h);
     if (i < 0 || press_held[i] != 1 || press_covered() != 0 || alpha <= 0.001 || w <= 0 || h <= 0) return;
     if (hit_round(press_hold_x[i], press_hold_y[i], x, y, w, h, rad) == 0) return;
-    double px = bx + (press_hold_x[i] - x) * bw / w;
-    double py = by + (press_hold_y[i] - y) * bh / h;
+    /* Finger coordinates are already screen-space, even as the face grows. */
+    double px = press_hold_x[i];
+    double py = press_hold_y[i];
     cb_button_glow(bx, by, bw, bh, rad, px, py, alpha);
 }
 
@@ -313,8 +314,7 @@ static void update_button_press(void) {
             }
         } else if (press_phase[(int)i] == 2) {
             if (press_held[(int)i] == 1) {
-                /* The finger is still on the control: it keeps its dark face
-                 * until it really lifts. */
+                /* Keep the pressed appearance until the finger lifts. */
                 press_k[(int)i] = 1;
             } else {
                 press_k[(int)i] = press_k[(int)i] - dt / PRESS_OUT_TIME;
