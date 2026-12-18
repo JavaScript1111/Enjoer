@@ -313,10 +313,13 @@ static void press_button_glow(double x, double y, double w, double h,
                               double bx, double by, double bw, double bh, double rad, double alpha) {
     int i = press_button_slot(x, y, w, h);
     if (i < 0 || press_held[i] != 1 || press_covered() != 0 || alpha <= 0.001 || w <= 0 || h <= 0) return;
-    if (press_inside(i) == 0) return;
-    /* Finger coordinates are already screen-space, even as the face grows. */
+    /* The luminous spot may overlap the face even just outside its bounds.
+     * Its own falloff and rounded clipping hide it once the finger is far. */
     double px = press_hold_x[i];
     double py = press_hold_y[i];
+    double radius = fmax(1, fmin(bw * 0.28, bh * 0.90));
+    if (px <= bx - radius || px >= bx + bw + radius ||
+        py <= by - radius || py >= by + bh + radius) return;
     cb_button_glow(bx, by, bw, bh, rad, px, py, alpha);
 }
 

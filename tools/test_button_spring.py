@@ -26,10 +26,12 @@ int main(void) {
     press_points_move(350, 130, 7); button("test", x, y, w, h);
     assert(stub_glow_n == 2 && stub_glow_x > before + 90 && fabs(stub_glow_x - 350) < 0.001);
     press_points_move(505, 130, 7); button("test", x, y, w, h);
-    assert(stub_glow_n == 2 && press_button_scale(x,y,w,h) == 1);
-    assert(button_press_k(x,y,w,h) == 0); /* outside hides all feedback */
+    assert(stub_glow_n == 3 && fabs(stub_glow_x - 505) < 0.001 && press_button_scale(x,y,w,h) == 1);
+    assert(button_press_k(x,y,w,h) == 0); /* size/colour reset outside */
+    press_points_move(700, 130, 7); button("test", x, y, w, h);
+    assert(stub_glow_n == 3); /* no light when well beyond its radius */
     press_points_move(350, 130, 7); button("test", x, y, w, h);
-    assert(stub_glow_n == 3 && button_press_k(x,y,w,h) > 0); /* re-enter */
+    assert(stub_glow_n == 4 && button_press_k(x,y,w,h) > 0); /* re-enter */
     for (int i = 0; i < 20; i++) update_button_press();
     assert(press_button_scale(x,y,w,h) > 1.045 && press_button_scale(x,y,w,h) < 1.055);
     button("test", x, y, w, h);
@@ -64,6 +66,9 @@ int main(void) {
     int glows = stub_glow_n;
     logic_touch(lx + lw * 0.65, ly + lh * 0.5, 2, 43); logic_draw();
     assert(stub_glow_n > glows && fabs(stub_glow_x - (lx + lw * 0.65)) < 0.01);
+    glows = stub_glow_n;
+    logic_touch(lx + lw + 4, ly + lh * 0.5, 2, 43); logic_draw();
+    assert(stub_glow_n > glows && fabs(stub_glow_x - (lx + lw + 4)) < 0.01);
     logic_touch(lx + lw * 0.65, ly + lh * 0.5, 1, 43);
     assert(press_held[slot] == 0 && t_dir == 1 && t_target == ST_MODES);
     t_dir = 0; t_target = 0;
