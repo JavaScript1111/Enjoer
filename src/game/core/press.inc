@@ -136,6 +136,9 @@ static void press_points_drop(double id) {
     }
 }
 
+/* End-of-frame cleanup only discards unclaimed downs, not active holds. */
+static void press_points_clear_unclaimed(void) { press_point_n = 0; }
+
 static void press_points_clear(void) {
     press_point_n = 0;
     for (int i = 0; i < PRESS_PULSES; ++i) press_held[i] = 0;

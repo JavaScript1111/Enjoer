@@ -42,6 +42,28 @@ int main(void) {
     press_points_move(330, 230, 11);
     assert(press_hold_x[0] == 250 && press_hold_x[1] == 330);
     press_points_drop(10); assert(press_held[0] == 0 && press_held[1] == 1);
+    /* Exercise the real frame cleanup and input path, not just draw_button. */
+    press_points_clear(); press_pulses_clear(); ui_act_reset();
+    packs_open = packs_fs_open = studio_open = acct_open = docs_open = warn_open = 0;
+    new_theme = 0; cube_npc_dialogue_active = 0; t_dir = 0; t_fade = 0;
+    double lx = menu_x(), ly = menu_row(0), lw = menu_btn_w(), lh = btn_h;
+    logic_touch(lx + lw * 0.5, ly + lh * 0.5, 0, 43);
+    logic_draw();
+    int slot = press_button_slot(lx, ly, lw, lh);
+    assert(slot >= 0 && press_held[slot] == 1);
+    for (int i = 0; i < 30; i++) { update_button_press(); logic_draw(); }
+    assert(press_held[slot] == 1 && press_button_scale(lx,ly,lw,lh) > 1.045);
+    int glows = stub_glow_n;
+    logic_touch(lx + lw * 0.65, ly + lh * 0.5, 2, 43); logic_draw();
+    assert(stub_glow_n > glows && fabs(stub_glow_x - (lx + lw * 0.65)) < 0.01);
+    logic_touch(lx + lw * 0.65, ly + lh * 0.5, 1, 43);
+    assert(press_held[slot] == 0 && t_dir == 1 && t_target == ST_MODES);
+    t_dir = 0; t_target = 0;
+    for (int i = 0; i < 60; i++) { update_button_press(); logic_draw(); }
+    assert(press_button_scale(lx,ly,lw,lh) == 1);
+    logic_touch(lx + lw * 0.5, ly + lh * 0.5, 0, 44); logic_draw();
+    slot = press_button_slot(lx,ly,lw,lh); assert(slot >= 0 && press_held[slot] == 1);
+    logic_touch(0,0,3,-1); assert(press_held[slot] == 0);
     state_destroy(); puts("button: spring, multi-touch ownership, light tracking and release OK");
 }
 '''

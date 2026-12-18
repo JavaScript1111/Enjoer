@@ -113,7 +113,8 @@ extern "C" void cb_button_glow(float x, float y, float w, float h, float rad,
                                 float px, float py, float alpha) {
     if (w <= 0 || h <= 0 || alpha <= 0) return;
     rad = fmaxf(0, fminf(rad, fminf(w, h) * 0.5f));
-    float radius = fmaxf(1, fminf(w * 0.34f, h * 1.05f));
+    /* A soft, local spot directly underneath the finger. */
+    float radius = fmaxf(1, fminf(w * 0.28f, h * 0.75f));
     float top = fmaxf(y, py - radius), bottom = fminf(y + h, py + radius);
     if (top >= bottom) return;
     const int rows = 12, cols = 16;
@@ -135,7 +136,7 @@ extern "C" void cb_button_glow(float x, float y, float w, float h, float rad,
             float dy = ((y0 + y1) * 0.5f - py) / radius;
             float q = dx * dx + dy * dy;
             if (q >= 1) continue;
-            float strength = (1 - q) * (1 - q) * 0.23f * fminf(alpha, 1);
+            float strength = (1 - q) * (1 - q) * 0.32f * fminf(alpha, 1);
             unsigned a = static_cast<unsigned>(strength * 255.0f);
             if (a) rect(x0, y0, x1 - x0, y1 - y0, (a << 24) | 0x00FFFFFFu);
         }
