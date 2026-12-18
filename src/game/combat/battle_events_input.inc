@@ -438,6 +438,11 @@ static void joy_touch(double x, double y, double action, double id) {
 #define BATTLE_CTRL_RESULT 2
 
 static void touch_game(double x, double y, double action, double id) {
+    /* A sprint release must not be swallowed by chat, death, or the result. */
+    if (sprint_id == id && sprint_id >= 0 && (action == 1 || action == 3)) {
+        sprint_id = -1; sprint_active = 0; sprint_exhausted = 0;
+        return;
+    }
     /* The shared death animation owns the round: no combat input and no
      * tap-to-return until the collapse delivered the result. */
     if (death_active() == 1) {
@@ -494,7 +499,7 @@ static void touch_game(double x, double y, double action, double id) {
     if (game_state == ST_ONLINE) {
         if (touch_chat(x, y, action, id) == 1) {
             if (chat_open == 1) {
-                drop_joy();
+                drop_joy(); sprint_id = -1; sprint_active = 0; sprint_exhausted = 0;
             }
             return;
         }
@@ -512,8 +517,7 @@ static void touch_game(double x, double y, double action, double id) {
         christmas_pad_throw(x, y);
         return;
     }
-    /* Dispatch combat pad touches: punch, both class supers and quick dash all
-     * fire on press. ebuC has two direct pads rather than a mode toggle. */
+    /* Sprint is held; punch and both class supers still fire on press. */
     if (game_state == ST_SOLO || game_state == ST_ONLINE || game_state == ST_BOSS) {
         double pr = battle_pad_r() * ui_battle_controls_scale();
         double sr = battle_super_pad_r() * ui_battle_controls_scale();
@@ -525,7 +529,7 @@ static void touch_game(double x, double y, double action, double id) {
             return;
         }
         if (action == 0 && db <= pr && db <= dp) {
-            if (player_class != CLASS_RUBY || ruby_stone_t <= 0) fire_quick_dash();
+            if (sprint_id < 0 && (game_state != ST_ONLINE || online_ready == 1)) sprint_id = id;
             return;
         }
         if (class_has_super(player_class) == 1 && action == 0 && dsu <= sr &&

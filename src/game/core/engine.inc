@@ -459,6 +459,15 @@ static double logic_back(void) {
 }
 
 static void logic_touch(double x, double y, double action, double id) {
+    /* Sprint owns its finger until it lifts, even if a modal opened meanwhile. */
+    if (sprint_id == id && sprint_id >= 0) {
+        if (action == 1 || action == 3) {
+            sprint_id = -1; sprint_active = 0; sprint_exhausted = 0;
+            press_points_drop(id);
+        }
+        if (action != 0) return;
+    }
+    if (action == 3) { sprint_id = -1; sprint_active = 0; sprint_exhausted = 0; }
     if (recording_touch(x, y, action, id) == 1) return;
     /* Queue touch-down coordinates for button press animations; ignore drag-over. */
     if (action == 0) {

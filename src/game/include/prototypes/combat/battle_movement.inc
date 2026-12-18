@@ -1,4 +1,5 @@
 static double player_walk_speed(void);
+static void tick_sprint(void);
 static void apply_santa_snow_slow(double t);
 static void player_vel_reset(void);
 static void player_walk_move(double spd);

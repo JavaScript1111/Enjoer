@@ -117,7 +117,7 @@ static void pc_ctl_snowball(int down) {
 }
 
 static void pc_ctl_attack(int down) { pc_ctl_pad_touch(0, down); }
-/* E triggers the short dash once; it no longer holds a guard. */
+/* Hold E to run; release it to recover stamina. */
 static void pc_ctl_dash(int down) { pc_ctl_pad_touch(1, down); }
 
 /* Trigger super pad only for classes that draw one. */

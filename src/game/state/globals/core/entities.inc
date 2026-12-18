@@ -54,6 +54,8 @@ double atk2_y;
 double atk3_x;
 double atk3_y;
 double joy_id;
+/* Run uses a separate finger from the movement joystick. */
+double sprint_id, sprint_stamina, sprint_active, sprint_exhausted;
 double blk_x;
 double blk_y;
 double blk_id;

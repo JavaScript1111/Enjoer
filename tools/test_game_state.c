@@ -2939,76 +2939,26 @@ static void test_battle_intro(void) {
     puts("battle intro: 3-2-1, matchup titles, Eclipse theme, and 20 percent speed OK");
 }
 
-/* The old held block control is now a small push followed by exactly 1.5 s of
- * faster walking. It uses the same touch route on phone and PC. */
+/* The former generic dash pad is now a held sprint with stamina. */
 static void test_quick_dash(void) {
     double saved_state = game_state, saved_class = player_class, saved_finished = finished, saved_dt = dt;
-    double saved_intro = battle_intro_t;
-    double saved_x = player->x, saved_y = player->y, saved_angle = player->angle;
-    double saved_block = player_block, saved_qt = quick_dash_t, saved_qx = quick_dash_dx, saved_qy = quick_dash_dy;
-    double saved_qcd = quick_dash_cd, saved_boost = quick_dash_boost_t;
-    double saved_vx = player_vx, saved_vy = player_vy, saved_stop = player_stop_from;
-    double saved_jx = joy.dx, saved_jy = joy.dy, saved_jox = joy.ox, saved_joy = joy.oy;
-
-    game_state = ST_SOLO;
-    player_class = CLASS_ORDINARY;
-    finished = 0;
-    battle_intro_t = 0;
-    player_block = 0;
-    player->x = screen_w * 0.5;
-    player->y = screen_h * 0.5;
-    player->angle = 0;
-    joy.dx = 1;
-    joy.dy = 0;
-    joy.ox = joy.r;
-    joy.oy = 0;
-    quick_dash_t = 0;
-    quick_dash_cd = 0;
-    quick_dash_boost_t = 0;
-    adm_reset_log();
-    draw_controls();
-    assert(adm_has_text(tr_quick_dash()) == 1 && adm_has_text("Блок") == 0 && adm_has_text("Block") == 0);
-
-    /* Tapping the old block-pad location starts the new dash, never a guard. */
-    touch_game(blk_x, blk_y, 0, 877);
-    assert(quick_dash_t == quick_dash_time && quick_dash_cd == quick_dash_cd_time && player_block == 0);
-    assert(fabs(quick_dash_time - 0.16) < 1e-9 && fabs(quick_dash_speed - 870.0) < 1e-9);
-    assert(quick_dash_speed * quick_dash_time > 135.0);
-    dt = quick_dash_time;
-    double x0 = player->x;
-    move_player();
-    assert(fabs(player->x - (x0 + quick_dash_speed * quick_dash_time)) < 0.01);
-    tick_quick_dash();
-    assert(quick_dash_t == 0 && fabs(quick_dash_boost_t - quick_dash_boost_time) < 1e-9);
-    assert(fabs(player_walk_speed() - joy_speed * CUBE_SPEED_MULT * quick_dash_speed_mult) < 1e-9);
-    fire_quick_dash();
-    assert(quick_dash_t == 0); /* cooldown prevents a second immediate push */
-    dt = quick_dash_boost_time;
-    tick_quick_dash();
-    assert(quick_dash_boost_t == 0);
-
-    game_state = saved_state;
-    player_class = saved_class;
-    finished = saved_finished;
-    dt = saved_dt;
-    battle_intro_t = saved_intro;
-    player->x = saved_x;
-    player->y = saved_y;
-    player->angle = saved_angle;
-    player_block = saved_block;
-    quick_dash_t = saved_qt;
-    quick_dash_dx = saved_qx;
-    quick_dash_dy = saved_qy;
-    quick_dash_cd = saved_qcd;
-    quick_dash_boost_t = saved_boost;
-    player_vx = saved_vx;
-    player_vy = saved_vy;
-    player_stop_from = saved_stop;
-    joy.dx = saved_jx;
-    joy.dy = saved_jy;
-    joy.ox = saved_jox;
-    joy.oy = saved_joy;
-    puts("quick dash: block pad replaced by a push plus 1.5-second speed boost OK");
+    double saved_intro = battle_intro_t, saved_jx = joy.dx, saved_jy = joy.dy, saved_hp = player->hp;
+    double saved_id = sprint_id, saved_stamina = sprint_stamina, saved_active = sprint_active;
+    double saved_exhausted = sprint_exhausted, saved_qt = quick_dash_t;
+    game_state = ST_SOLO; player_class = CLASS_ORDINARY; finished = 0;
+    battle_intro_t = 0; sprint_id = -1; sprint_stamina = 100; sprint_active = 0; sprint_exhausted = 0;
+    quick_dash_t = 0; joy.dx = 1; joy.dy = 0; dt = 0.1; player->hp = player->max_hp;
+    touch_game(ui_battle_control_x(blk_x), blk_y, 0, 877);
+    assert(sprint_id == 877 && quick_dash_t == 0);
+    tick_sprint();
+    assert(sprint_active == 1 && fabs(sprint_stamina - 97.5) < 1e-6);
+    touch_game(0, 0, 1, 877); tick_sprint();
+    assert(sprint_id == -1 && sprint_active == 0 && sprint_stamina > 97.5);
+    game_state = saved_state; player_class = saved_class; finished = saved_finished; dt = saved_dt;
+    battle_intro_t = saved_intro; joy.dx = saved_jx; joy.dy = saved_jy;
+    sprint_id = saved_id; sprint_stamina = saved_stamina; sprint_active = saved_active;
+    sprint_exhausted = saved_exhausted; quick_dash_t = saved_qt; player->hp = saved_hp;
+    puts("held sprint and stamina OK");
 }
 
 /* Promo 2027: the success text is a private copy, not a pointer into the
@@ -4848,7 +4798,7 @@ static void test_instant_punch(void) {
     assert(fabs((enemy->x - enemy_x0) - punch_knockback_distance) < 1e-6);
     dt = 0.10;
 
-    /* All combat actions show rounded-up whole cooldown seconds. */
+    /* Attacks and class abilities show rounded-up cooldown seconds. */
     double saved_punch_cd = punch_cd;
     player_class = CLASS_SANTA;
     punch_cd = 0.1;
@@ -4857,8 +4807,7 @@ static void test_instant_punch(void) {
     super2_cd = 3.1;
     adm_reset_log();
     draw_controls();
-    assert(adm_has_text("1") == 1 && adm_has_text("2") == 1 &&
-           adm_has_text("3") == 1 && adm_has_text("4") == 1 && adm_has_text(tr_punch()) == 0);
+    assert(adm_has_text("1") == 1 && adm_has_text("3") == 1 && adm_has_text("4") == 1 && adm_has_text(tr_punch()) == 0);
     assert(adm_has_rgb(0xE94560u) == 1 && adm_has_rgb(0x1671A8u) == 1);
     player_class = CLASS_ORDINARY;
     punch_cd = saved_punch_cd;

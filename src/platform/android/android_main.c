@@ -536,6 +536,11 @@ static void handle_cmd(struct android_app *app, int32_t command) {
         ds_sound_resume();
         break;
     case APP_CMD_LOST_FOCUS:
+        /* Android can drop the release when an interruption takes focus. */
+        if (game_active) {
+            TouchCall cancel = {0, 0, 3, -1};
+            if (!ds_call_protected(protected_game_touch, &cancel, "touch")) mark_game_failed("touch");
+        }
         ds_sound_pause();
         break;
     case APP_CMD_STOP:
