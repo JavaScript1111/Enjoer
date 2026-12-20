@@ -201,8 +201,8 @@ static void *reader_thread(void *arg) {
         if (!aux_did && start >= next_event) {
             int er = pull_event(event_resp, sizeof(event_resp), event_etag, sizeof(event_etag));
             aux_did = 1;
-            if (er == 1 && net_gen_ok(gen))
-                parse_and_store_event(event_resp, gen);
+            if (er == 1 && net_gen_ok(gen) && !parse_and_store_event(event_resp, gen))
+                event_etag[0] = 0;
             next_event = now_ms() + EVENT_TICK;
         }
         if (!aux_did && start >= next_chat) {

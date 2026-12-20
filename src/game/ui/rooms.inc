@@ -228,7 +228,8 @@ static void draw_rooms(void) {
                 ctext_scaled(tr_rooms_no_match(), rooms_list_y() + 10, text_color, 0.55);
             } else {
                 rooms_scroll = clamp(rooms_scroll, 0, rooms_scroll_max());
-                ds_gfx_scissor(rooms_x() - 4, rooms_list_y() - 2, rooms_w() + 8, rooms_view_h() + 4);
+                /* Clip vertically, but leave room horizontally for the pressed scale and glow. */
+                ds_gfx_scissor(0, rooms_list_y() - 2, screen_w, rooms_view_h() + 4);
                 double i = 0;
                 while (i < count) {
                     double ry = rooms_row_y(i);

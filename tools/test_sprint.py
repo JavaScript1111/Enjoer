@@ -40,6 +40,10 @@ int main(void) {
         assert(sprint_id==-1 && sprint_active==0);
         quick_dash_cd=0; quick_dash_t=0; fire_quick_dash(); assert(quick_dash_t>0);
     }
+    player_class=CLASS_CODECRACKER; reset_battle(); player->hp=100; dt=0.1;
+    joy.dx=1; joy.dy=0; sprint_id=99; codecracker_super_t=2; sprint_stamina=100;
+    tick_sprint(); assert(sprint_active==0 && sprint_stamina==100);
+    codecracker_super_t=0; tick_sprint(); assert(sprint_active==1 && sprint_stamina<100);
     state_destroy(); puts("Sprint hold, exhaustion, recovery, multitouch and class dash OK");
     return 0;
 }

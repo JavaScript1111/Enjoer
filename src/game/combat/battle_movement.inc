@@ -24,6 +24,7 @@ static void tick_sprint(void) {
         return;
     }
     if (sprint_exhausted || sprint_stamina <= 0 || finished != 0 || player->hp <= 0 ||
+        (player_class == CLASS_CODECRACKER && codecracker_super_active() == 1) ||
         (game_state == ST_ONLINE && online_ready != 1) || player_stun > 0 || player_freeze > 0 ||
         (player_class == CLASS_RUBY && ruby_stone_t > 0) || player_grabbed() == 1 ||
         astra_locked() == 1 || astra_parry_active() == 1 || player_block == 1 ||

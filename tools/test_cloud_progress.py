@@ -449,6 +449,12 @@ static int run_rooms_parse(const char *dir) {
         long long future = wall_ms() + 5000;
         long long past = wall_ms() - 1000;
         char event_json[128], banner_json[256];
+        event_local_until_ms = now_ms() + 1000;
+        snprintf(event_json, sizeof(event_json), "{\"mode\":7,\"at\":%lld}", future);
+        assert(parse_and_store_event(event_json, 101) == 0);
+        event_local_until_ms = 0;
+        assert(parse_and_store_event(event_json, 101) == 1);
+        assert(net.event_pending == 7 && net.event_pending_at == future);
         snprintf(event_json, sizeof(event_json), "{\"mode\":5,\"at\":%lld}", future);
         parse_and_store_event(event_json, 101);
         assert(net.event == 0 && net.event_pending == 5 && net.event_pending_at == future);

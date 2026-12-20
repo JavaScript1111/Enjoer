@@ -104,7 +104,7 @@ static int pull_event(char *resp, size_t cap, char *etag, size_t etag_cap) {
     return pull_etag_node(url, resp, cap, etag, etag_cap, "event");
 }
 
-static void parse_and_store_event(const char *json, unsigned gen) {
+static int parse_and_store_event(const char *json, unsigned gen) {
     int ev;
     long long at;
     if (!json || !*json || !strncmp(json, "null", 4)) {
@@ -122,10 +122,18 @@ static void parse_and_store_event(const char *json, unsigned gen) {
     if (ev > 7) ev = 7;
     if (at <= 0) at = wall_ms();
     lock();
-    if (!net_gen_ok(gen) || now_ms() < event_local_until_ms ||
-        at < (net.event_pending_at > net.event_at ? net.event_pending_at : net.event_at)) {
+    if (!net_gen_ok(gen)) {
         unlock();
-        return;
+        return 1;
+    }
+    if (now_ms() < event_local_until_ms) {
+        /* Retry this body after the local hold instead of caching its ETag. */
+        unlock();
+        return 0;
+    }
+    if (at < (net.event_pending_at > net.event_at ? net.event_pending_at : net.event_at)) {
+        unlock();
+        return 1;
     }
     if (at > wall_ms()) {
         net.event_pending = ev;
@@ -136,6 +144,7 @@ static void parse_and_store_event(const char *json, unsigned gen) {
         net.event_pending_at = 0;
     }
     unlock();
+    return 1;
 }
 
 static void parse_and_store_banner(const char *json, unsigned gen) {
