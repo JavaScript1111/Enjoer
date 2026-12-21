@@ -45,7 +45,7 @@ int main(void) {
     player->max_hp = 100; player->hp = 50; ruby_drain_t = 999; dt = 1;
     fire_super(); assert(ruby_stone_t == 4 && super_cd == 12);
     for (int i = 0; i < 4; i++) tick_second_super();
-    assert(fabs(player->hp - 62) < 1e-6);
+    assert(fabs(player->hp - 66) < 1e-6);
     reset_second_super(); player->hp = 50; enemy->hp = 0;
     fire_super2(); assert(fabs(player->hp - 44) < 1e-6 && super2_cd == 5);
     select_level(CLASS_RUBY, 4); reset_second_super(); super_cd = 0; player->hp = 50;
@@ -57,10 +57,10 @@ int main(void) {
     assert(player_walk_speed() < joy_speed * CUBE_SPEED_MULT * 0.2);
     take_damage(20); assert(player->hp == 50);
     fire_quick_dash(); assert(quick_dash_t == 0);
-    dt = 1; tick_second_super(); assert(fabs(player->hp - 51.5) < 1e-6 && ruby_stone_t == 3);
+    dt = 1; tick_second_super(); assert(fabs(player->hp - 52.5) < 1e-6 && ruby_stone_t == 3);
     tick_second_super(); tick_second_super(); tick_second_super();
-    assert(ruby_stone_t == 0 && fabs(player->hp - 56) < 1e-6);
-    take_damage(2); assert(player->hp < 56);
+    assert(ruby_stone_t == 0 && fabs(player->hp - 60) < 1e-6);
+    take_damage(2); assert(player->hp < 60);
     screen_w = 1280; screen_h = 720; dt = 0.02;
     player->hp = 50; player->x = 400; player->y = 300; player->angle = 0;
     enemy->x = 525; enemy->y = 300; enemy->hp = 100; enemy->size = 25;
@@ -71,7 +71,7 @@ int main(void) {
     assert(fabs(adm_last_circle_r - RUBY_PUSH_RADIUS) < 1e-6 &&
            fabs(adm_last_circle_x - player->x) < 1e-6 && fabs(adm_last_circle_y - player->y) < 1e-6);
     for (int i = 0; i < 12; i++) tick_punch_knockback();
-    assert(enemy->x > enemy_start + 100 && enemy->hp == 100);
+    assert(enemy->x > enemy_start + 145 && fabs(enemy->hp - 99.5) < 1e-8);
     reset_second_super(); player->hp = 50; enemy->x = 300; enemy->y = 300;
     fire_super2(); assert(punch_enemy_push_left > 0); /* behind Ruby */
     for (int i = 0; i < 12; i++) tick_punch_knockback();
@@ -111,7 +111,7 @@ int main(void) {
     assert(boss_proj_vx[0] == 200 && boss_proj_life[0] == 3);
     boss_proj_life[0] = 0;
     for (int i = 0; i < 12; i++) tick_punch_knockback();
-    assert(enemy->x > 625 && enemy->hp == 100);
+    assert(enemy->x > 670 && fabs(enemy->hp - 99.5) < 1e-8);
     game_state = ST_SOLO;
     reset_second_super(); player->hp = 0.5; dt = 1; tick_second_super();
     assert(player->hp == 0);
@@ -133,11 +133,12 @@ int main(void) {
     arr_set(remotes, remote_fields + 1, player->x - 125); arr_set(remotes, remote_fields + 2, player->y);
     arr_set(remotes, remote_fields + 5, 1); start_remote_punch(1);
     update_remote_punches();
-    assert(player->hp == 100 && punch_player_push_left > 0);
+    assert(fabs(player->hp - 99.5) < 1e-8 && punch_player_push_left > 0);
     double player_start = player->x;
     dt = 0.02;
     for (int i = 0; i < 12; i++) tick_punch_knockback();
-    assert(player->x > player_start + 100 && player->hp == 100);
+    assert(player->x > player_start + 145 && fabs(player->hp - 99.5) < 1e-8);
+    update_remote_punches(); assert(fabs(player->hp - 99.5) < 1e-8); /* only once */
     /* Remote Ruby faces right, but a target behind must be pushed left. */
     punch_knockback_reset();
     stub_rx[1] = (player->x + 100) / battle_world_w(); stub_ry[1] = player->y / battle_world_h();
@@ -150,6 +151,17 @@ int main(void) {
     arr_set(remotes, remote_fields + 1, player->x + 250);
     start_remote_punch(1); update_remote_punches();
     assert(punch_player_push_left == 0 && arr_get(remote_punches, punch_fields) == 2);
+    /* The push triggers Astra's parry but cannot damage or push through it. */
+    player_class = CLASS_ASTRA; astra_parry_t = ASTRA_PARRY_TIME;
+    player->hp = 100; revive_prot = 0; punch_knockback_reset();
+    arr_set(remotes, remote_fields + 1, player->x - 100);
+    arr_set(remotes, remote_fields + 2, player->y);
+    start_remote_punch(1); update_remote_punches();
+    assert(player->hp == 100 && punch_player_push_left == 0);
+    astra_parry_t = 0; player_class = CLASS_RUBY; ruby_stone_t = 2;
+    start_remote_punch(1); update_remote_punches();
+    assert(player->hp == 100 && punch_player_push_left == 0);
+    ruby_stone_t = 0;
     snprintf(stub_nicks[1], sizeof(stub_nicks[1]), "someone_else");
     start_remote_punch(1); assert(arr_get(remote_punches, punch_fields + 6) == 0);
     state_destroy(); puts("Ruby access, stone, drain, lethal damage, push and online identity OK");

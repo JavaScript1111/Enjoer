@@ -1,7 +1,8 @@
 #define CUBE_SPEED_MULT 1.32
 #define LOOK_VOID 16
 #define RUBY_PUSH_RADIUS 140
-#define RUBY_PUSH_DISTANCE 110
+#define RUBY_PUSH_DISTANCE 160
+#define RUBY_PUSH_DAMAGE 0.5
 #define RUBY_PUSH_BOX_TIME 0.28
 
 static FighterSpritePair look_sprite_pair(double look) {

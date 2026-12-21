@@ -32,6 +32,11 @@ int main(void) {
         for (int t=0;t<500;t++) ice_tick();
         assert(ice_blocks[0].on==saved.on && ice_blocks[0].x==saved.x && ice_blocks[0].y==saved.y);
     }
+    ice_reset(); IceBlock *wall=&ice_blocks[0];
+    wall->on=wall->wall=wall->a=1; wall->x=500; wall->y=300; wall->rx=60; wall->ry=30;
+    adm_reset_log(); tex_region_round_draws=0; draw_ice();
+    assert(tex_region_round_draws==1 && tex_region_round_radius>0);
+    assert(adm_rr_n==2 && adm_rr_colors[0]==0xFF9AA8ADu && adm_rr_colors[1]==0x66000000u);
     screen_w=720; screen_h=400;
     player->x=battle_world_w()*0.5; player->y=battle_world_h()*0.5;
     enemy->x=battle_world_w()*0.2; enemy->y=battle_world_h()*0.2;

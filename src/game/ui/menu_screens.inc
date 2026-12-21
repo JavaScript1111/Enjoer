@@ -319,7 +319,7 @@ static void draw_skin_card(double index) {
     const char *name = skin_name_of(skin);
     double name_y = top + (skin_name_y() - skins_top()) * card_scale;
     double status_y = top + (skin_status_y() - skins_top()) * card_scale;
-    centered_text(name, x, w, name_y, c, fit_text_scale(name, w - 10 * card_scale, 0.8 * card_scale));
+    centered_text(name, x, w, name_y, c, fit_text_scale(name, w - 10 * card_scale, 0.72 * card_scale));
     if (locked == 0) {
         button_scaled_card(status, pill_x, pill_y, pill_w, pill_h,
                            fit_text_scale(status, pill_w - 8, 0.45 * card_scale), text_color);

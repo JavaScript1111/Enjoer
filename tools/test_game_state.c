@@ -791,6 +791,7 @@ static float stub_text_scale;
 static char stub_watch_name[32];
 static float stub_watch_x;
 static float stub_watch_y;
+static float stub_watch_scale;
 static int stub_watch_hit;
 static void text_watch(const char *name) {
     snprintf(stub_watch_name, sizeof(stub_watch_name), "%s", name ? name : "");
@@ -803,6 +804,7 @@ void text_scaled(const char *s, float x, float y, uint32_t c, float scale) {
     if (stub_watch_name[0] && s && strstr(s, stub_watch_name)) {
         stub_watch_x = x;
         stub_watch_y = y;
+        stub_watch_scale = scale;
         stub_watch_hit = 1;
     }
     adm_record_text(s);
@@ -8169,7 +8171,7 @@ int main(void) {
     assert(strcmp(tr_class_level_effect(CLASS_ASTRA, 2), tr_class_level_effect(CLASS_ASTRA, 2)) == 0);
     assert(strcmp(tr_class_level_effect(CLASS_ASTRA, 3), tr_class_level_effect(CLASS_ASTRA, 3)) == 0);
     assert(punch_forward_offset == 19 && astra_grab_forward_offset == 19);
-    assert(fabs(ASTRA_PARRY_TIME - 0.7) < 1e-9);
+    assert(fabs(ASTRA_PARRY_TIME - 0.5) < 1e-9);
     assert(fabs(ASTRA_PARRY_SPEED_K - 0.90) < 1e-9);
     assert(fabs(ASTRA_STRIKE_UNLOCK_DELAY - 0.42) < 1e-9);
     assert(fabs(ASTRA_STRIKE_WINDOW - 0.85) < 1e-9);
@@ -10838,7 +10840,7 @@ int main(void) {
         enemy_apply_damage_at(4.0, 400, 400);
         assert(fabs(enemy->hp - 16.0) < 1e-9);
 
-        /* 2a) Astra super activates immediately on press as a 0.7 s purple shield
+        /* 2a) Astra super activates immediately on press as a 0.5 s purple shield
          *     with zero slowdown. Starting a normal punch cancels both the
          *     shield state and its block pose, then starts the miss cooldown. */
         screen_w = 1080;
@@ -10876,7 +10878,7 @@ int main(void) {
 
         touch_game(atk2_x, atk2_y, 0, 7); /* press only - not released! */
         assert(astra_state == 0);
-        assert(astra_parry_active() == 1 && fabs(astra_parry_t - 0.7) < 1e-9);
+        assert(astra_parry_active() == 1 && fabs(astra_parry_t - 0.5) < 1e-9);
         assert(player_freeze == 0 && fabs(player_walk_speed() - joy_speed * CUBE_SPEED_MULT * WALK_SPEED_FACTOR * 0.90) < 1e-9);
         player_block = 1;
         assert(fabs(player_walk_speed() - joy_speed * CUBE_SPEED_MULT * WALK_SPEED_FACTOR * 0.90) < 1e-9);

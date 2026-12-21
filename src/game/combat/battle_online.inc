@@ -165,7 +165,9 @@ static void update_remote_punches(void) {
                         } else if (revive_prot <= 0) {
                             double parried = astra_parry_active();
                             if (rcls == CLASS_RUBY && arr_get(remote_punches, rb + 6) == 1) {
-                                if (!parried && !(player_class == CLASS_RUBY && ruby_stone_t > 0)) {
+                                double stone = player_class == CLASS_RUBY && ruby_stone_t > 0;
+                                double killed = take_damage_at(RUBY_PUSH_DAMAGE, px, py);
+                                if (!parried && !stone && !killed) {
                                     punch_knockback_player(player->x - px, player->y - py);
                                     player_push_distance = RUBY_PUSH_DISTANCE;
                                 }

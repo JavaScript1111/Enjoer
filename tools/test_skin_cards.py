@@ -14,6 +14,12 @@ int main(void) {
     screen_w = 1280; screen_h = 720;
     state_create();
     test_skin_metadata_matrix();
+    game_state=ST_SKINS; player_class=CLASS_CODECRACKER; language=0; achievement_mask=ACH_TRUE_PUPPET;
+    assert(skin_card_scale(SKIN_PUPPET)==1);
+    text_watch("Puppet"); draw_skin_card(1);
+    assert(stub_watch_hit && fabs(stub_watch_y - (skins_top()+113))<0.01);
+    assert(stub_watch_scale <= 0.72f);
+    text_watch("");
     state_destroy();
     puts("Skin cards: dedicated portraits and other class/skin previews intact");
     return 0;

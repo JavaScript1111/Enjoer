@@ -250,13 +250,13 @@ static double skins_card_x(double i) {
 
 static double skins_top(void) { return content_top() + 30; }
 
-static double skin_card_scale(double skin) { return skin == SKIN_MEME ? 0.9 : 1.0; }
+static double skin_card_scale(double skin) { return player_class == CLASS_AZUM && skin == SKIN_MEME ? 0.9 : 1.0; }
 
 static double skin_preview_scale(void) { return fmin(1.8, (skins_card_w_fit() - 12) / 50); }
 
 static double skin_preview_y(void) { return skins_top() + 16; }
 
-static double skin_name_y(void) { return skins_top() + 118; }
+static double skin_name_y(void) { return skins_top() + 113; }
 
 static double skin_status_y(void) { return skins_top() + 146; }
 

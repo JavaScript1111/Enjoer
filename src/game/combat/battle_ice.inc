@@ -465,9 +465,13 @@ static void draw_ice(void) {
         }
         if (b->wall == 1) {
             double w = b->rx * 2, h = b->ry * 2;
-            /* snow.png is 256x256: stretch its texture, then darken it. */
-            tex_stretch(b->x - b->rx, b->y - b->ry, SNOW_TEX, 0, w / 256.0, h / 256.0);
-            rect(b->x - b->rx, b->y - b->ry, w, h, 0x66000000u);
+            double x = b->x - b->rx, y = b->y - b->ry;
+            double radius = fmin(14, fmin(w, h) / 2);
+            /* An opaque base ensures even transparent texture pixels cannot
+             * show the arena. Clip both texture and darkening to the corners. */
+            roundrect(x, y, w, h, radius, 0xFF9AA8ADu);
+            tex_region_round(x, y, SNOW_TEX, 0, 1, 0, 0, w, h, 0, 0, radius);
+            roundrect(x, y, w, h, radius, 0x66000000u);
             continue;
         }
         a = (unsigned)(int)(0.42 * b->a * 255.0 + 0.5);

@@ -56,9 +56,9 @@ static void reset_second_super(void) {
 static void tick_second_super(void) {
     ruby_push_t = tick_down(ruby_push_t);
     if (player_class == CLASS_RUBY && finished == 0 && player->hp > 0) {
-        /* Spread the same 10% heal evenly over the four-second stone form. */
+        /* Spread the heal evenly over the four-second stone form. */
         double heal_dt = fmin(fmax(dt, 0), ruby_stone_t);
-        player->hp = clamp(player->hp + player->max_hp * (player_level >= 1 ? 0.12 : 0.10) * heal_dt / 4.0, 0, player->max_hp);
+        player->hp = clamp(player->hp + player->max_hp * (player_level >= 1 ? 0.16 : 0.14) * heal_dt / 4.0, 0, player->max_hp);
         ruby_drain_t -= dt;
         while (ruby_drain_t <= 0 && player->hp > 0) {
             ruby_drain_t += 1;
@@ -244,8 +244,12 @@ static void fire_super2(void) {
         } else if ((game_state == ST_SOLO || game_state == ST_BOSS) && enemy->hp > 0 &&
                    circle_hits_enemy(ruby_push_x, ruby_push_y, RUBY_PUSH_RADIUS) == 1 &&
                    ice_segment_hits(ruby_push_x, ruby_push_y, enemy->x, enemy->y, 0) == 0) {
-            punch_knockback_enemy(enemy->x - player->x, enemy->y - player->y);
-            enemy_push_distance = RUBY_PUSH_DISTANCE;
+            double parried = (class_is_astra(enemy_class) == 1 || enemy_class == CLASS_IZUM) && egrab_parry_t > 0;
+            double killed = enemy_apply_damage_at(RUBY_PUSH_DAMAGE, ruby_push_x, ruby_push_y);
+            if (!parried && !killed && enemy_revive_prot <= 0) {
+                punch_knockback_enemy(enemy->x - player->x, enemy->y - player->y);
+                enemy_push_distance = RUBY_PUSH_DISTANCE;
+            }
         }
         return;
     }
