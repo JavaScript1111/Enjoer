@@ -13,6 +13,8 @@
 typedef struct {
     double on;
     double x, y, r;
+    double rx, ry; /* wall half-extents; zero for winter ice */
+    double wall;
     double t;      /* age */
     double life;   /* full lifetime */
     double a;      /* current alpha 0..1 */
@@ -20,6 +22,9 @@ typedef struct {
 
 static IceBlock ice_blocks[ICE_MAX];
 static double ice_spawn_cd;
+static int obstacle_mode; /* 1 winter ice, 2 permanent solo walls */
+static double obstacle_rx(const IceBlock *b) { return b->wall == 1 ? b->rx : b->r; }
+static double obstacle_ry(const IceBlock *b) { return b->wall == 1 ? b->ry : b->r; }
 
 static double ice_active(void) {
     if (game_state != ST_SOLO && game_state != ST_ONLINE) {
@@ -37,8 +42,10 @@ static void ice_reset(void) {
     for (i = 0; i < ICE_MAX; i++) {
         ice_blocks[i].on = 0;
         ice_blocks[i].a = 0;
+        ice_blocks[i].wall = 0;
     }
     ice_spawn_cd = 1.0;
+    obstacle_mode = 0;
 }
 
 double ice_near_fighter(double x, double y, double gap) {
@@ -75,8 +82,10 @@ static double ice_blocks_punch(double px, double py, double pdx, double pdy, dou
         if (b->on == 0 || target_is_forward(px, py, pdx, pdy, b->x, b->y) == 0) {
             continue;
         }
-        if (strip_hits_box(px, py, pdx, pdy, punch_forward_offset, punch_forward_offset + reach, width / 2,
-                           b->x, b->y, 0, b->r) == 1 &&
+        if (rects_overlap(px + pdx * (punch_forward_offset + reach / 2),
+                          py + pdy * (punch_forward_offset + reach / 2), pdx, pdy,
+                          reach / 2, width / 2, b->x, b->y, 1, 0,
+                          obstacle_rx(b), obstacle_ry(b)) == 1 &&
             along(px, py, pdx, pdy, b->x, b->y) <= target_at) {
             return 1;
         }
@@ -111,6 +120,7 @@ static void ice_spawn_one(void) {
         ice_blocks[slot].x = x;
         ice_blocks[slot].y = y;
         ice_blocks[slot].r = ICE_HALF;
+        ice_blocks[slot].wall = 0;
         ice_blocks[slot].t = 0;
         ice_blocks[slot].life = ICE_LIFE_MIN + (rand() % 1000) / 1000.0 * (ICE_LIFE_MAX - ICE_LIFE_MIN);
         ice_blocks[slot].a = 0;
@@ -118,15 +128,42 @@ static void ice_spawn_one(void) {
     }
 }
 
+/* Normal-theme walls last for the whole solo match. Generate only after both
+ * fighters have been placed; leave wide passages around all obstacles. */
+static void walls_spawn_solo(void) {
+    int slot;
+    for (slot = 0; slot < 3; ++slot) {
+        int tries;
+        for (tries = 0; tries < 80; ++tries) {
+            double rx = 25 + rand() % 56, ry = 25 + rand() % 56;
+            double margin_x = rx + 100, margin_y = ry + 100;
+            double ww = battle_world_w(), wh = battle_world_h();
+            if (ww <= 2 * margin_x || wh <= 2 * margin_y) continue;
+            double x = margin_x + (rand() % 1000) / 1000.0 * (ww - 2 * margin_x);
+            double y = margin_y + (rand() % 1000) / 1000.0 * (wh - 2 * margin_y);
+            double bound = sqrt(rx * rx + ry * ry);
+            if (ice_near_fighter(x, y, bound + 100) == 1 ||
+                ice_near_block(x, y, bound + 200) == 1) continue;
+            IceBlock *b = &ice_blocks[slot];
+            b->on = b->wall = b->a = 1;
+            b->x = x; b->y = y; b->rx = rx; b->ry = ry;
+            b->r = fmax(rx, ry); b->t = 0; b->life = 0;
+            break;
+        }
+    }
+}
+
 /* Spawn, age and fade the blocks. Called once per battle frame. */
 static void ice_tick(void) {
     int i;
-    if (ice_active() == 0) {
-        if (ice_blocks[0].on != 0 || ice_spawn_cd > 0) {
-            ice_reset();
-        }
-        return;
+    int wanted = ice_active() == 1 ? 1 :
+        (game_state == ST_SOLO && winter_theme_on() != 1 && finished == 0 ? 2 : 0);
+    if (wanted != obstacle_mode) {
+        ice_reset();
+        obstacle_mode = wanted;
+        if (wanted == 2) walls_spawn_solo();
     }
+    if (wanted != 1) return;
     ice_spawn_cd = ice_spawn_cd - dt;
     if (ice_spawn_cd <= 0) {
         ice_spawn_one();
@@ -163,8 +200,8 @@ static void ice_push_point(double *px, double *py, double half) {
         if (b->on == 0) {
             continue;
         }
-        cx = clamp(*px, b->x - b->r, b->x + b->r);
-        cy = clamp(*py, b->y - b->r, b->y + b->r);
+        cx = clamp(*px, b->x - obstacle_rx(b), b->x + obstacle_rx(b));
+        cy = clamp(*py, b->y - obstacle_ry(b), b->y + obstacle_ry(b));
         dx = *px - cx;
         dy = *py - cy;
         d = sqrt(dx * dx + dy * dy);
@@ -179,8 +216,8 @@ static void ice_push_point(double *px, double *py, double half) {
             /* Center inside the block: leave through the nearest face. */
             ox = *px - b->x;
             oy = *py - b->y;
-            ax = b->r + half - fabs(ox);
-            ay = b->r + half - fabs(oy);
+            ax = obstacle_rx(b) + half - fabs(ox);
+            ay = obstacle_ry(b) + half - fabs(oy);
             if (ax < ay) {
                 *px = *px + (ox < 0 ? -ax : ax);
             } else {
@@ -195,10 +232,10 @@ static void ice_push_point(double *px, double *py, double half) {
 /* Test a swept round object against one block expanded by its radius. */
 static double ice_segment_hit_block(const IceBlock *b, double x0, double y0, double x1, double y1, double rad,
                                     double *at, double *nx, double *ny) {
-    double minx = b->x - b->r - rad;
-    double maxx = b->x + b->r + rad;
-    double miny = b->y - b->r - rad;
-    double maxy = b->y + b->r + rad;
+    double minx = b->x - obstacle_rx(b) - rad;
+    double maxx = b->x + obstacle_rx(b) + rad;
+    double miny = b->y - obstacle_ry(b) - rad;
+    double maxy = b->y + obstacle_ry(b) + rad;
     double dx = x1 - x0;
     double dy = y1 - y0;
     double enter = 0;
@@ -424,6 +461,13 @@ static void draw_ice(void) {
         unsigned a, edge, core;
         double inset;
         if (b->on == 0 || b->a <= 0.01) {
+            continue;
+        }
+        if (b->wall == 1) {
+            double w = b->rx * 2, h = b->ry * 2;
+            /* snow.png is 256x256: stretch its texture, then darken it. */
+            tex_stretch(b->x - b->rx, b->y - b->ry, SNOW_TEX, 0, w / 256.0, h / 256.0);
+            rect(b->x - b->rx, b->y - b->ry, w, h, 0x66000000u);
             continue;
         }
         a = (unsigned)(int)(0.42 * b->a * 255.0 + 0.5);

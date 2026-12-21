@@ -21,6 +21,9 @@ int main(void) {
     assert(press_held[0] == 1 && press_button_scale(x,y,w,h) == 1 && stub_glow_n == 0);
     press_points_drop(99);
     press_points_add(250, 130, 7); button("test", x, y, w, h);
+    assert(press_held[0] == 1 && press_glow[0] == 0);
+    update_button_press(); button("test", x, y, w, h);
+    assert(stub_glow_alpha > 0 && stub_glow_alpha < 1);
     assert(press_held[0] == 1 && stub_glow_n == 1 && press_button_scale(x,y,w,h) > 1);
     double before = stub_glow_x;
     press_points_move(350, 130, 7); button("test", x, y, w, h);
@@ -119,9 +122,9 @@ int main(void) {
     game_state = ST_SKINS; player_class = CLASS_ORDINARY;
     double sc = skin_card_scale(skin_at_index(player_class, 0));
     double sw = skins_card_w_fit()*sc;
-    double spw=(sw-12*sc)*1.05, sph=28*sc*1.05;
+    double spw=sw*0.72, sph=34*sc;
     double sx = skins_card_x(0)+(skins_card_w_fit()-sw)/2+(sw-spw)/2;
-    double sy = skins_top()+(skin_card_h-skin_card_h*sc)/2+(skin_status_y()-skins_top()-3)*sc;
+    double sy = skins_top()+(skin_card_h-skin_card_h*sc)/2+(skin_status_y()-skins_top()-5)*sc;
     logic_touch(sx+spw/2,sy+sph/2,0,52); logic_draw();
     slot=press_button_slot(sx,sy,spw,sph); assert(slot>=0 && press_held[slot]);
     for (int i=0;i<20;i++) { update_button_press(); logic_draw(); }

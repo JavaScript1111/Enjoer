@@ -145,12 +145,12 @@ static double death_killer_is_zombie_azum(void) {
 
 static double death_killer_is_void(void) {
     if (death_killer == DEATH_KILLER_LOCAL)
-        return player_class == CLASS_IZUM && current_skin() == SKIN_SPECIAL;
+        return class_look(player_class, current_skin()) == LOOK_VOID;
     if (death_killer == DEATH_KILLER_ENEMY)
-        return enemy_class == CLASS_IZUM && enemy_skin == SKIN_SPECIAL;
+        return class_look(enemy_class, enemy_skin) == LOOK_VOID;
     if (death_killer == DEATH_KILLER_REMOTE) {
         double b = death_killer_index * remote_fields;
-        return arr_get(remotes, b + 10) == CLASS_IZUM && arr_get(remotes, b + 11) == SKIN_SPECIAL;
+        return class_look(arr_get(remotes, b + 10), arr_get(remotes, b + 11)) == LOOK_VOID;
     }
     return 0;
 }

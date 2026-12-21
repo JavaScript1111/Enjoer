@@ -7921,7 +7921,7 @@ static void test_skin_metadata_matrix(void) {
     assert(skin_count_for(CLASS_AZUM) == 3 && skin_at_index(CLASS_AZUM, 2) == SKIN_MEME);
     assert(skin_count_for(CLASS_SANTA) == 2 && skin_count_for(CLASS_EBUC) == 2);
     assert(skin_count_for(CLASS_ASTRA) == 3 && skin_at_index(CLASS_ASTRA, 2) == SKIN_ASTRA_ARCTIC);
-    assert(skin_count_for(CLASS_CODECRACKER) == 2 && skin_count_for(CLASS_IZUM) == 2);
+    assert(skin_count_for(CLASS_CODECRACKER) == 2 && skin_count_for(CLASS_IZUM) == 0);
 
     language = 0;
     for (size_t i = 0; i < pair_count; i++) {

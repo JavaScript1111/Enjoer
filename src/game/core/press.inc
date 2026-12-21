@@ -29,6 +29,7 @@ static double hit_button(double px, double py, double x, double y, double w, dou
 /* Geometry changes are visual only; hit-testing stays at the normal bounds. */
 #define PRESS_IN_TIME 0.06
 #define PRESS_OUT_TIME 0.13
+#define PRESS_GLOW_IN_TIME 0.18
 #define PRESS_SHADE 0.35
 
 /* Touches that went down and have not found their button yet, one per finger. */
@@ -185,7 +186,6 @@ static void press_pulse_claim(double x, double y, double w, double h, double id,
             press_held[(int)i] = 1;
             press_hold_id[(int)i] = id;
             press_hold_x[(int)i] = px; press_hold_y[(int)i] = py;
-            press_glow[(int)i] = 1;
             return;
         }
         if (slot < 0 && press_phase[(int)i] == 0) {
@@ -207,7 +207,7 @@ static void press_pulse_claim(double x, double y, double w, double h, double id,
     press_hold_id[(int)slot] = id;
     press_hold_x[(int)slot] = px; press_hold_y[(int)slot] = py;
     press_spring[(int)slot] = press_k[(int)slot] * 0.35; press_velocity[(int)slot] = 0;
-    press_glow[(int)slot] = 1;
+    press_glow[(int)slot] = 0;
 }
 
 /* Keep ownership outside the button so dragging back in restores feedback. */
@@ -342,7 +342,7 @@ static void update_button_press(void) {
             else
                 press_k[index] = clamp(press_k[index] - frame / PRESS_OUT_TIME, 0, 1);
             if (press_held[index] == 1)
-                press_glow[index] = 1;
+                press_glow[index] = clamp(press_glow[index] + frame / PRESS_GLOW_IN_TIME, 0, 1);
             else
                 press_glow[index] = clamp(press_glow[index] - frame / PRESS_OUT_TIME, 0, 1);
             press_phase[index] = 2;

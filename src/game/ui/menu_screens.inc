@@ -289,10 +289,10 @@ static void draw_skin_card(double index) {
         selected = 1;
     }
     /* Claim the select pill before the containing card. */
-    double pill_w = (w - 12 * card_scale) * 1.05;
+    double pill_w = w * 0.72;
     double pill_x = x + (w - pill_w) / 2;
-    double pill_y = top + (skin_status_y() - skins_top() - 3) * card_scale;
-    double pill_h = 28 * card_scale * 1.05;
+    double pill_y = top + (skin_status_y() - skins_top() - 5) * card_scale;
+    double pill_h = 34 * card_scale;
     if (locked == 0) (void)button_press_k(pill_x, pill_y, pill_w, pill_h);
     double p = button_press_k(x, top, w, h);
     card_state(x, top, w, h, selected, locked, 1 - PRESS_SHADE * p);

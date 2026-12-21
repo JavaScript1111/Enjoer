@@ -213,7 +213,6 @@ static double skin_valid_for_class(double cls, double skin) {
     if (cls == CLASS_EBUC) return skin == SKIN_SPECIAL;
     if (cls == CLASS_ASTRA) return skin == SKIN_SPECIAL || skin == SKIN_ASTRA_ARCTIC;
     if (cls == CLASS_CODECRACKER) return skin == SKIN_PUPPET;
-    if (cls == CLASS_IZUM) return skin == SKIN_SPECIAL;
     return 0;
 }
 
@@ -252,7 +251,7 @@ static double skin_is_active(double cls, double skin) {
 }
 
 static double class_skin_of(double cls) {
-    if (cls == CLASS_IZUM) return void_skin_selected == 1 ? SKIN_SPECIAL : SKIN_NORMAL;
+    if (cls == CLASS_IZUM) return SKIN_NORMAL;
     if (cls == CLASS_EBUC) {
         return ebuc_skin;
     }
@@ -282,7 +281,6 @@ static double skin_unlocked_for(double cls, double skin) {
     if (skin == SKIN_NORMAL) {
         return 1;
     }
-    if (cls == CLASS_IZUM && skin == SKIN_SPECIAL) return void_skin_owned == 1;
     if (cls == CLASS_AZUM && skin == SKIN_MEME) {
         return meme_skin_user();
     }
@@ -318,7 +316,6 @@ static double skin_unlocked(double skin) { return skin_unlocked_for(player_class
 static const char *skin_name_for(double cls, double skin) {
     if (skin_listed_for(cls, skin) != 1) return "";
     if (skin == SKIN_NORMAL) return tr_skin_normal();
-    if (cls == CLASS_IZUM && skin == SKIN_SPECIAL) return "Void";
     if (cls == CLASS_ORDINARY && skin == SKIN_SPECIAL) {
         return language == 1 ? "Тыква" : "Pumpkin";
     }
@@ -346,7 +343,6 @@ static const char *skin_name_of(double skin) { return skin_name_for(player_class
 
 static const char *skin_hint_for(double cls, double skin) {
     if (skin_listed_for(cls, skin) != 1 || skin == SKIN_NORMAL) return "";
-    if (cls == CLASS_IZUM && skin == SKIN_SPECIAL) return language == 1 ? "500 кубков" : "500 cups";
     if (cls == CLASS_ORDINARY && skin == SKIN_SPECIAL) {
         return language == 1 ? "Эксклюзивный скин" : "Exclusive skin";
     }
@@ -381,17 +377,6 @@ static void pick_skin(double index) {
     if (class_has_skins(player_class) == 0) {
         return;
     }
-    if (player_class == CLASS_IZUM && skin == SKIN_SPECIAL && void_skin_owned == 0) {
-        if (class_owned_of(CLASS_IZUM) != 1 || balance_can_pay(cups, 500) == 0) {
-            skin_msg_class = player_class; skin_msg_skin = skin; skin_msg_t = msg_time;
-            return;
-        }
-        cups -= 500;
-        void_skin_owned = 1; void_skin_selected = 1;
-        net_save_void_skin(1, 1);
-        save_progress();
-        return;
-    }
     if (skin_unlocked(skin) == 0) {
         skin_msg_class = player_class;
         skin_msg_skin = skin;
@@ -406,10 +391,7 @@ static void pick_skin(double index) {
     if (player_class == CLASS_AZUM) {
         meme_skin_selected = 0;
     }
-    if (player_class == CLASS_IZUM) {
-        void_skin_selected = skin == SKIN_SPECIAL;
-        net_save_void_skin(void_skin_owned, void_skin_selected);
-    } else if (player_class == CLASS_EBUC) {
+    if (player_class == CLASS_EBUC) {
         ebuc_skin = skin;
     } else if (player_class == CLASS_CODECRACKER) {
         codecracker_skin = skin;

@@ -91,7 +91,6 @@ static double class_is_astra(double cls) { return cls == CLASS_ASTRA; }
 
 static double class_look(double cls, double skin) {
     if (skin_valid_for_class(cls, skin) != 1) skin = SKIN_NORMAL;
-    if (cls == CLASS_IZUM && skin == SKIN_SPECIAL) return LOOK_VOID;
     if (cls == CLASS_CODECRACKER && skin == SKIN_PUPPET) {
         return LOOK_CODECRACKER_LOUTKA;
     }
