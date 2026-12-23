@@ -221,15 +221,15 @@ static void reset_battle(void) {
     joy.x = 130;
     joy.y = screen_h - 150;
     joy.r = 70;
-    /* Punch and dash stay 60 px; both class supers are 51 px (15% smaller)
-     * and form the top row of a clear four-button grid. */
+    /* Punch and two side dodges sit on the lower row. Leave a gap between
+     * the two upper abilities for the seasonal snowball pad. */
     atk_x = screen_w - 132;
     atk_y = screen_h - 138;
     blk_x = screen_w - 270;
     blk_y = screen_h - 138;
-    atk2_x = screen_w - 132;
+    atk2_x = screen_w - 100;
     atk2_y = screen_h - 270;
-    atk3_x = screen_w - 248;
+    atk3_x = screen_w - 300;
     atk3_y = screen_h - 270;
     drop_joy();
     arr_clear(remotes);

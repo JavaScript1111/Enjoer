@@ -6973,7 +6973,7 @@ static void test_achievement_winter_snow(void) {
 }
 
 /* Christmas snowballs: ebuC's exact projectile but flat damage, a 1 s
- * cooldown, a full-size pad, free aiming, and the Sanch / admin rules. */
+ * cooldown, a compact central pad, free aiming, and the Sanch / admin rules. */
 static void test_christmas_snowballs(void) {
     double saved_login = stub_login_status;
     char saved_nick[sizeof(stub_login_nick)];
@@ -6997,7 +6997,7 @@ static void test_christmas_snowballs(void) {
     assert(XMAS_MAX_BOUNCES == BALL_MAX_BOUNCES && XMAS_MAX_TIME == BALL_MAX_TIME);
     assert(XMAS_BOOM_RADIUS == BALL_BOOM_RADIUS);
     assert(XMAS_DAMAGE == 0.5 && XMAS_COOLDOWN == 1.0);
-    assert(christmas_pad_r() == battle_pad_r());   /* as big as block/ability */
+    assert(christmas_pad_r() == 30); /* fits between both abilities */
     assert(XMAS_PUSH > 0 && XMAS_PUSH < 12.0);
 
     /* Flag off, guest: no snowballs. */
@@ -7186,7 +7186,7 @@ static void test_christmas_snowballs(void) {
     enemy->x = saved_ex;
     enemy->y = saved_ey;
     enemy->size = saved_esize;
-    puts("christmas: ebuC physics, flat damage, full snowflake, big pad, global event OK");
+    puts("christmas: ebuC physics, flat damage, full snowflake, central pad, global event OK");
 }
 
 
@@ -10839,9 +10839,9 @@ int main(void) {
         atk_y = screen_h - 138;
         blk_x = screen_w - 270;
         blk_y = screen_h - 138;
-        atk2_x = screen_w - 132;
+        atk2_x = screen_w - 100;
         atk2_y = screen_h - 270;
-        atk3_x = screen_w - 248;
+        atk3_x = screen_w - 300;
         atk3_y = screen_h - 270;
         blk_id = -1;
         player_block = 0;

@@ -298,6 +298,7 @@ static void draw_christmas_pad(void) {
         scale = 0.95;
     } else {
         label = tr_snowball();
+        scale = fit_text_scale(label, christmas_pad_r() * 1.65, 0.55);
     }
     /* Match punch, dash and ability cooldowns: retain the action colour and
      * replace the label with the rounded-up numeric timer. */

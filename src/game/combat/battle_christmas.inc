@@ -35,12 +35,11 @@ static XmasBall enemy_xmas_balls[XMAS_MAX_BALLS];
 static double enemy_xmas_shot;
 static double enemy_xmas_cd;
 
-/* The snowball gets its own full-size pad directly left of Dash. Keeping both
- * on one row makes the two quick actions easy to find without covering either
- * class-super button. */
-static double christmas_pad_x(void) { return blk_x - (2 * battle_pad_r() + 18); }
-static double christmas_pad_y(void) { return blk_y; }
-static double christmas_pad_r(void) { return battle_pad_r(); }
+/* Snowball sits between the two class-super pads, even for a class without
+ * supers. Its smaller radius and hit slop leave both neighbouring pads free. */
+static double christmas_pad_x(void) { return (atk2_x + atk3_x) * 0.5; }
+static double christmas_pad_y(void) { return atk2_y; }
+static double christmas_pad_r(void) { return 30; }
 static double christmas_cooldown_left(void) { return xmas_cd; }
 
 static double christmas_pad_hit(double x, double y) {
