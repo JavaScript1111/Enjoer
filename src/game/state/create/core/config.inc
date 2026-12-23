@@ -249,13 +249,13 @@ turret_body_px_half = 15;
 snow_ball_r = 24;
 punch_time = 0.2;
 punch_cooldown = 0.45;
-punch_reach = 72;
-punch_width = 72;
+punch_reach = 82;
+punch_width = 82;
 punch_forward_offset = 19;
 punch_damage = 1.5; /* three 0.5-damage snowballs */
 /* Every press is the same immediate punch: fixed lunge/knockback distances,
  * both distributed over eased animation frames instead of teleporting. */
-punch_lunge_distance = 5;
+punch_lunge_distance = 5.5;
 punch_knockback_distance = 18;
 punch_stretch_max = 0; /* ordinary punches never stretch, charged or held */
 joy_speed = 220.8;
@@ -281,8 +281,8 @@ bot_speed = 190.0;
 bot_strafe_speed = 95.0;
 bot_dodge_speed = 305.0;
 enemy_min_distance = 55;
-enemy_punch_reach = 72;
-enemy_punch_width = 72;
+enemy_punch_reach = 82;
+enemy_punch_width = 82;
 enemy_punch_time = 0.10;
 enemy_recovery = 0.14;
 enemy_cooldown_min = 0.42;

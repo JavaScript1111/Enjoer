@@ -84,6 +84,7 @@ static void pc_apply_held_input(void) {
     pc_ctl_stick(dx, dy);
     pc_ctl_attack(pc_mouse_punch && pc_mouse_combat());
     pc_ctl_dash(pc_key_down('E'));
+    pc_ctl_dodge_left(pc_key_down('Z'));
     pc_ctl_super(pc_key_down('Q'));
     pc_ctl_super2(pc_key_down('R'));
     pc_ctl_snowball(pc_key_down('C'));

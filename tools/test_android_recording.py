@@ -52,7 +52,7 @@ def main() -> int:
         "return recording_phase == RECORDING_ACTIVE || recording_phase == RECORDING_STOPPING;",
         "recording state",
     )
-    require(battle, "ds_recording_controls(state, 35, packed);", "control mirror")
+    require(battle, "ds_recording_controls(state, 40, packed);", "control mirror")
     require(battle, "state[27] = (float)ui_battle_controls_alpha();", "control opacity")
     require(battle, "state[28] = (float)ds_gfx_winter_font();", "control font")
     require(battle, "draw_battle_back();", "Back control")

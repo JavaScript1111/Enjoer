@@ -5,10 +5,14 @@
 #define PC_TOUCH_SUPER 903
 #define PC_TOUCH_XMAS 904
 #define PC_TOUCH_SUPER2 905
+#define PC_TOUCH_DODGE_LEFT 906
 
 static int pc_ctl_stick_on = 0;
 static int pc_ctl_atk_down = 0;
 static int pc_ctl_dash_down = 0;
+#ifdef _WIN32
+static int pc_ctl_dodge_left_down = 0;
+#endif
 static int pc_ctl_super_down = 0;
 static int pc_ctl_super2_down = 0;
 static int pc_ctl_xmas_down = 0;
@@ -32,6 +36,11 @@ static void pc_ctl_release_all(void) {
         game_pc_pads(NULL, NULL, NULL, NULL, &x, &y, NULL);
         pc_touch(x, y, 1, PC_TOUCH_DASH);
         pc_ctl_dash_down = 0;
+    }
+    if (pc_ctl_dodge_left_down) {
+        game_pc_dodge_left(&x, &y);
+        pc_touch(x, y, 1, PC_TOUCH_DODGE_LEFT);
+        pc_ctl_dodge_left_down = 0;
     }
     if (pc_ctl_super_down) {
         game_pc_pads(NULL, NULL, &x, &y, NULL, NULL, NULL);
@@ -117,8 +126,18 @@ static void pc_ctl_snowball(int down) {
 }
 
 static void pc_ctl_attack(int down) { pc_ctl_pad_touch(0, down); }
-/* Hold E to run; release it to recover stamina. */
+/* E dodges right; Z dodges left. A key repeat never retriggers a held pad. */
 static void pc_ctl_dash(int down) { pc_ctl_pad_touch(1, down); }
+#ifdef _WIN32
+static void pc_ctl_dodge_left(int down) {
+    float x = 0, y = 0;
+    if (keyboard_visible() || !game_pc_in_battle()) down = 0;
+    if (pc_ctl_dodge_left_down == down) return;
+    game_pc_dodge_left(&x, &y);
+    pc_touch(x, y, down ? 0 : 1, PC_TOUCH_DODGE_LEFT);
+    pc_ctl_dodge_left_down = down;
+}
+#endif
 
 /* Trigger super pad only for classes that draw one. */
 static void pc_ctl_super(int down) {

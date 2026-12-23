@@ -1,3 +1,4 @@
+static void fire_dodge(int side);
 static double punch_damage_multiplier(void);
 static void start_punch_now(void);
 static double punch_visual_stretch_for(double level, double progress);

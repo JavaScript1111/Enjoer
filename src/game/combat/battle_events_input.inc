@@ -445,11 +445,6 @@ static void joy_touch(double x, double y, double action, double id) {
 #define BATTLE_CTRL_RESULT 2
 
 static void touch_game(double x, double y, double action, double id) {
-    /* A sprint release must not be swallowed by chat, death, or the result. */
-    if (sprint_id == id && sprint_id >= 0 && (action == 1 || action == 3)) {
-        sprint_id = -1; sprint_active = 0; sprint_exhausted = 0;
-        return;
-    }
     /* Chat owns its close button even though it occupies the same position as
      * the battle exit. Closing it must never leave the online room. */
     if (game_state == ST_ONLINE && chat_open == 1) {
@@ -511,7 +506,7 @@ static void touch_game(double x, double y, double action, double id) {
     if (game_state == ST_ONLINE) {
         if (touch_chat(x, y, action, id) == 1) {
             if (chat_open == 1) {
-                drop_joy(); sprint_id = -1; sprint_active = 0; sprint_exhausted = 0;
+                drop_joy();
             }
             return;
         }
@@ -529,19 +524,21 @@ static void touch_game(double x, double y, double action, double id) {
         christmas_pad_throw(x, y);
         return;
     }
-    /* Sprint is held; punch and both class supers still fire on press. */
+    /* Dodges, punch and both class supers fire on press. */
     if (game_state == ST_SOLO || game_state == ST_ONLINE || game_state == ST_BOSS) {
         double pr = battle_pad_r() * ui_battle_controls_scale();
         double sr = battle_super_pad_r() * ui_battle_controls_scale();
         double dp = dist(x, y, ui_battle_control_x(atk_x), atk_y);
         double dsu = class_has_super(player_class) == 1 ? dist(x, y, ui_battle_control_x(atk2_x), atk2_y) : 1e9;
         double dsu2 = class_has_super(player_class) == 1 ? dist(x, y, ui_battle_control_x(atk3_x), atk3_y) : 1e9;
-        double db = dist(x, y, ui_battle_control_x(blk_x), blk_y);
+        double dl = dist(x, y, ui_battle_control_x(dodge_pad_x(-1)), dodge_pad_y());
+        double dr = dist(x, y, ui_battle_control_x(dodge_pad_x(1)), dodge_pad_y());
+        double dodge_r = dodge_pad_r() * ui_battle_controls_scale();
         if (pr <= 0.001 || sr <= 0.001) {
             return;
         }
-        if (action == 0 && db <= pr && db <= dp) {
-            if (sprint_id < 0 && (game_state != ST_ONLINE || online_ready == 1)) sprint_id = id;
+        if (action == 0 && (dl <= dodge_r || dr <= dodge_r)) {
+            fire_dodge(dl <= dr ? -1 : 1);
             return;
         }
         if (class_has_super(player_class) == 1 && action == 0 && dsu <= sr &&

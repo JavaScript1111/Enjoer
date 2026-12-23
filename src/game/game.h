@@ -19,6 +19,7 @@ int game_pc_in_battle(void);
 void game_pc_goto(double target);
 void game_pc_joy(float *x, float *y, float *r);
 void game_pc_pads(float *ax, float *ay, float *a2x, float *a2y, float *dash_x, float *dash_y, float *radius);
+void game_pc_dodge_left(float *x, float *y);
 void game_pc_super2_pad(float *x, float *y, float *r);
 void game_pc_xmas_pad(float *x, float *y, float *r);
 /* Return 1 when battle cursor is over chat UI rather than the arena. */

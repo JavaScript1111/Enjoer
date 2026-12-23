@@ -13,7 +13,7 @@ harness = r'''
 
 /* A repeatable sparring exercise: stationary ordinary player repeatedly
  * punches in one direction, while the bot must move around the active lane.
- * Large HP bars let us count attacks over 12 seconds without ending early;
+ * Large HP bars let us count attacks over 15 seconds without ending early;
  * no attack, defense, movement or cooldown values are changed. */
 static void sparring(int seed) {
     srand(seed); screen_w = 1280; screen_h = 720; state_create();
@@ -28,7 +28,7 @@ static void sparring(int seed) {
     player_scale = 1; enemy_scale = 1; joy.dx = joy.dy = 0; dt = 0.02;
     int hits = 0;
     double previous_hp = player->hp;
-    for (int i = 0; i < 600 && !finished; i++) {
+    for (int i = 0; i < 750 && !finished; i++) {
         if (punch_cd <= 0 && punch_left <= 0) start_punch_now();
         update_game();
         if (player->hp < previous_hp - 0.01) hits++;
@@ -47,7 +47,7 @@ int main(void) {
     assert(fabs(bot_speed - 190) < 1e-9);
     assert(fabs(bot_dodge_speed - 305) < 1e-9);
     assert(fabs(enemy_cooldown_min - 0.42) < 1e-9 && fabs(enemy_cooldown_max - 0.62) < 1e-9);
-    assert(fabs(enemy_punch_reach - 72) < 1e-9 && fabs(enemy_punch_width - 72) < 1e-9);
+    assert(fabs(enemy_punch_reach - 82) < 1e-9 && fabs(enemy_punch_width - 82) < 1e-9);
     assert(fabs(enemy_base_hp - 20) < 1e-9 && fabs(punch_damage - 1.5) < 1e-9);
     assert(fabs(enemy_class_punch_damage_for(CLASS_ORDINARY, 0) - 1.575) < 1e-9);
     state_destroy();

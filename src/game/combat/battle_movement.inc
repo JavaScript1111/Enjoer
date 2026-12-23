@@ -7,40 +7,17 @@ static double boss_shield_t;
 static double player_push_distance;
 static double enemy_push_distance;
 
-/* Four seconds at full run, five seconds to refill once released.
- * The empty meter requires release before another run, avoiding rapid flicker. */
-/* Relative to the original walking speed: walking -30%, running -5%
- * relative to the original 1.5x sprint (1.425x original walking). */
+/* Two sidesteps replace the former sprint/stamina control. */
 #define WALK_SPEED_FACTOR 0.70
-#define SPRINT_SPEED_FACTOR (1.5 * 0.95)
-#define SPRINT_DRAIN_PER_SEC 25.0
-#define SPRINT_REGEN_PER_SEC 20.0
-static void tick_sprint(void) {
-    double frame = clamp(dt, 0, 0.1);
-    sprint_active = 0;
-    if (sprint_id < 0) {
-        sprint_exhausted = 0;
-        sprint_stamina = clamp(sprint_stamina + SPRINT_REGEN_PER_SEC * frame, 0, 100);
-        return;
-    }
-    if (sprint_exhausted || sprint_stamina <= 0 || finished != 0 || player->hp <= 0 ||
-        (player_class == CLASS_CODECRACKER && codecracker_super_active() == 1) ||
-        (game_state == ST_ONLINE && online_ready != 1) || player_stun > 0 || player_freeze > 0 ||
-        (player_class == CLASS_RUBY && ruby_stone_t > 0) || player_grabbed() == 1 ||
-        astra_locked() == 1 || astra_parry_active() == 1 || player_block == 1 ||
-        quick_dash_t > 0 || dash_active > 0 || pthrow_t > 0 || punch_player_push_left > 0 ||
-        plates_lock_me == 1 || joy.dx * joy.dx + joy.dy * joy.dy <= 0.15 * 0.15) return;
-    if (frame <= 0) return;
-    /* The last partial frame consumes only remaining stamina. */
-    double requested = SPRINT_DRAIN_PER_SEC * frame;
-    sprint_active = sprint_stamina < requested ? sprint_stamina / requested : 1;
-    sprint_stamina = clamp(sprint_stamina - requested, 0, 100);
-    if (sprint_stamina <= 0) sprint_exhausted = 1;
-}
+#define DODGE_TIME 0.16
+#define DODGE_COOLDOWN 1.2
+static double dodge_pad_r(void) { return 34; }
+static double dodge_pad_x(int side) { return screen_w * 0.5 + side * 45; }
+static double dodge_pad_y(void) { return screen_h - 40; }
 
 static double player_walk_speed(void) {
     double spd = joy_speed * CUBE_SPEED_MULT;
-    spd *= WALK_SPEED_FACTOR + (SPRINT_SPEED_FACTOR - WALK_SPEED_FACTOR) * sprint_active;
+    spd *= WALK_SPEED_FACTOR;
     if (player_class == CLASS_RUBY && ruby_stone_t > 0) spd *= 0.1;
     if (player_class == CLASS_AZUM && player_level >= 2) {
         spd = spd * (1 + azum_speed_bonus);
@@ -309,7 +286,6 @@ static void punch_knockback_player(double dx, double dy) {
 }
 
 static void move_player(void) {
-    tick_sprint();
     tick_punch_knockback();
     /* Knockback owns the local body's movement for its brief eased travel;
      * joystick movement resumes as soon as the recoil finishes. */

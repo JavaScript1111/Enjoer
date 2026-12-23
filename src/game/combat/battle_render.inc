@@ -577,15 +577,15 @@ static void draw_super_pad(double cx, double cy, uint32_t col, const char *label
  * the same positions, colours, opacity, font, scales, cooldown labels and
  * class availability as this path, so the live presentation stays stable. */
 static void recording_show_native_controls(void) {
-    float state[35] = {0};
-    const char *labels[5] = {"", "", "", "", ""};
+    float state[40] = {0};
+    const char *labels[6] = {"", "", "", "", "", ""};
     char packed[320];
     double visible = ui_battle_controls_scale();
     double punch_on = 1;
     double super_on = class_has_super(player_class) == 1 &&
                       (game_state == ST_SOLO || game_state == ST_ONLINE || game_state == ST_BOSS);
     const char *punch_label = punch_cd > 0 ? ds_num_to_string(floor(punch_cd + 0.999)) : tr_punch();
-    const char *dash_label = language == 1 ? "Бег" : "Run";
+    const char *dash_label = "<";
     const char *first_label = "";
     const char *second_label = "";
     double first_left = super_cd;
@@ -593,7 +593,7 @@ static void recording_show_native_controls(void) {
     double first_disabled = 0;
     double second_disabled = 0;
     double punch_scale = punch_cd > 0 ? 0.92 : 0.55;
-    double dash_scale = 0.48;
+    double dash_scale = 0.75;
     double first_scale = 0;
     double second_scale = 0;
     double christmas_scale = christmas_cooldown_left() > 0 ? 0.95 : 0.55;
@@ -643,10 +643,10 @@ static void recording_show_native_controls(void) {
         state[10] = (float)0xE94560u;
         labels[0] = punch_label;
     }
-    state[11] = (float)ui_battle_control_x(blk_x);
-    state[12] = (float)blk_y;
-    state[13] = (float)(battle_pad_r() * visible);
-    state[14] = (float)0x1671A8u;
+    state[11] = (float)ui_battle_control_x(dodge_pad_x(-1));
+    state[12] = (float)dodge_pad_y();
+    state[13] = (float)(dodge_pad_r() * visible);
+    state[14] = (float)(dodge_cd > 0 ? 0x506B78u : 0x1671A8u);
     labels[1] = dash_label;
     if (super_on == 1) {
         state[15] = (float)ui_battle_control_x(atk2_x);
@@ -676,27 +676,18 @@ static void recording_show_native_controls(void) {
     state[32] = (float)(second_scale * visible);
     state[33] = (float)(christmas_scale * visible);
     state[34] = (float)visible;
-    snprintf(packed, sizeof(packed), "%s\n%s\n%s\n%s\n%s", labels[0], labels[1], labels[2], labels[3], labels[4]);
-    ds_recording_controls(state, 35, packed);
+    state[35] = (float)ui_battle_control_x(dodge_pad_x(1));
+    state[36] = (float)dodge_pad_y();
+    state[37] = (float)(dodge_pad_r() * visible);
+    state[38] = (float)(dodge_cd > 0 ? 0x506B78u : 0x1671A8u);
+    state[39] = (float)(dash_scale * visible);
+    labels[5] = ">";
+    snprintf(packed, sizeof(packed), "%s\n%s\n%s\n%s\n%s\n%s", labels[0], labels[1], labels[2], labels[3], labels[4], labels[5]);
+    ds_recording_controls(state, 40, packed);
     recording_native_controls_visible = 1;
 }
 
 static void draw_controls(void) {
-    /* A wider, centered stamina meter stays in the normal HUD/recording. */
-    if (finished == 0) {
-        char label[64];
-        double w = fmin(screen_w - 24, clamp(screen_w * 0.40, 220, 460));
-        double h = clamp(screen_h * 0.055, 30, 40);
-        double x = (screen_w - w) * 0.5;
-        double y = screen_h - h - 12;
-        double amount = clamp(sprint_stamina, 0, 100);
-        double fill = (w - 4) * amount / 100;
-        snprintf(label, sizeof(label), "%s %.0f/100", language == 1 ? "Стамина" : "Stamina", amount);
-        roundrect(x, y, w, h, h / 2, 0xC0182A3Au);
-        if (fill > 0.5) cb_button_gradient(x + 2, y + 2, fill, h - 4, (h - 4) / 2, 0xFF56C8F0u);
-        /* Centre on the visible glyphs, lifted slightly from the optical baseline. */
-        text_in_box(label, x, y - 3, w, h, 0xFFFFFFFFu, fit_text_scale(label, w - 16, 0.62));
-    }
     /* Touch regions stay live while recording. A secure player-layer copy
      * remains visible on the phone but is excluded from the resulting video. */
     if (recording_clean_view() == 1) {
@@ -721,10 +712,9 @@ static void draw_controls(void) {
     /* Every class, including Astra, keeps the basic attack available. */
     draw_pad(atk_x, atk_y, battle_pad_r(), 0xE94560, punch_label, punch_label_scale);
     if (game_state == ST_SOLO || game_state == ST_ONLINE || game_state == ST_BOSS) {
-        const char *dash_label = language == 1 ? "Бег" : "Run";
-        uint32_t dash_col = 0x1671A8;
-        double dash_scale = 0.48;
-        draw_pad(blk_x, blk_y, battle_pad_r(), dash_col, dash_label, dash_scale);
+        uint32_t dodge_col = dodge_cd > 0 ? 0x506B78 : 0x1671A8;
+        draw_pad(dodge_pad_x(-1), dodge_pad_y(), dodge_pad_r(), dodge_col, "<", 0.75);
+        draw_pad(dodge_pad_x(1), dodge_pad_y(), dodge_pad_r(), dodge_col, ">", 0.75);
     }
     if (class_has_super(player_class) == 1 &&
         (game_state == ST_SOLO || game_state == ST_ONLINE || game_state == ST_BOSS)) {

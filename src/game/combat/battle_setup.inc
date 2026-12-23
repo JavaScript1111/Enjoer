@@ -120,7 +120,7 @@ static void reset_battle(void) {
     dash_cd = 0;
     dash_travel = 0;
     enemy_dash_travel = 0;
-    sprint_id = -1; sprint_stamina = 100; sprint_active = 0; sprint_exhausted = 0;
+    dodge_cd = 0; dodge_invuln = 0;
     quick_dash_t = 0;
     quick_dash_dx = 1;
     quick_dash_dy = 0;

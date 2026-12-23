@@ -34,7 +34,7 @@ static double take_damage(double dmg) {
     /* Incoming online attacks are gated at their named remote source, where
      * the shared slot role is available. Environment and Solo damage continue
      * through this common local mitigation gateway unchanged. */
-    if (player_class == CLASS_RUBY && ruby_stone_t > 0) { dmg_from_k = 0; return 0; }
+    if (dodge_invuln > 0 || (player_class == CLASS_RUBY && ruby_stone_t > 0)) { dmg_from_k = 0; return 0; }
     dmg = dmg * weak_hit_damage_mult();
     if (player_class == CLASS_SANTA && santa_back_active && quick_dash_t > 0) dmg *= 1.10;
     if (astra_parry_active() == 1) {

@@ -55,7 +55,7 @@ atk2_y = 0;
 atk3_x = 0;
 atk3_y = 0;
 joy_id = -1;
-sprint_id = -1; sprint_stamina = 100; sprint_active = 0; sprint_exhausted = 0;
+dodge_cd = 0; dodge_invuln = 0;
 blk_x = 0;
 blk_y = 0;
 blk_id = -1;

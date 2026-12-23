@@ -2941,30 +2941,20 @@ static void test_battle_intro(void) {
     puts("battle intro: 3-2-1, matchup titles, Eclipse theme, and 20 percent speed OK");
 }
 
-/* The former generic dash pad is now a held sprint with stamina. */
+/* The ordinary dodge has its own short cooldown, distinct from class dashes. */
 static void test_quick_dash(void) {
-    double saved_state = game_state, saved_class = player_class, saved_finished = finished, saved_dt = dt;
-    double saved_intro = battle_intro_t, saved_jx = joy.dx, saved_jy = joy.dy, saved_hp = player->hp;
-    double saved_id = sprint_id, saved_stamina = sprint_stamina, saved_active = sprint_active;
-    double saved_exhausted = sprint_exhausted, saved_qt = quick_dash_t;
-    game_state = ST_SOLO; player_class = CLASS_ORDINARY; finished = 0;
-    battle_intro_t = 0; sprint_id = -1; sprint_stamina = 100; sprint_active = 0; sprint_exhausted = 0;
-    quick_dash_t = 0; joy.dx = 1; joy.dy = 0; dt = 0.1; player->hp = player->max_hp;
-    touch_game(ui_battle_control_x(blk_x), blk_y, 0, 877);
-    assert(sprint_id == 877 && quick_dash_t == 0);
-    tick_sprint();
-    assert(sprint_active == 1 && fabs(sprint_stamina - 97.5) < 1e-6);
-    touch_game(0, 0, 1, 877); tick_sprint();
-    assert(sprint_id == -1 && sprint_active == 0 && sprint_stamina > 97.5);
-    game_state = saved_state; player_class = saved_class; finished = saved_finished; dt = saved_dt;
-    battle_intro_t = saved_intro; joy.dx = saved_jx; joy.dy = saved_jy;
-    sprint_id = saved_id; sprint_stamina = saved_stamina; sprint_active = saved_active;
-    sprint_exhausted = saved_exhausted; quick_dash_t = saved_qt; player->hp = saved_hp;
-    puts("held sprint and stamina OK");
+    double saved_state=game_state, saved_class=player_class, saved_finished=finished, saved_dt=dt;
+    double saved_intro=battle_intro_t, saved_hp=player->hp, saved_angle=player->angle;
+    game_state=ST_SOLO; player_class=CLASS_ORDINARY; finished=0; battle_intro_t=0;
+    quick_dash_t=0; dodge_cd=0; dodge_invuln=0; player->angle=0; player->hp=player->max_hp;
+    touch_game(dodge_pad_x(-1),dodge_pad_y(),0,877);
+    assert(quick_dash_t>0 && quick_dash_dy<0 && dodge_invuln>0);
+    game_state=saved_state; player_class=saved_class; finished=saved_finished; dt=saved_dt;
+    battle_intro_t=saved_intro; player->hp=saved_hp; player->angle=saved_angle;
+    quick_dash_t=0; dodge_cd=0; dodge_invuln=0; revive_prot=0;
+    puts("side dodge OK");
 }
 
-/* Promo 2027: the success text is a private copy, not a pointer into the
- * string pool, so after a few pool ticks it does not turn into garbage. */
 static void test_promo_message(void) {
     double saved_phase = ui_button_phase, saved_time = ui_button_t;
     game_state = ST_PROMO;
@@ -4760,7 +4750,7 @@ static void test_instant_punch(void) {
     enemy->stun = 5;
     joy.dx = joy.dy = joy.ox = joy.oy = 0;
 
-    assert(fabs(punch_lunge_distance - 5.0) < 1e-9);
+    assert(fabs(punch_lunge_distance - 5.5) < 1e-9);
     assert(fabs(punch_knockback_distance - 18.0) < 1e-9);
     assert(fabs(punch_damage_multiplier() - 1.0) < 1e-9);
     assert(punch_stretch_max == 0 && punch_visual_stretch() == 0);
@@ -5415,7 +5405,7 @@ static void test_enemy_tactical_ai(void) {
     /* Raw balance values are intentionally untouched. */
     assert(fabs(bot_speed - 190.0) < 1e-9 && fabs(bot_dodge_speed - 305.0) < 1e-9);
     assert(fabs(enemy_cooldown_min - 0.42) < 1e-9 && fabs(enemy_cooldown_max - 0.62) < 1e-9);
-    assert(fabs(enemy_punch_reach - 72.0) < 1e-9 && fabs(enemy_punch_width - 72.0) < 1e-9);
+    assert(fabs(enemy_punch_reach - 82.0) < 1e-9 && fabs(enemy_punch_width - 82.0) < 1e-9);
 
     /* Route scoring chooses open arena space instead of dodging into the top wall. */
     player->x = 220;
@@ -8777,8 +8767,8 @@ int main(void) {
 
     /* Ordinary punch strips are tightened equally for local/remote players
      * and the Solo bot; supers keep their separate geometry. */
-    assert(punch_reach == 72 && punch_width == 72);
-    assert(enemy_punch_reach == 72 && enemy_punch_width == 72);
+    assert(punch_reach == 82 && punch_width == 82);
+    assert(enemy_punch_reach == 82 && enemy_punch_width == 82);
 
     /* Character Rank is hidden XP: every completed win or loss grants exactly
      * 2 XP once, three battles make Rank 1, and characters progress alone. */
@@ -10570,7 +10560,7 @@ int main(void) {
         adm_reset_log();
         draw_controls();
         assert(adm_circle_n == 0); /* joystick/action circles stay out of the app-owned stream */
-        assert(stub_recording_controls_count == 35);
+        assert(stub_recording_controls_count == 40);
         assert(stub_recording_controls[9] > 0 && stub_recording_controls[10] == (float)0xE94560u);
         assert(strstr(stub_recording_control_labels, tr_punch()) != NULL);
         assert(recording_back() == 1 && stub_recording_stop_calls == 1);

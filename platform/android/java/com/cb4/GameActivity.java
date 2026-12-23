@@ -290,7 +290,7 @@ public final class GameActivity extends NativeActivity {
         }
 
         private void drawPad(Canvas canvas, int slot, int labelSlot) {
-            int base = 7 + slot * 4;
+            int base = slot == 5 ? 35 : 7 + slot * 4;
             if (base + 3 >= state.length || state[base + 2] <= 0) return;
             float x = px(state[base]);
             float y = py(state[base + 1]);
@@ -309,7 +309,7 @@ public final class GameActivity extends NativeActivity {
             paint.setStyle(Paint.Style.FILL);
             paint.setTypeface(state[28] > 0.5f ? winterTypeface : normalTypeface);
             paint.setTextAlign(Paint.Align.CENTER);
-            paint.setTextSize(pr(32f * state[29 + labelSlot]));
+            paint.setTextSize(pr(32f * state[slot == 5 ? 39 : 29 + labelSlot]));
             paint.setColor((alpha << 24) | 0x00ffffff);
             Paint.FontMetrics fm = paint.getFontMetrics();
             canvas.drawText(label, x, y - (fm.ascent + fm.descent) * 0.5f, paint);
@@ -317,7 +317,7 @@ public final class GameActivity extends NativeActivity {
 
         @Override protected void onDraw(Canvas canvas) {
             super.onDraw(canvas);
-            if (state.length < 35) return;
+            if (state.length < 40) return;
             float jx = px(state[2]);
             float jy = py(state[3]);
             float jr = pr(state[4]);
@@ -327,7 +327,7 @@ public final class GameActivity extends NativeActivity {
             canvas.drawCircle(jx, jy, jr, paint);
             paint.setStyle(Paint.Style.FILL);
             canvas.drawCircle(px(state[2] + state[5]), py(state[3] + state[6]), pr(34f * state[34]), paint);
-            for (int slot = 0; slot < 5; slot++) drawPad(canvas, slot, slot);
+            for (int slot = 0; slot < 6; slot++) drawPad(canvas, slot, slot);
         }
     }
 

@@ -33,11 +33,17 @@ void game_pc_pads(float *ax, float *ay, float *a2x, float *a2y, float *dash_x, f
     if (a2y)
         *a2y = (float)atk2_y;
     if (dash_x)
-        *dash_x = (float)blk_x;
+        *dash_x = (float)dodge_pad_x(1);
     if (dash_y)
-        *dash_y = (float)blk_y;
+        *dash_y = (float)dodge_pad_y();
     if (radius)
         *radius = (float)battle_pad_r();
+}
+
+/* Left dodge uses a separate touch ID and shares the right-dodge cooldown. */
+void game_pc_dodge_left(float *x, float *y) {
+    if (x) *x = (float)dodge_pad_x(-1);
+    if (y) *y = (float)dodge_pad_y();
 }
 
 /* Second class-super pad position for the PC keyboard bridge. */

@@ -136,6 +136,30 @@ static void fire_quick_dash(void) {
     dash_snd();
 }
 
+/* Sideways relative to the fighter's facing; independent of class dashes. */
+static void fire_dodge(int side) {
+    if ((side != -1 && side != 1) || finished != 0 || player->hp <= 0 ||
+        (game_state == ST_ONLINE && online_ready != 1) || dodge_cd > 0 ||
+        quick_dash_t > 0 || dash_active > 0 || player_stun > 0 || player_freeze > 0 ||
+        player_grabbed() == 1 || plates_lock_me == 1 || astra_locked() == 1 ||
+        astra_parry_active() == 1 || player_block == 1 || pthrow_t > 0 ||
+        punch_player_push_left > 0 || (player_class == CLASS_RUBY && ruby_stone_t > 0)) return;
+    quick_dash_dx = -side * sin(player->angle);
+    quick_dash_dy = side * cos(player->angle);
+    quick_dash_t = DODGE_TIME;
+    quick_dash_boost_t = 0;
+    quick_dash_boost_suppressed = 1;
+    dodge_cd = DODGE_COOLDOWN;
+    dodge_invuln = DODGE_TIME;
+    /* The existing source-specific protection gates prevent secondary effects
+     * (poison, grab, knockback), not only HP loss, while evading. */
+    revive_prot = fmax(revive_prot, DODGE_TIME);
+    punch_lunge_left = punch_lunge_total = 0;
+    punch->active = 0; punch->hit = 0; punch_left = 0; queued_punch = 0;
+    player_vel_reset();
+    dash_snd();
+}
+
 static void start_super_effect_now(void);
 
 static void fire_super(void) {
