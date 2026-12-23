@@ -1,0 +1,810 @@
+<!doctype html>
+<!--
+  «Карточная Дуэль» — оригинальная карточная игра без кубиков.
+  Copyright (C) 2026 Дима Густенёв (Dimasi4ek229). Все права защищены.
+  All rights reserved.
+
+  Код, названия карт, тексты, оформление и звуки созданы автором.
+  Звуки синтезируются кодом (WebAudio), без сэмплов и сторонних файлов.
+  Сторонних картинок, музыки и чужих персонажей нет; эмодзи рисуются
+  системными шрифтами устройства и не поставляются с игрой.
+  Копирование и использование без письменного разрешения запрещено
+  (см. LICENSE в корне репозитория и COPYRIGHT.md в этой папке).
+-->
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="author" content="Дима Густенёв (Dimasi4ek229)">
+  <meta name="copyright" content="Copyright (C) 2026 Дима Густенёв. Все права защищены.">
+  <meta name="description" content="«Карточная Дуэль» — оригинальная карточная игра с анимациями и без кубиков. Copyright (C) 2026 Дима Густенёв.">
+  <title>Карточная Дуэль — карточная игра без кубиков</title>
+  <style>
+    :root {
+      --bg: #0b0f1a; --panel: #141b2e; --line: #2a3550;
+      --text: #eef2ff; --muted: #9aa7c7;
+      --accent: #ffd166; --good: #5eead4; --danger: #ff6b6b;
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body {
+      margin: 0; min-height: 100vh; color: var(--text);
+      font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background:
+        radial-gradient(60rem 30rem at 50% -10%, #1d2c4d 0, transparent 60%),
+        radial-gradient(50rem 26rem at 85% 110%, #2a1d4d 0, transparent 60%),
+        var(--bg);
+    }
+    header.top {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+      padding: 12px clamp(14px, 4vw, 40px);
+      border-bottom: 1px solid var(--line);
+      background: rgb(10 14 24 / .85); backdrop-filter: blur(10px);
+      position: sticky; top: 0; z-index: 20;
+    }
+    header.top h1 { margin: 0; font-size: 20px; letter-spacing: .02em; }
+    header.top .sub { color: var(--muted); font-size: 13px; }
+    header.top .spacer { flex: 1; }
+    button { font: inherit; border-radius: 10px; padding: 9px 14px; color: var(--text);
+      background: var(--panel); border: 1px solid var(--line); cursor: pointer; }
+    button:hover:not(:disabled) { border-color: var(--accent); }
+    button:disabled { opacity: .45; cursor: not-allowed; }
+    button.primary { background: var(--accent); border-color: var(--accent); color: #231a02; font-weight: 800; }
+    button.ghost { background: transparent; }
+    button.diff[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 2px rgb(255 209 102 / .35); }
+
+    main.board {
+      max-width: 980px; margin: 0 auto; padding: 18px 16px 30px;
+      display: flex; flex-direction: column; gap: 14px;
+    }
+    .zone {
+      background: linear-gradient(160deg, rgb(24 34 56 / .9), rgb(16 22 38 / .92));
+      border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px;
+    }
+    .side { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+    .avatar {
+      font-size: 58px; width: 104px; height: 104px; flex: 0 0 auto;
+      display: grid; place-items: center; border-radius: 50%; position: relative;
+      background: radial-gradient(circle at 30% 30%, #2c3d63, #131c31);
+      border: 2px solid var(--line);
+    }
+    .avatar.shielded::after {
+      content: ""; position: absolute; inset: -8px; border-radius: 50%;
+      border: 3px solid #5cc8ff; box-shadow: 0 0 18px rgb(92 200 255 / .55);
+      animation: bubble 2s ease-in-out infinite;
+    }
+    @keyframes bubble { 0%,100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+    .lunge-up { animation: lungeUp .45s ease; }
+    .lunge-down { animation: lungeDown .45s ease; }
+    @keyframes lungeUp { 0% { transform: translateY(0); } 40% { transform: translateY(-26px) scale(1.08); } 100% { transform: translateY(0); } }
+    @keyframes lungeDown { 0% { transform: translateY(0); } 40% { transform: translateY(26px) scale(1.08); } 100% { transform: translateY(0); } }
+    .shake { animation: shake .4s ease; }
+    @keyframes shake { 0%,100% { transform: translateX(0); } 20% { transform: translateX(-8px); } 40% { transform: translateX(8px); } 60% { transform: translateX(-5px); } 80% { transform: translateX(5px); } }
+    body.screen-shake { animation: screenShake .35s ease; }
+    @keyframes screenShake { 0%,100% { transform: translate(0,0); } 25% { transform: translate(-4px,2px); } 50% { transform: translate(4px,-2px); } 75% { transform: translate(-3px,-2px); } }
+
+    .sideinfo { flex: 1; min-width: 220px; }
+    .name { font-weight: 800; font-size: 17px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .badge { font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line); background: #0d1322; }
+    .badge.shield { color: #9fdcff; border-color: #2b5a7a; }
+    .badge.buff { color: var(--accent); border-color: #7a5f2b; }
+    .hpbar { height: 16px; margin-top: 8px; background: #0d1322; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; }
+    .hpfill { height: 100%; width: 100%; transition: width .5s ease; }
+    #e .hpfill { background: linear-gradient(90deg, #ff6b6b, #ffb020); }
+    #p .hpfill { background: linear-gradient(90deg, #2fbf8f, #7be0a3); }
+    .hptext { font-size: 13px; color: var(--muted); margin-top: 4px; }
+    .chips { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+    .chip { font-size: 12px; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 2px 9px; background: #0d1322; }
+    .gems { display: flex; gap: 5px; align-items: center; margin-top: 8px; flex-wrap: wrap; }
+    .gem { width: 15px; height: 15px; transform: rotate(45deg); border: 1px solid var(--line); border-radius: 3px; background: #0d1322; }
+    .gem.on { background: linear-gradient(135deg, #b78cff, #7c5cff); border-color: #b78cff; box-shadow: 0 0 8px rgb(124 92 255 / .7); }
+    .tempMana { color: #d3b8ff; font-weight: 800; font-size: 13px; }
+
+    .center { display: flex; gap: 16px; align-items: stretch; justify-content: center; flex-wrap: wrap; }
+    .slot {
+      width: clamp(86px, 13vw, 124px); height: clamp(124px, 18vw, 172px);
+      border-radius: 14px; border: 2px dashed var(--line); flex: 0 0 auto;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      color: var(--muted); background: rgb(13 19 34 / .6);
+    }
+    .slot .slotBack { font-size: 44px; }
+    .slot:not(.empty) { border-style: solid; animation: pop .3s ease; }
+    @keyframes pop { 0% { transform: scale(.6) rotate(-6deg); opacity: 0; } 100% { transform: scale(1) rotate(0); opacity: 1; } }
+    .logbox { flex: 1; min-width: 240px; max-width: 460px; background: rgb(13 19 34 / .6); border: 1px solid var(--line); border-radius: 14px; padding: 10px 14px; }
+    .logbox h2 { margin: 0 0 6px; font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
+    #log { margin: 0; padding: 0; list-style: none; font-size: 13px; color: var(--muted); }
+    #log li { padding: 2px 0; border-bottom: 1px dashed rgb(42 53 80 / .6); }
+    #log li:first-child { color: var(--text); }
+
+    .handzone { display: flex; flex-direction: column; gap: 10px; }
+    .handhead { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .handhead .turn { font-weight: 800; }
+    .handhead .spacer { flex: 1; }
+    #hand {
+      display: flex; justify-content: center; align-items: flex-end; gap: 6px;
+      min-height: calc(clamp(124px, 18vw, 172px) + 26px); padding: 26px 6px 6px;
+      overflow-x: auto;
+    }
+    .card {
+      position: relative; width: clamp(86px, 13vw, 124px); height: clamp(124px, 18vw, 172px);
+      border-radius: 14px; border: 2px solid var(--line); flex: 0 0 auto;
+      background: linear-gradient(160deg, #1c2740, #121a2e); color: var(--text);
+      display: flex; flex-direction: column; align-items: center; text-align: center;
+      padding: 10px 8px 8px; cursor: pointer; font: inherit;
+      transform: rotate(var(--r, 0deg)) translateY(var(--y, 0));
+      transition: transform .18s ease, box-shadow .18s ease, filter .18s ease;
+    }
+    .card:hover:not(:disabled) { transform: rotate(0deg) translateY(-18px) scale(1.07); z-index: 6; }
+    .card .cost {
+      position: absolute; top: 6px; left: 6px; width: 26px; height: 26px; border-radius: 50%;
+      background: #7c5cff; color: #fff; display: grid; place-items: center; font-weight: 800; font-size: 14px;
+    }
+    .card .icon { font-size: clamp(28px, 4vw, 40px); margin-top: 16px; line-height: 1; }
+    .card .name { font-weight: 800; margin-top: 8px; font-size: 14px; }
+    .card .text { font-size: 12px; color: var(--muted); margin-top: 4px; }
+    .card .key { position: absolute; bottom: 6px; right: 8px; font-size: 11px; color: var(--muted); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; }
+    .card.attack { border-color: #ff8a5c; background: linear-gradient(160deg, #3d211d, #241318); }
+    .card.shield { border-color: #5cc8ff; background: linear-gradient(160deg, #16324a, #101d2e); }
+    .card.heal { border-color: #60d394; background: linear-gradient(160deg, #173a2a, #0f241a); }
+    .card.mana { border-color: #c084fc; background: linear-gradient(160deg, #2e1d47, #1a1229); }
+    .card.draw { border-color: #67e8f9; background: linear-gradient(160deg, #14333d, #0d1f26); }
+    .card.buff { border-color: #ffd166; background: linear-gradient(160deg, #3d2f14, #241c0c); }
+    .card.star { border-color: #ffd166; background: linear-gradient(160deg, #3a2a5c, #241318); }
+    .card.playable { box-shadow: 0 0 0 2px var(--accent), 0 12px 26px rgb(0 0 0 / .5); }
+    .card.locked { filter: saturate(.35) brightness(.7); cursor: not-allowed; }
+    .card.deny { animation: deny .3s ease; }
+    @keyframes deny { 0%,100% { transform: rotate(var(--r,0deg)) translateY(var(--y,0)); } 25% { transform: rotate(var(--r,0deg)) translateY(var(--y,0)) translateX(-6px); } 75% { transform: rotate(var(--r,0deg)) translateY(var(--y,0)) translateX(6px); } }
+    .card.fly { position: fixed; z-index: 60; pointer-events: none; margin: 0;
+      transition: left .45s ease, top .45s ease, transform .45s ease; }
+
+    #banner {
+      position: fixed; left: 50%; top: 38%; z-index: 50; pointer-events: none;
+      transform: translate(-50%, -50%) scale(.8); opacity: 0;
+      font-size: clamp(28px, 6vw, 52px); font-weight: 900; letter-spacing: .02em;
+      text-shadow: 0 4px 24px #000; transition: opacity .25s ease, transform .25s ease;
+    }
+    #banner.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+
+    .particle { position: fixed; width: 8px; height: 8px; border-radius: 50%; z-index: 70; pointer-events: none; animation: burst .7s ease-out forwards; }
+    @keyframes burst { 0% { transform: translate(0,0) scale(1); opacity: 1; } 100% { transform: translate(var(--dx), var(--dy)) scale(.2); opacity: 0; } }
+    .floater { position: fixed; z-index: 70; pointer-events: none; font-weight: 900; font-size: 22px;
+      transform: translate(-50%, 0); text-shadow: 0 2px 8px #000; animation: floatUp 1s ease-out forwards; }
+    .floater.dmg { color: #ff8a7a; } .floater.heal { color: #7be0a3; } .floater.shield { color: #9fdcff; }
+    @keyframes floatUp { 0% { transform: translate(-50%, 0); opacity: 0; } 15% { opacity: 1; } 100% { transform: translate(-50%, -60px); opacity: 0; } }
+
+    #confetti { position: fixed; inset: 0; pointer-events: none; z-index: 90; overflow: hidden; }
+    #confetti span { position: absolute; top: -16px; width: 10px; height: 14px; border-radius: 2px; animation: fall linear forwards; }
+    @keyframes fall { to { transform: translateY(110vh) rotate(720deg); opacity: .9; } }
+
+    .overlay { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: 16px; background: rgb(5 8 15 / .84); }
+    .panel { width: 100%; max-width: 560px; max-height: 88vh; overflow: auto;
+      background: linear-gradient(160deg, #18223a, #101828); border: 1px solid var(--line); border-radius: 18px; padding: 26px; }
+    .panel h2 { margin: 0 0 8px; font-size: 26px; }
+    .panel p { color: var(--muted); }
+    .panel .row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+    .panel ul { color: var(--muted); padding-left: 20px; }
+    .panel .rights { font-size: 13px; border-top: 1px dashed var(--line); padding-top: 12px; margin-top: 16px; }
+    .stats { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 10px; }
+    .stats div { border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; background: #0d1322; }
+    .stats b { display: block; font-size: 20px; }
+
+    footer { text-align: center; color: var(--muted); font-size: 13px; padding: 0 16px 26px; }
+    @media (max-width: 560px) {
+      .avatar { width: 84px; height: 84px; font-size: 46px; }
+      #hand { justify-content: flex-start; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      * { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <header class="top">
+    <h1>🃏 Карточная Дуэль</h1>
+    <span class="sub">карточная игра с анимациями · без кубиков</span>
+    <span class="spacer"></span>
+    <button id="soundBtn" class="ghost" type="button" title="Включить/выключить звук">🔊 Звук</button>
+    <button id="helpBtn" class="ghost" type="button">❓ Правила и права</button>
+    <button id="newBtn" class="ghost" type="button">↺ Новая игра</button>
+  </header>
+
+  <main class="board">
+    <section class="zone" id="e" aria-label="Противник">
+      <div class="side">
+        <div class="avatar" id="eAvatar">🐲</div>
+        <div class="sideinfo">
+          <div class="name">Дракон Пустоты
+            <span class="badge shield shieldBadge" hidden>🛡️ 0</span>
+            <span class="badge buff buffBadge" hidden>⚔️ +0</span>
+          </div>
+          <div class="hpbar"><div class="hpfill"></div></div>
+          <div class="hptext">30 / 30</div>
+          <div class="gems" aria-label="Мана противника"></div>
+          <div class="chips">
+            <span class="chip">🂠 Колода: <b class="deckCount">24</b></span>
+            <span class="chip">🗑 Сброс: <b class="discardCount">0</b></span>
+            <span class="chip">🖐 Карт в руке: <b class="handCount">0</b></span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="center">
+      <div id="playedCard" class="slot empty" aria-label="Сыграна карта"><span class="slotBack">🂠</span></div>
+      <div class="logbox">
+        <h2>Журнал дуэли</h2>
+        <ul id="log"><li>Нажмите «Начать дуэль».</li></ul>
+      </div>
+    </section>
+
+    <section class="zone" id="p" aria-label="Вы">
+      <div class="side">
+        <div class="avatar" id="pAvatar">🧙</div>
+        <div class="sideinfo">
+          <div class="name">Маг
+            <span class="badge shield shieldBadge" hidden>🛡️ 0</span>
+            <span class="badge buff buffBadge" hidden>⚔️ +0</span>
+          </div>
+          <div class="hpbar"><div class="hpfill"></div></div>
+          <div class="hptext">30 / 30</div>
+          <div class="gems" aria-label="Ваша мана"></div>
+          <span class="tempMana" hidden>+0</span>
+          <div class="chips">
+            <span class="chip">🂠 Колода: <b class="deckCount">24</b></span>
+            <span class="chip">🗑 Сброс: <b class="discardCount">0</b></span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="zone handzone">
+      <div class="handhead">
+        <span class="turn" id="turnLabel">Ход 1</span>
+        <span class="sub" style="color:var(--muted);font-size:13px">Клик или клавиши 1–8 — сыграть карту · E — конец хода</span>
+        <span class="spacer"></span>
+        <button id="surrenderBtn" class="ghost" type="button">🏳 Сдаться</button>
+        <button id="endTurn" class="primary" type="button">Конец хода →</button>
+      </div>
+      <div id="hand" aria-label="Ваша рука"></div>
+    </section>
+  </main>
+
+  <div id="banner" aria-live="polite"></div>
+  <div id="confetti" aria-hidden="true"></div>
+
+  <div class="overlay" id="startOverlay">
+    <div class="panel">
+      <h2>🃏 Карточная Дуэль</h2>
+      <p>Оригинальная карточная дуэль против ИИ: <b>никаких кубиков</b> — только колода, мана и карты. Сыграйте все карты, на которые хватает маны, затем жмите «Конец хода».</p>
+      <p>Сложность противника:</p>
+      <div class="row" role="group" aria-label="Сложность">
+        <button type="button" class="diff" data-diff="easy" aria-pressed="false">😊 Легко</button>
+        <button type="button" class="diff" data-diff="normal" aria-pressed="true">⚔️ Нормально</button>
+        <button type="button" class="diff" data-diff="hard" aria-pressed="false">🔥 Сложно</button>
+      </div>
+      <div class="row">
+        <button type="button" class="primary" id="startBtn">▶ Начать дуэль</button>
+      </div>
+      <p class="rights">© 2026 Дима Густенёв (Dimasi4ek229). Все права защищены. Код, названия карт, оформление и звуки — оригинальные, сторонних картинок и музыки нет. Подробнее — в «Правилах и правах».</p>
+    </div>
+  </div>
+
+  <div class="overlay" id="endOverlay" hidden>
+    <div class="panel">
+      <h2 id="endTitle">Победа!</h2>
+      <p id="endText"></p>
+      <div class="stats">
+        <div><b id="stTurns">0</b>ходов</div>
+        <div><b id="stPlayed">0</b>карт сыграно</div>
+        <div><b id="stDealt">0</b>урона нанесено</div>
+      </div>
+      <div class="row">
+        <button type="button" class="primary" id="againBtn">↺ Играть снова</button>
+        <button type="button" id="menuBtn">В меню</button>
+      </div>
+      <p class="rights">© 2026 Дима Густенёв (Dimasi4ek229). Все права защищены.</p>
+    </div>
+  </div>
+
+  <div class="overlay" id="helpOverlay" hidden>
+    <div class="panel">
+      <h2>❓ Правила и права</h2>
+      <ul>
+        <li>У вас и у дракона по 30 HP. Побеждает тот, кто первым обнулит HP противника.</li>
+        <li>Каждый ход: +1 кристалл маны (максимум 10), мана восстанавливается полностью, добор 1 карты. Рука — до 8 карт.</li>
+        <li>Карты: ⚡ атака, 🛡️ щит (поглощает урон до вашего следующего хода), 💚 лечение, 🔮 мана, 📜 добор, ⚔️ усиление урона атак.</li>
+        <li>Колода — 24 карты, тасуется честно. Кубиков нет: всё решает ваша стратегия.</li>
+        <li>Если колода пуста, сброс перемешивается обратно. Если и сброс пуст — усталость: −1 HP за карту.</li>
+      </ul>
+      <p class="rights">
+        <b>Авторские права.</b> © 2026 Дима Густенёв (Dimasi4ek229). Все права защищены.
+        «Карточная Дуэль» — оригинальная игра: код, названия карт, тексты, оформление
+        и звуки (синтезируются кодом, без сэмплов) созданы автором. Сторонних картинок,
+        музыки и чужих персонажей нет; эмодзи рисуются системными шрифтами устройства
+        и не поставляются с игрой. Копирование, использование и распространение без
+        письменного разрешения правообладателя запрещены (см. LICENSE в корне
+        репозитория и COPYRIGHT.md в папке card-game/).
+      </p>
+      <div class="row"><button type="button" class="primary" id="closeHelp">Понятно</button></div>
+    </div>
+  </div>
+
+  <footer>© 2026 Дима Густенёв (Dimasi4ek229) · «Карточная Дуэль» · Все права защищены · Сделано без кубиков — только карты</footer>
+
+  <script>
+  'use strict';
+  /* «Карточная Дуэль» — Copyright (C) 2026 Дима Густенёв. Все права защищены. */
+
+  const $ = (s, r = document) => r.querySelector(s);
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const rand = (a, b) => a + Math.random() * (b - a);
+  function shuffle(a) {
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  /* ===== Карты: все названия и тексты — оригинальные ===== */
+  const CARD_DEFS = [
+    { name: 'Искра',           icon: '⚡', cost: 1, cls: 'attack', dmg: 2,                 text: '2 урона',              count: 3 },
+    { name: 'Клинок',          icon: '🗡️', cost: 2, cls: 'attack', dmg: 4,                 text: '4 урона',              count: 3 },
+    { name: 'Огненный шар',    icon: '🔥', cost: 3, cls: 'attack', dmg: 6,                 text: '6 урона',              count: 2 },
+    { name: 'Морозная стрела', icon: '❄️', cost: 2, cls: 'attack', dmg: 3, draw: 1,        text: '3 урона, добор 1',     count: 2 },
+    { name: 'Гроза',           icon: '🌩️', cost: 5, cls: 'attack', dmg: 9,                 text: '9 урона',              count: 1 },
+    { name: 'Тёмный удар',     icon: '💀', cost: 4, cls: 'attack', dmg: 7,                 text: '7 урона',              count: 1 },
+    { name: 'Щит',             icon: '🛡️', cost: 1, cls: 'shield', shield: 4,              text: '+4 щита',              count: 2 },
+    { name: 'Ледяная стена',   icon: '🧊', cost: 3, cls: 'shield', shield: 8,              text: '+8 щитов',             count: 1 },
+    { name: 'Лечение',         icon: '💚', cost: 2, cls: 'heal',   heal: 5,                text: '+5 HP',                count: 2 },
+    { name: 'Благословение',   icon: '✨', cost: 3, cls: 'heal',   heal: 8,                text: '+8 HP',                count: 1 },
+    { name: 'Мана',            icon: '🔮', cost: 0, cls: 'mana',   mana: 2,                text: '+2 маны',              count: 2 },
+    { name: 'Свиток',          icon: '📜', cost: 1, cls: 'draw',   draw: 2,                text: 'Добор 2',              count: 2 },
+    { name: 'Воодушевление',   icon: '⚔️', cost: 1, cls: 'buff',   buff: 2,                text: '+2 к урону атак',      count: 1 },
+    { name: 'Звезда',          icon: '🌟', cost: 4, cls: 'star',   dmg: 4, shield: 4,      text: '4 урона, +4 щита',     count: 1 },
+  ];
+
+  const S = {
+    player: null, enemy: null, turn: 1, phase: 'menu',
+    busy: false, animating: false, difficulty: 'normal', sound: true,
+    stats: { played: 0, dealt: 0 },
+  };
+
+  function buildDeck() {
+    const d = [];
+    for (const c of CARD_DEFS) for (let i = 0; i < c.count; i++) d.push({ ...c });
+    return shuffle(d);
+  }
+  function newSide(maxHp) {
+    return { hp: maxHp, maxHp, shield: 0, deck: buildDeck(), hand: [], discard: [], mana: 0, maxMana: 0, attackBonus: 0 };
+  }
+  const who = side => (side === S.player ? 'Вы' : 'Противник');
+
+  /* ===== Звук: синтез кодом, без файлов и сэмплов ===== */
+  let AC = null;
+  function ac() {
+    try {
+      if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)();
+      if (AC.state === 'suspended') AC.resume();
+      return AC;
+    } catch (e) { return null; }
+  }
+  function tone(freq, dur = 0.12, type = 'sine', vol = 0.12, delay = 0) {
+    if (!S.sound) return;
+    const a = ac(); if (!a) return;
+    const t = a.currentTime + delay;
+    const o = a.createOscillator(), g = a.createGain();
+    o.type = type; o.frequency.value = freq;
+    g.gain.setValueAtTime(vol, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    o.connect(g); g.connect(a.destination);
+    o.start(t); o.stop(t + dur + 0.02);
+  }
+  const sfx = {
+    play() { tone(520, .08, 'triangle', .1); tone(780, .06, 'triangle', .06, .05); },
+    hit(big) { tone(big ? 120 : 170, .18, 'sawtooth', .16); tone(big ? 70 : 100, .22, 'square', .1, .02); },
+    shieldHit() { tone(300, .1, 'square', .08); },
+    shield() { tone(440, .12, 'sine', .1); tone(660, .12, 'sine', .08, .06); },
+    heal() { tone(660, .1, 'sine', .1); tone(880, .16, 'sine', .09, .08); },
+    mana() { tone(980, .08, 'sine', .08); tone(1240, .1, 'sine', .07, .05); },
+    draw() { tone(380, .07, 'triangle', .08); },
+    buff() { tone(392, .1, 'triangle', .1); tone(523, .12, 'triangle', .1, .07); },
+    deny() { tone(140, .12, 'square', .08); },
+    turn() { tone(440, .08, 'triangle', .07); },
+    win() { [523, 659, 784, 1046].forEach((f, i) => tone(f, .22, 'triangle', .12, i * .12)); },
+    lose() { [392, 330, 262, 196].forEach((f, i) => tone(f, .25, 'sawtooth', .09, i * .14)); },
+  };
+
+  /* ===== Эффекты и анимации ===== */
+  function centerOf(el) { const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }
+  function burst(el, color) {
+    const { x, y } = centerOf(el);
+    for (let i = 0; i < 14; i++) {
+      const s = document.createElement('span');
+      s.className = 'particle'; s.style.background = color;
+      s.style.left = x + 'px'; s.style.top = y + 'px';
+      s.style.setProperty('--dx', rand(-70, 70) + 'px');
+      s.style.setProperty('--dy', rand(-70, 70) + 'px');
+      document.body.appendChild(s);
+      setTimeout(() => s.remove(), 750);
+    }
+  }
+  function floater(el, text, cls) {
+    const { x, y } = centerOf(el);
+    const s = document.createElement('span');
+    s.className = 'floater ' + cls; s.textContent = text;
+    s.style.left = x + 'px'; s.style.top = (y - 30) + 'px';
+    document.body.appendChild(s);
+    setTimeout(() => s.remove(), 1000);
+  }
+  function shake(el) { el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); }
+  function lunge(el, dir) { el.classList.remove('lunge-up', 'lunge-down'); void el.offsetWidth; el.classList.add(dir === 'up' ? 'lunge-up' : 'lunge-down'); }
+  function screenShake() { document.body.classList.remove('screen-shake'); void document.body.offsetWidth; document.body.classList.add('screen-shake'); }
+  function confetti() {
+    const box = $('#confetti');
+    const colors = ['#ffd166', '#ff6b6b', '#5cc8ff', '#60d394', '#c084fc', '#67e8f9'];
+    for (let i = 0; i < 90; i++) {
+      const s = document.createElement('span');
+      s.style.left = Math.random() * 100 + '%';
+      s.style.background = colors[i % colors.length];
+      s.style.animationDelay = (Math.random() * 0.6) + 's';
+      s.style.animationDuration = (2 + Math.random() * 1.5) + 's';
+      box.appendChild(s);
+    }
+    setTimeout(() => { box.innerHTML = ''; }, 4200);
+  }
+  let bannerT = null;
+  function banner(text) {
+    const b = $('#banner');
+    b.textContent = text; b.classList.add('show');
+    clearTimeout(bannerT);
+    bannerT = setTimeout(() => b.classList.remove('show'), 1000);
+  }
+  function log(msg) {
+    const ul = $('#log');
+    const li = document.createElement('li');
+    li.textContent = msg;
+    ul.prepend(li);
+    while (ul.children.length > 5) ul.lastChild.remove();
+  }
+  function cardHTML(c) {
+    return `<span class="cost">${c.cost}</span><span class="icon">${c.icon}</span><span class="name">${c.name}</span><span class="text">${c.text}</span>`;
+  }
+  function revealCard(card) {
+    const slot = $('#playedCard');
+    slot.className = 'slot ' + card.cls;
+    slot.innerHTML = cardHTML(card);
+  }
+  function hideReveal() {
+    const slot = $('#playedCard');
+    slot.className = 'slot empty';
+    slot.innerHTML = '<span class="slotBack">🂠</span>';
+  }
+  function flyCard(rect, card) {
+    return new Promise(res => {
+      const slot = $('#playedCard');
+      const srect = slot.getBoundingClientRect();
+      const clone = document.createElement('div');
+      clone.className = 'card ' + card.cls + ' fly';
+      clone.innerHTML = cardHTML(card);
+      Object.assign(clone.style, { left: rect.left + 'px', top: rect.top + 'px', width: rect.width + 'px', height: rect.height + 'px' });
+      document.body.appendChild(clone);
+      requestAnimationFrame(() => {
+        clone.style.left = (srect.left + srect.width / 2 - rect.width / 2) + 'px';
+        clone.style.top = (srect.top + srect.height / 2 - rect.height / 2) + 'px';
+        clone.style.transform = 'rotate(0deg) scale(.9)';
+      });
+      setTimeout(() => { clone.remove(); res(); }, 480);
+    });
+  }
+
+  /* ===== Игровая логика ===== */
+  function drawCards(side, n) {
+    for (let i = 0; i < n; i++) {
+      if (side.hand.length >= 8) { log(who(side) + ': рука полна, карта сгорела.'); continue; }
+      if (!side.deck.length) {
+        if (!side.discard.length) {
+          side.hp -= 1;
+          floater(side === S.player ? $('#pAvatar') : $('#eAvatar'), '−1', 'dmg');
+          log(who(side) + ': усталость, −1 HP.');
+          continue;
+        }
+        side.deck = shuffle(side.discard.splice(0));
+        log(who(side) + ': колода перемешана из сброса.');
+      }
+      side.hand.push(side.deck.pop());
+    }
+  }
+  function startTurn(side) {
+    side.maxMana = Math.min(10, side.maxMana + 1);
+    side.mana = side.maxMana;
+    side.shield = 0;
+    side.attackBonus = 0;
+    drawCards(side, 1);
+  }
+  async function dealDamage(target, amount, el) {
+    let rest = amount;
+    if (target.shield > 0) {
+      const absorbed = Math.min(target.shield, rest);
+      target.shield -= absorbed; rest -= absorbed;
+      floater(el, '🛡️ −' + absorbed, 'shield');
+      sfx.shieldHit();
+      await sleep(250);
+    }
+    if (rest > 0) {
+      target.hp -= rest;
+      floater(el, '−' + rest, 'dmg');
+      shake(el);
+      sfx.hit(rest >= 7);
+      if (rest >= 7) screenShake();
+      burst(el, rest >= 7 ? '#ffb020' : '#ff6b6b');
+      if (target === S.enemy) S.stats.dealt += rest;
+      await sleep(400);
+    }
+    render();
+  }
+  async function applyCard(side, card) {
+    const foe = side === S.player ? S.enemy : S.player;
+    const selfEl = side === S.player ? $('#pAvatar') : $('#eAvatar');
+    const foeEl = side === S.player ? $('#eAvatar') : $('#pAvatar');
+    if (card.buff) {
+      side.attackBonus += card.buff;
+      log(who(side) + ': ' + card.name + ' (+' + card.buff + ' к урону атак).');
+      sfx.buff(); burst(selfEl, '#ffd166');
+      await sleep(300);
+    }
+    if (card.shield) {
+      side.shield += card.shield;
+      log(who(side) + ': ' + card.name + ' (+' + card.shield + ' щита).');
+      sfx.shield(); burst(selfEl, '#5cc8ff');
+      await sleep(300);
+    }
+    if (card.heal) {
+      const before = side.hp;
+      side.hp = Math.min(side.maxHp, side.hp + card.heal);
+      const got = side.hp - before;
+      if (got > 0) { floater(selfEl, '+' + got, 'heal'); log(who(side) + ': ' + card.name + ' (+' + got + ' HP).'); }
+      sfx.heal(); burst(selfEl, '#5eead4');
+      await sleep(350);
+    }
+    if (card.mana) {
+      side.mana += card.mana;
+      log(who(side) + ': ' + card.name + ' (+' + card.mana + ' маны).');
+      sfx.mana(); burst(selfEl, '#c084fc');
+      await sleep(250);
+    }
+    if (card.draw) {
+      drawCards(side, card.draw);
+      log(who(side) + ': ' + card.name + ' (добор ' + card.draw + ').');
+      sfx.draw();
+      await sleep(300);
+    }
+    if (card.dmg) {
+      const total = card.dmg + side.attackBonus;
+      log(who(side) + ': ' + card.name + ' — ' + total + ' урона!');
+      lunge(selfEl, side === S.player ? 'up' : 'down');
+      await sleep(180);
+      await dealDamage(foe, total, foeEl);
+    }
+    render();
+  }
+  async function playCard(side, idx, byPlayer) {
+    if (S.phase === 'over' || S.animating) return false;
+    const card = side.hand[idx];
+    if (!card || card.cost > side.mana) return false;
+    S.animating = true;
+    const fromEl = byPlayer ? $('#hand .card[data-i="' + idx + '"]') : null;
+    const rect = fromEl ? fromEl.getBoundingClientRect() : null;
+    side.hand.splice(idx, 1);
+    side.mana -= card.cost;
+    if (byPlayer) S.stats.played++;
+    sfx.play();
+    render();
+    if (byPlayer && rect) await flyCard(rect, card);
+    revealCard(card);
+    if (!byPlayer) await sleep(650);
+    await applyCard(side, card);
+    hideReveal();
+    side.discard.push(card);
+    S.animating = false;
+    render();
+    return !checkWin();
+  }
+  function aiPick() {
+    const e = S.enemy, p = S.player;
+    const playable = e.hand.map((c, i) => ({ c, i })).filter(x => x.c.cost <= e.mana);
+    if (!playable.length) return -1;
+    if (S.difficulty === 'easy') return playable[Math.floor(Math.random() * playable.length)].i;
+    for (const x of playable) {
+      if (x.c.dmg && x.c.dmg + e.attackBonus >= p.hp + p.shield) return x.i;
+    }
+    if (e.hp <= 12) { const h = playable.find(x => x.c.heal); if (h) return h.i; }
+    const ramp = playable.find(x => x.c.mana || x.c.draw);
+    if (ramp && e.mana <= 2) return ramp.i;
+    const buff = playable.find(x => x.c.buff);
+    const bigAtk = playable.filter(x => x.c.dmg).sort((a, b) => b.c.cost - a.c.cost)[0];
+    if (buff && bigAtk && bigAtk.c.cost + buff.c.cost <= e.mana) return buff.i;
+    if (bigAtk) return bigAtk.i;
+    if (e.hp <= 18) {
+      const sh = playable.filter(x => x.c.shield).sort((a, b) => b.c.shield - a.c.shield)[0];
+      if (sh) return sh.i;
+    }
+    if (ramp) return ramp.i;
+    return playable[0].i;
+  }
+  async function endTurn() {
+    if (S.phase !== 'player' || S.busy) return;
+    S.phase = 'enemy'; S.busy = true; render();
+    banner('Ход противника'); sfx.turn();
+    await sleep(700);
+    startTurn(S.enemy); render();
+    if (checkWin()) { S.busy = false; return; }
+    await sleep(400);
+    let guard = 0;
+    while (guard++ < 24) {
+      if (checkWin()) break;
+      const idx = aiPick();
+      if (idx < 0) break;
+      await playCard(S.enemy, idx, false);
+      await sleep(200);
+    }
+    if (checkWin()) { S.busy = false; return; }
+    S.turn++;
+    startTurn(S.player);
+    S.phase = 'player'; S.busy = false;
+    banner('Ваш ход'); sfx.turn();
+    render();
+  }
+  function checkWin() {
+    if (S.enemy.hp <= 0) { endGame(true); return true; }
+    if (S.player.hp <= 0) { endGame(false); return true; }
+    return false;
+  }
+  function endGame(won) {
+    S.phase = 'over'; S.busy = false; render();
+    banner(won ? 'Победа!' : 'Поражение');
+    if (won) { sfx.win(); confetti(); } else { sfx.lose(); }
+    $('#endTitle').textContent = won ? '🏆 Победа!' : '💀 Поражение';
+    $('#endText').textContent = won
+      ? 'Дракон Пустоты повержен! Отличная стратегия — без единого кубика.'
+      : 'Дракон оказался сильнее в этот раз. Попробуйте другую тактику!';
+    $('#stTurns').textContent = S.turn;
+    $('#stPlayed').textContent = S.stats.played;
+    $('#stDealt').textContent = S.stats.dealt;
+    setTimeout(() => { $('#endOverlay').hidden = false; }, 900);
+  }
+  function startGame(diff) {
+    S.difficulty = diff;
+    const eHp = diff === 'easy' ? 25 : diff === 'hard' ? 35 : 30;
+    S.player = newSide(30);
+    S.enemy = newSide(eHp);
+    S.turn = 1; S.phase = 'player'; S.busy = false; S.animating = false;
+    S.stats = { played: 0, dealt: 0 };
+    $('#log').innerHTML = '';
+    drawCards(S.player, 4);
+    drawCards(S.enemy, 4);
+    startTurn(S.player);
+    const diffName = diff === 'easy' ? 'Легко' : diff === 'hard' ? 'Сложно' : 'Нормально';
+    log('Дуэль началась! Сложность: ' + diffName + '.');
+    $('#startOverlay').hidden = true;
+    $('#endOverlay').hidden = true;
+    hideReveal();
+    render();
+    banner('Ваш ход');
+  }
+
+  /* ===== Отрисовка ===== */
+  function setSide(root, side) {
+    const hpPct = Math.max(0, side.hp / side.maxHp * 100);
+    root.querySelector('.hpfill').style.width = hpPct + '%';
+    root.querySelector('.hptext').textContent = Math.max(0, side.hp) + ' / ' + side.maxHp;
+    const sh = root.querySelector('.shieldBadge');
+    sh.hidden = side.shield <= 0; sh.textContent = '🛡️ ' + side.shield;
+    const ab = root.querySelector('.buffBadge');
+    ab.hidden = side.attackBonus <= 0; ab.textContent = '⚔️ +' + side.attackBonus;
+    root.querySelector('.deckCount').textContent = side.deck.length;
+    root.querySelector('.discardCount').textContent = side.discard.length;
+    const gems = root.querySelector('.gems');
+    gems.innerHTML = '';
+    for (let i = 0; i < 10; i++) {
+      const g = document.createElement('span');
+      g.className = 'gem' + (i < Math.min(side.mana, side.maxMana) ? ' on' : '');
+      gems.appendChild(g);
+    }
+    const tmp = root.querySelector('.tempMana');
+    if (tmp) {
+      const extra = side.mana - side.maxMana;
+      tmp.hidden = extra <= 0;
+      tmp.textContent = extra > 0 ? '+' + extra : '';
+    }
+    root.querySelector('.avatar').classList.toggle('shielded', side.shield > 0);
+  }
+  function renderHand() {
+    const handEl = $('#hand');
+    handEl.innerHTML = '';
+    const n = S.player.hand.length;
+    S.player.hand.forEach((c, i) => {
+      const off = i - (n - 1) / 2;
+      const b = document.createElement('button');
+      b.type = 'button';
+      const playable = c.cost <= S.player.mana && S.phase === 'player' && !S.busy;
+      b.className = 'card ' + c.cls + (playable ? ' playable' : ' locked');
+      b.dataset.i = i;
+      b.style.setProperty('--r', (off * 3.5) + 'deg');
+      b.style.setProperty('--y', (Math.abs(off) * 5) + 'px');
+      b.innerHTML = cardHTML(c) + `<span class="key">${i + 1}</span>`;
+      b.title = c.name + ': ' + c.text + ' (клавиша ' + (i + 1) + ')';
+      b.addEventListener('click', () => onCardClick(i));
+      handEl.appendChild(b);
+    });
+  }
+  function render() {
+    if (!S.player) return;
+    setSide($('#e'), S.enemy);
+    setSide($('#p'), S.player);
+    const hc = $('#e .handCount');
+    if (hc) hc.textContent = S.enemy.hand.length;
+    $('#turnLabel').textContent = 'Ход ' + S.turn;
+    $('#endTurn').disabled = S.phase !== 'player' || S.busy;
+    $('#surrenderBtn').disabled = S.phase !== 'player' || S.busy;
+    renderHand();
+  }
+  function denyCard(i) {
+    const el = $('#hand .card[data-i="' + i + '"]');
+    if (el) { el.classList.remove('deny'); void el.offsetWidth; el.classList.add('deny'); }
+    sfx.deny();
+  }
+  async function onCardClick(i) {
+    if (S.busy || S.phase !== 'player') return;
+    const c = S.player.hand[i];
+    if (!c) return;
+    if (c.cost > S.player.mana) { denyCard(i); return; }
+    S.busy = true; render();
+    await playCard(S.player, i, true);
+    S.busy = false; render();
+  }
+
+  /* ===== Управление ===== */
+  document.addEventListener('keydown', e => {
+    if (S.phase !== 'player' || S.busy) return;
+    const n = parseInt(e.key, 10);
+    if (n >= 1 && n <= 8) onCardClick(n - 1);
+    if (e.key === 'e' || e.key === 'E' || e.key === 'у' || e.key === 'У') endTurn();
+  });
+  $('#endTurn').addEventListener('click', endTurn);
+  $('#surrenderBtn').addEventListener('click', () => {
+    if (S.phase !== 'player' || S.busy) return;
+    log('Вы сдались.');
+    endGame(false);
+  });
+  document.querySelectorAll('.diff').forEach(b => {
+    b.addEventListener('click', () => {
+      document.querySelectorAll('.diff').forEach(x => x.setAttribute('aria-pressed', 'false'));
+      b.setAttribute('aria-pressed', 'true');
+      S.difficulty = b.dataset.diff;
+      sfx.play();
+    });
+  });
+  $('#startBtn').addEventListener('click', () => startGame(S.difficulty));
+  $('#againBtn').addEventListener('click', () => startGame(S.difficulty));
+  $('#menuBtn').addEventListener('click', () => {
+    $('#endOverlay').hidden = true;
+    $('#startOverlay').hidden = false;
+    S.phase = 'menu';
+  });
+  $('#newBtn').addEventListener('click', () => {
+    $('#endOverlay').hidden = true;
+    $('#startOverlay').hidden = false;
+    S.phase = 'menu';
+  });
+  $('#soundBtn').addEventListener('click', () => {
+    S.sound = !S.sound;
+    $('#soundBtn').textContent = S.sound ? '🔊 Звук' : '🔇 Звук';
+    if (S.sound) sfx.play();
+  });
+  $('#helpBtn').addEventListener('click', () => { $('#helpOverlay').hidden = false; });
+  $('#closeHelp').addEventListener('click', () => { $('#helpOverlay').hidden = true; });
+  </script>
+</body>
+</html>
