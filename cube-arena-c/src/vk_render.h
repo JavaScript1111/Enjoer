@@ -9,7 +9,7 @@
  * The scene is built by the core (arena_gpu_*): painter-sorted,
  * pre-shaded camera-space faces. This renderer triangulates them in
  * pixel space and rasterizes with the project's sprite.vert +
- * solid.frag / image.frag pipelines (see ca_shaders.h), then draws
+ * solid.frag / image.frag pipelines (see arena_shaders.h), then draws
  * the HUD as a textured quad from a straight-alpha overlay buffer.
  */
 #ifndef CUBE_ARENA_VK_RENDER_H

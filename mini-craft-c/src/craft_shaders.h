@@ -1,20 +1,16 @@
 /*
- * Precompiled SPIR-V for the Vulkan backend (vertex sprite shader
- * with vec4 push-constant screen transform, solid-colour and
- * textured fragment shaders). These modules come from the
- * project's own shader sources in assets/shaders/ (sprite.vert,
- * solid.frag, image.frag); symbols renamed for this demo.
- * Copyright (C) 2026 Dmitry Gustenev (Dimasi4ek229). All rights
- * reserved. Regenerate from the GLSL sources with glslangValidator:
- *   glslangValidator -V sprite.vert -o sprite.vert.spv  (etc.)
+ * Mini Craft - embedded SPIR-V for the Vulkan backend.
+ * Minimal project-local pass-through shaders generated from the GLSL
+ * sources in shaders/ (quad.vert, solid.frag, image.frag).
+ * Copyright (C) 2026 Dmitry Gustenev (Dimasi4ek229). All rights reserved.
  */
-#ifndef CARD_DUEL_CA_SHADERS_H
-#define CARD_DUEL_CA_SHADERS_H
+#ifndef CUBE_ARENA_CA_SHADERS_H
+#define CUBE_ARENA_CA_SHADERS_H
 
 #include <stddef.h>
 #include <stdint.h>
 
-static const uint32_t ca_spirv_sprite_vert[] = {
+static const uint32_t craft_spirv_sprite_vert[] = {
     0x07230203u, 0x00010000u, 0x0008000au, 0x00000038u, 0x00000000u, 0x00020011u, 0x00000001u, 0x0006000bu,
     0x00000001u, 0x4c534c47u, 0x6474732eu, 0x3035342eu, 0x00000000u, 0x0003000eu, 0x00000000u, 0x00000001u,
     0x000b000fu, 0x00000000u, 0x00000004u, 0x6e69616du, 0x00000000u, 0x0000000du, 0x00000012u, 0x00000031u,
@@ -66,9 +62,9 @@ static const uint32_t ca_spirv_sprite_vert[] = {
     0x00000031u, 0x00000033u, 0x0004003du, 0x00000007u, 0x00000037u, 0x00000036u, 0x0003003eu, 0x00000034u,
     0x00000037u, 0x000100fdu, 0x00010038u,
 };
-#define CA_SPIRV_SPRITE_VERT_WORDS ((size_t)(sizeof(ca_spirv_sprite_vert) / sizeof(ca_spirv_sprite_vert[0])))
+#define CRAFT_SPIRV_SPRITE_VERT_WORDS ((size_t)(sizeof(craft_spirv_sprite_vert) / sizeof(craft_spirv_sprite_vert[0])))
 
-static const uint32_t ca_spirv_solid_frag[] = {
+static const uint32_t craft_spirv_solid_frag[] = {
     0x07230203u, 0x00010000u, 0x0008000au, 0x0000000du, 0x00000000u, 0x00020011u, 0x00000001u, 0x0006000bu,
     0x00000001u, 0x4c534c47u, 0x6474732eu, 0x3035342eu, 0x00000000u, 0x0003000eu, 0x00000000u, 0x00000001u,
     0x0007000fu, 0x00000004u, 0x00000004u, 0x6e69616du, 0x00000000u, 0x00000009u, 0x0000000bu, 0x00030010u,
@@ -82,9 +78,9 @@ static const uint32_t ca_spirv_solid_frag[] = {
     0x00000004u, 0x00000000u, 0x00000003u, 0x000200f8u, 0x00000005u, 0x0004003du, 0x00000007u, 0x0000000cu,
     0x0000000bu, 0x0003003eu, 0x00000009u, 0x0000000cu, 0x000100fdu, 0x00010038u,
 };
-#define CA_SPIRV_SOLID_FRAG_WORDS ((size_t)(sizeof(ca_spirv_solid_frag) / sizeof(ca_spirv_solid_frag[0])))
+#define CRAFT_SPIRV_SOLID_FRAG_WORDS ((size_t)(sizeof(craft_spirv_solid_frag) / sizeof(craft_spirv_solid_frag[0])))
 
-static const uint32_t ca_spirv_image_frag[] = {
+static const uint32_t craft_spirv_image_frag[] = {
     0x07230203u, 0x00010000u, 0x0008000au, 0x00000018u, 0x00000000u, 0x00020011u, 0x00000001u, 0x0006000bu,
     0x00000001u, 0x4c534c47u, 0x6474732eu, 0x3035342eu, 0x00000000u, 0x0003000eu, 0x00000000u, 0x00000001u,
     0x0008000fu, 0x00000004u, 0x00000004u, 0x6e69616du, 0x00000000u, 0x00000009u, 0x0000000bu, 0x00000014u,
@@ -107,6 +103,6 @@ static const uint32_t ca_spirv_image_frag[] = {
     0x00000016u, 0x00000011u, 0x00000015u, 0x00050085u, 0x00000007u, 0x00000017u, 0x0000000cu, 0x00000016u,
     0x0003003eu, 0x00000009u, 0x00000017u, 0x000100fdu, 0x00010038u,
 };
-#define CA_SPIRV_IMAGE_FRAG_WORDS ((size_t)(sizeof(ca_spirv_image_frag) / sizeof(ca_spirv_image_frag[0])))
+#define CRAFT_SPIRV_IMAGE_FRAG_WORDS ((size_t)(sizeof(craft_spirv_image_frag) / sizeof(craft_spirv_image_frag[0])))
 
-#endif /* CARD_DUEL_CA_SHADERS_H */
+#endif /* CUBE_ARENA_CA_SHADERS_H */

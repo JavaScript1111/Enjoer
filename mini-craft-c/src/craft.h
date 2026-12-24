@@ -6,7 +6,7 @@
  * generation, first-person physics with AABB collision, voxel
  * raycasting (break / place), a painter-sorted software renderer for
  * the headless runner and a camera-space face list for the Vulkan
- * backend (vk_render.c, same shader interface as the main project).
+ * backend (vk_render.c, project-local shaders).
  *
  * Text is drawn with the ComicRelief outline font (OFL 1.1, baked to
  * contours in font_outlines.h). No third-party code or assets.
@@ -50,12 +50,6 @@ enum {
 #define CB_WORLD_Y 32
 #define CB_WORLD_Z 64
 
-/* Actions the platform may turn into beeps (craft_take_action). */
-enum {
-    CBACT_NONE = 0,
-    CBACT_BREAK = 1,
-    CBACT_PLACE = 2
-};
 
 typedef struct {
     /* Caller-owned framebuffer, 0xAARRGGBB pixels. */
@@ -73,7 +67,6 @@ typedef struct {
 
     int selected;          /* hotbar slot 0..5 -> block id below */
     float action_cd;
-    int action;            /* CBACT_* pending for the platform */
     int broken, placed;    /* lifetime counters (stats / tests) */
 
     /* Raycast target from the last frame step. */
@@ -91,8 +84,6 @@ void craft_frame(Craft *c, float dt, uint32_t keys, float mouse_dx, float mouse_
 /* Software render into c->fb (headless runner). */
 void craft_render(Craft *c);
 
-/* Returns pending CBACT_* and clears it. */
-int craft_take_action(Craft *c);
 
 /* Block introspection (tests / platform). */
 int craft_block(const Craft *c, int x, int y, int z);

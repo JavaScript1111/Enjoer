@@ -12,18 +12,17 @@ Copyright (C) 2026 Дима Густенёв (Dimasi4ek229). Все права �
   14 card types, the 24-card deck balance, the dragon AI heuristics.
 - Original art and presentation drawn by code: card icons, avatars,
   panels, animations, journal texts and screen layout.
-- Original sound design (system beep melodies per event).
 
 ### Third-party components
 
 - Vulkan headers in `src/vk/` - Khronos Group, Apache-2.0 OR MIT
   (see header comments in the files).
-- Shaders in `src/ca_shaders.h` - embedded SPIR-V compiled from the
-  project's own `assets/shaders/*.glsl` sources (copyright holder:
-  see LICENSE).
-  No Cubic Battle 4 content is used in this project.
+- Shaders in `src/duel_shaders.h` - embedded SPIR-V generated from
+  the project-local GLSL sources in `shaders/`. No audio files,
+  sound effects or playback code are included in this project.
 - Font outlines in `src/font_outlines.h` - ComicRelief by Natalia
-  Raices, SIL Open Font License 1.1 (see `../font/OFL.txt`).
+  Raices, SIL Open Font License 1.1 (OFL notice is embedded in the
+  font header).
 
 ### Terms
 

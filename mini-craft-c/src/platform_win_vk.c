@@ -2,10 +2,10 @@
  * Mini Craft - Win32 platform, Vulkan only.
  * Copyright (C) 2026 Dmitry Gustenev (Dimasi4ek229). All rights reserved.
  * Original code written for this project. The native window handle goes
- * straight into vkCreateWin32SurfaceKHR (same scheme as the project's
- * Vulkan backend: native window -> surface -> swapchain); no SDL, no
+ * straight into vkCreateWin32SurfaceKHR (native window -> surface ->
+ * swapchain); no SDL, no
  * software fallback. Vulkan is loaded dynamically (vulkan-1.dll) and
- * shaders are embedded SPIR-V (see ca_shaders.h), so no Vulkan SDK or
+ * shaders are embedded SPIR-V (see craft_shaders.h), so no Vulkan SDK or
  * import library is needed at build time.
  */
 #undef UNICODE
@@ -70,10 +70,6 @@ static int g_keys[256];
 static int g_capture = 0;
 static int g_pending_dx = 0, g_pending_dy = 0;
 static int g_mouse_l = 0, g_mouse_r = 0;
-
-static void beep_tone(int freq, int ms) {
-    Beep((DWORD)(freq > 20 ? freq : 20), (DWORD)(ms > 1 ? ms : 1));
-}
 
 /* ------------------------------------------------------------------ */
 /* Scene vertex builder: core GPU faces -> pixel-space triangles      */
@@ -279,7 +275,7 @@ int WINAPI WinMain(HINSTANCE hinst, HINSTANCE prev, LPSTR cmd, int show) {
     for (;;) {
         MSG msg;
         DWORD now, elapsed_ms;
-        int steps, s, act;
+        int steps, s;
 
         while (PeekMessageW(&msg, NULL, 0, 0, PM_REMOVE)) {
             if (msg.message == WM_QUIT) goto done;
@@ -384,9 +380,6 @@ int WINAPI WinMain(HINSTANCE hinst, HINSTANCE prev, LPSTR cmd, int show) {
             }
         }
 
-        act = craft_take_action(&craft);
-        if (act == CBACT_BREAK) beep_tone(180, 45);
-        else if (act == CBACT_PLACE) beep_tone(330, 45);
     }
 
 done:

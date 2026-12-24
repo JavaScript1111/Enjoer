@@ -432,10 +432,6 @@ static void log_add(Duel *d, const char *fmt, ...) {
     if (d->log_n < DUEL_LOG_LINES) d->log_n++;
 }
 
-static void sfx_on(Duel *d, int ev) {
-    if (!d->muted) d->sfx_mask |= (1 << ev);
-}
-
 static void burst(Duel *d, float cx, float cy, uint32_t col, int n) {
     int i;
     for (i = 0; i < n; i++) {
@@ -592,7 +588,6 @@ static void draw_cards(Duel *d, DuelSide *s, int enemy, int n) {
             log_add(d, "%s: колода перемешана из сброса.", enemy ? "Противник" : "Вы");
         }
         s->hand[s->hand_n++] = s->deck[--s->deck_n];
-        sfx_on(d, DSFX_DRAW);
     }
 }
 
@@ -628,7 +623,6 @@ static void start_game(Duel *d, int diff) {
             diff == DUEL_EASY ? "Легко" : (diff == DUEL_HARD ? "Сложно" : "Нормально"));
     d->phase = DUEL_PLAYER;
     set_banner(d, "Ваш ход");
-    sfx_on(d, DSFX_TURN);
 }
 
 static int check_win(Duel *d) {
@@ -638,7 +632,6 @@ static int check_win(Duel *d) {
         d->phase = DUEL_OVER;
         d->over_t = 0.9f;
         set_banner(d, "Победа!");
-        sfx_on(d, DSFX_WIN);
         return 1;
     }
     if (d->player.hp <= 0) {
@@ -646,7 +639,6 @@ static int check_win(Duel *d) {
         d->phase = DUEL_OVER;
         d->over_t = 0.9f;
         set_banner(d, "Поражение");
-        sfx_on(d, DSFX_LOSE);
         return 1;
     }
     return 0;
@@ -670,7 +662,6 @@ static void apply_card(Duel *d, DuelSide *s, int enemy, const DuelCardDef *card)
         s->attack_bonus += card->buff;
         log_add(d, "%s: %s (+%d к урону атак).", enemy ? "Противник" : "Вы",
                 card->name, card->buff);
-        sfx_on(d, DSFX_BUFF);
         burst(d, ax, ay, 0xFFD166u, 12);
         snprintf(tmp, sizeof(tmp), "+%d К УРОНУ", card->buff);
         floater(d, ax, ay - 62.0f, tmp, 0xFFD166u);
@@ -679,7 +670,6 @@ static void apply_card(Duel *d, DuelSide *s, int enemy, const DuelCardDef *card)
         s->shield += card->shield;
         log_add(d, "%s: %s (+%d щита).", enemy ? "Противник" : "Вы",
                 card->name, card->shield);
-        sfx_on(d, DSFX_SHIELD);
         burst(d, ax, ay, 0x5CC8FFu, 12);
         snprintf(tmp, sizeof(tmp), "+%d ЩИТА", card->shield);
         floater(d, ax, ay - 62.0f, tmp, 0x9FDCFFu);
@@ -695,13 +685,11 @@ static void apply_card(Duel *d, DuelSide *s, int enemy, const DuelCardDef *card)
             floater(d, ax, ay - 62.0f, tmp, 0x7BE0A3u);
             log_add(d, "%s: %s (+%d HP).", enemy ? "Противник" : "Вы", card->name, got);
         }
-        sfx_on(d, DSFX_HEAL);
         burst(d, ax, ay, 0x5EEAD4u, 12);
     }
     if (card->mana) {
         s->mana += card->mana;
         log_add(d, "%s: %s (+%d маны).", enemy ? "Противник" : "Вы", card->name, card->mana);
-        sfx_on(d, DSFX_MANA);
         burst(d, ax, ay, 0xC084FCu, 10);
         snprintf(tmp, sizeof(tmp), "+%d МАНЫ", card->mana);
         floater(d, ax, ay - 62.0f, tmp, 0xD3B8FFu);
@@ -709,7 +697,6 @@ static void apply_card(Duel *d, DuelSide *s, int enemy, const DuelCardDef *card)
     if (card->draw) {
         draw_cards(d, s, enemy, card->draw);
         log_add(d, "%s: %s (добор %d).", enemy ? "Противник" : "Вы", card->name, card->draw);
-        sfx_on(d, DSFX_DRAW);
     }
     if (card->dmg) {
         int total = card->dmg + s->attack_bonus;
@@ -722,7 +709,6 @@ static void apply_card(Duel *d, DuelSide *s, int enemy, const DuelCardDef *card)
             rest -= absorbed;
             snprintf(tmp, sizeof(tmp), "-%d ЩИТ", absorbed);
             floater(d, fx, fy - 62.0f, tmp, 0x9FDCFFu);
-            sfx_on(d, DSFX_SHIELD_HIT);
             burst(d, fx, fy, 0x5CC8FFu, 8);
         }
         if (rest > 0) {
@@ -730,7 +716,6 @@ static void apply_card(Duel *d, DuelSide *s, int enemy, const DuelCardDef *card)
             snprintf(tmp, sizeof(tmp), "-%d", rest);
             floater(d, fx, fy - 62.0f, tmp, 0xFF8A7Au);
             if (enemy) d->shake_player_t = 0.4f; else d->shake_enemy_t = 0.4f;
-            sfx_on(d, DSFX_HIT);
             burst(d, fx, fy, rest >= 7 ? 0xFFB020u : 0xFF6B6Bu, rest >= 7 ? 18 : 12);
             if (!enemy) d->stats_dealt += rest;
         }
@@ -780,7 +765,6 @@ static void start_play(Duel *d, int enemy, int idx) {
     d->fly_t = 0.0f;
     d->fly_active = 1;
     d->reveal_def = -1;
-    sfx_on(d, DSFX_PLAY);
 }
 
 static int ai_pick(Duel *d) {
@@ -852,7 +836,6 @@ static void end_player_turn(Duel *d) {
     d->seq_step = 0;
     d->phase_t = 0.7f;
     set_banner(d, "Ход противника");
-    sfx_on(d, DSFX_TURN);
 }
 
 static void end_enemy_turn(Duel *d) {
@@ -861,7 +844,6 @@ static void end_enemy_turn(Duel *d) {
     if (check_win(d)) return; /* fatigue could end it */
     d->phase = DUEL_PLAYER;
     set_banner(d, "Ваш ход");
-    sfx_on(d, DSFX_TURN);
 }
 
 /* ------------------------------------------------------------------ */
@@ -979,7 +961,6 @@ static void try_play_card(Duel *d, int idx) {
     if (g_defs[p->hand[idx]].cost > p->mana) {
         d->deny_idx = idx;
         d->deny_t = 0.3f;
-        sfx_on(d, DSFX_DENY);
         return;
     }
     start_play(d, 0, idx);
@@ -993,7 +974,6 @@ void duel_mouse_down(Duel *d, int x, int y) {
             menu_diff_rect(i, &rx, &ry, &rw, &rh);
             if (in_rect(x, y, rx, ry, rw, rh)) {
                 d->difficulty = i;
-                sfx_on(d, DSFX_TURN);
                 return;
             }
         }
@@ -1021,7 +1001,6 @@ void duel_mouse_down(Duel *d, int x, int y) {
         d->phase = DUEL_OVER;
         d->over_t = 0.9f;
         set_banner(d, "Поражение");
-        sfx_on(d, DSFX_LOSE);
         return;
     }
     for (i = 0; i < d->player.hand_n; i++) {
@@ -1041,12 +1020,6 @@ void duel_key_end_turn(Duel *d) {
 void duel_key_confirm(Duel *d) {
     if (d->phase == DUEL_MENU) start_game(d, d->difficulty);
     else if (d->phase == DUEL_OVER && d->over_t <= 0.0f) start_game(d, d->difficulty);
-}
-
-int duel_take_sfx(Duel *d) {
-    int m = d->sfx_mask;
-    d->sfx_mask = 0;
-    return m;
 }
 
 int duel_phase(const Duel *d) { return d->phase; }
@@ -1601,7 +1574,7 @@ void duel_render(Duel *d) {
             duel_start_rect(d, &bx, &by, &bw, &bh);
             draw_button(d, bx, by, bw, bh, "Начать дуэль", 1, 0);
         }
-        wrap_text(d, "© 2026 Дима Густенёв (Dimasi4ek229). Все права защищены. Код, названия карт, оформление и звуки — оригинальные, сторонних картинок и музыки нет.",
+        wrap_text(d, "© 2026 Дима Густенёв (Dimasi4ek229). Все права защищены. Код, названия карт, оформление оригинальное, сторонних картинок, музыки и звуков нет.",
                   px + 28, py + 384, pw - 56, 1, 16, 0x9AA7C7u);
     }
 

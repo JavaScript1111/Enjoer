@@ -19,7 +19,7 @@ all: headless
 headless: $(CORE) src/headless_main.c src/arena.h src/font_outlines.h
 	$(CC) $(CFLAGS) -o CubeArenaHeadless $(CORE) src/headless_main.c
 
-win_vk: $(CORE) src/vk_render.c src/platform_win_vk.c src/arena.h src/ca_shaders.h
+win_vk: $(CORE) src/vk_render.c src/platform_win_vk.c src/arena.h src/arena_shaders.h
 	$(ZIG) cc -target x86_64-windows-gnu -O2 -Wall -Wextra -o CubeArenaVK.exe \
 	    $(CORE) src/vk_render.c src/platform_win_vk.c -luser32 -lkernel32 -lm
 

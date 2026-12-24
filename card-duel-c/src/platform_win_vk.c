@@ -2,10 +2,10 @@
  * Card Duel - Win32 platform, Vulkan only.
  * Copyright (C) 2026 Dmitry Gustenev (Dimasi4ek229). All rights reserved.
  * Original code written for this project. The native window handle goes
- * straight into vkCreateWin32SurfaceKHR (same scheme as the Vulkan
- * backend in the root repo: window -> surface -> swapchain); no SDL,
+ * straight into vkCreateWin32SurfaceKHR (native window -> surface ->
+ * swapchain); no SDL,
  * no software fallback. Vulkan is loaded dynamically (vulkan-1.dll)
- * and shaders are embedded SPIR-V (see ca_shaders.h), so no Vulkan SDK
+ * and shaders are embedded SPIR-V (see duel_shaders.h), so no Vulkan SDK
  * or import library is needed at build time.
  *
  * The duel core renders into a CPU framebuffer; the Vulkan renderer
@@ -84,27 +84,6 @@ static void client_to_fb(LPARAM lp, int *fx, int *fy) {
     *fy = GET_Y_LPARAM(lp) * g_fb_h / ch;
 }
 
-static void beep_tone(int freq, int ms) {
-    Beep((DWORD)(freq > 20 ? freq : 20), (DWORD)(ms > 1 ? ms : 1));
-}
-
-static void play_sfx_mask(int mask) {
-    if (mask & (1 << DSFX_PLAY)) beep_tone(520, 45);
-    if (mask & (1 << DSFX_HIT)) beep_tone(150, 80);
-    if (mask & (1 << DSFX_SHIELD_HIT)) beep_tone(320, 45);
-    if (mask & (1 << DSFX_SHIELD)) beep_tone(440, 70);
-    if (mask & (1 << DSFX_HEAL)) beep_tone(660, 80);
-    if (mask & (1 << DSFX_MANA)) beep_tone(880, 60);
-    if (mask & (1 << DSFX_DRAW)) beep_tone(380, 40);
-    if (mask & (1 << DSFX_BUFF)) beep_tone(500, 70);
-    if (mask & (1 << DSFX_DENY)) beep_tone(140, 70);
-    if (mask & (1 << DSFX_TURN)) beep_tone(440, 50);
-    if (mask & (1 << DSFX_WIN)) {
-        beep_tone(523, 90); beep_tone(659, 90); beep_tone(784, 140);
-    }
-    if (mask & (1 << DSFX_LOSE)) beep_tone(220, 180);
-}
-
 int WINAPI WinMain(HINSTANCE hinst, HINSTANCE prev, LPSTR cmd, int show) {
     WNDCLASSW wc;
     HWND hwnd;
@@ -164,7 +143,7 @@ int WINAPI WinMain(HINSTANCE hinst, HINSTANCE prev, LPSTR cmd, int show) {
     for (;;) {
         MSG msg;
         DWORD now, elapsed_ms;
-        int steps, s, mask;
+        int steps, s;
 
         while (PeekMessageW(&msg, NULL, 0, 0, PM_REMOVE)) {
             if (msg.message == WM_QUIT) goto done;
@@ -183,8 +162,6 @@ int WINAPI WinMain(HINSTANCE hinst, HINSTANCE prev, LPSTR cmd, int show) {
                     duel_key_end_turn(&duel);
                 else if (msg.wParam == VK_RETURN)
                     duel_key_confirm(&duel);
-                else if (msg.wParam == 'M')
-                    duel.muted = !duel.muted;
             } else if (msg.message == WM_SIZE) {
                 ca_vk_resize(vk, (int)LOWORD(msg.lParam), (int)HIWORD(msg.lParam));
             }
@@ -213,8 +190,6 @@ int WINAPI WinMain(HINSTANCE hinst, HINSTANCE prev, LPSTR cmd, int show) {
             goto done;
         }
 
-        mask = duel_take_sfx(&duel);
-        if (mask) play_sfx_mask(mask);
     }
 
 done:

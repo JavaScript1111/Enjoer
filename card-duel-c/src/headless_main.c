@@ -48,7 +48,6 @@ int main(int argc, char **argv) {
     /* Autoplay: greedy first-affordable-card player vs the dragon AI. */
     while (duel_phase(&d) != DUEL_OVER && frames < 60000) {
         duel_frame(&d, 1.0f / 60.0f);
-        (void)duel_take_sfx(&d);
         if (duel_phase(&d) == DUEL_PLAYER) {
             int played = 0;
             for (i = 0; i < duel_hand_count(&d); i++) {

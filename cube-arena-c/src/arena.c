@@ -588,7 +588,6 @@ static void damage_player(Arena *a, float amount, float from_x, float from_z) {
     a->hp -= amount;
     a->hurt_t = 1.0f;
     a->last_hurt_ago = 0.0f;
-    a->sfx = ASFX_HURT;
     dx = a->px - from_x; dz = a->pz - from_z;
     len = sqrtf_(dx * dx + dz * dz);
     if (len > 0.001f) {
@@ -600,7 +599,6 @@ static void damage_player(Arena *a, float amount, float from_x, float from_z) {
         a->hp = 0.0f;
         a->state = AST_DEAD;
         a->banner = 3; a->banner_t = 1.0f;
-        a->sfx = ASFX_DEATH;
         burst(a, a->px, 1.2f, a->pz, 0xE0574B, 24, 4.0f);
     }
 }
@@ -617,13 +615,11 @@ static void damage_bot(Arena *a, ABot *bot, float amount, float kx, float kz) {
         bot->active = 0;
         a->kills++;
         a->score += 100 + a->wave * 10;
-        a->sfx = ASFX_KILL;
         burst(a, bx, 1.0f, bz, BOT_COLS[ci], 26, 5.0f);
         burst(a, bx, 1.0f, bz, 0xFFFFFF, 10, 3.0f);
         if (rng_float(a) < 0.45f)
             drop_pickup(a, bx, bz, rng_float(a) < 0.55f ? 0 : 1);
     } else {
-        a->sfx = ASFX_HIT;
     }
 }
 
@@ -650,7 +646,6 @@ void arena_reset_run(Arena *a) {
     a->intermission_on = 0; a->intermission_t = 0.0f;
     a->banner = 1; a->banner_t = 2.2f;
     a->message = 0; a->message_t = 0.0f;
-    a->sfx = ASFX_WAVE_START;
     a->state = AST_PLAY;
     drop_pickup(a, -8.0f, 10.0f, 0); /* first medkit near the start */
 }
@@ -674,7 +669,6 @@ static void player_attack(Arena *a) {
     int i;
     a->atk_cd = 0.38f;
     a->punch_t = 0.22f;
-    a->sfx = ASFX_SWING;
     for (i = 0; i < ARENA_MAX_BOTS; i++) {
         ABot *b = &a->bots[i];
         float dx, dz, dist, dot;
@@ -829,7 +823,6 @@ void arena_frame(Arena *a, float dt, uint32_t keys, float mouse_dx, float mouse_
         a->intermission_t = 2.5f;
         a->banner = 2; a->banner_t = 2.2f;
         a->score += a->wave * 50;
-        a->sfx = ASFX_WAVE_CLEAR;
     }
     if (a->intermission_on) {
         a->intermission_t -= dt;
@@ -839,7 +832,6 @@ void arena_frame(Arena *a, float dt, uint32_t keys, float mouse_dx, float mouse_
             a->spawn_queue = wave_bot_count(a->wave);
             a->spawn_t = 0.4f;
             a->banner = 1; a->banner_t = 2.2f;
-            a->sfx = ASFX_WAVE_START;
         }
     }
 
@@ -876,13 +868,11 @@ void arena_frame(Arena *a, float dt, uint32_t keys, float mouse_dx, float mouse_
             if (p->type == 0 && a->hp < a->maxhp) {
                 a->hp = minf(a->maxhp, a->hp + 30.0f);
                 a->message = 1; a->message_t = 1.6f;
-                a->sfx = ASFX_PICKUP;
                 burst(a, p->x, 1.0f, p->z, 0x3FD95F, 14, 3.0f);
                 p->active = 0;
             } else if (p->type == 1) {
                 a->boost_t = 6.0f;
                 a->message = 2; a->message_t = 1.6f;
-                a->sfx = ASFX_PICKUP;
                 burst(a, p->x, 1.0f, p->z, 0xFFD166, 14, 3.0f);
                 p->active = 0;
             }
@@ -908,11 +898,6 @@ void arena_frame(Arena *a, float dt, uint32_t keys, float mouse_dx, float mouse_
     a->prev_keys = keys;
 }
 
-int arena_sfx_take(Arena *a) {
-    int s = a->sfx;
-    a->sfx = ASFX_NONE;
-    return s;
-}
 
 /* ------------------------------------------------------------------ */
 /* Software renderer: painter-sorted shaded faces                     */

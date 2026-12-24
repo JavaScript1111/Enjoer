@@ -58,7 +58,6 @@ int main(int argc, char **argv) {
         uint32_t keys = 0;
         if (t > seconds - 0.22f) keys |= AK_SPACE;
         arena_frame(&g_arena, dt, keys, 0.0f, 0.0f);
-        (void)arena_sfx_take(&g_arena);
         t += dt;
     }
     arena_render(&g_arena);

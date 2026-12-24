@@ -1,14 +1,13 @@
 /*
  * Mini Craft - Vulkan renderer (Win32 platform).
  * Copyright (C) 2026 Dmitry Gustenev (Dimasi4ek229). All rights reserved.
- * Original code written for this project (adapted from the Cube Arena
- * demo's renderer). Vulkan is loaded dynamically through a
+ * Original code written for this project. Vulkan is loaded dynamically through a
  * platform-provided proc-address callback, so no Vulkan SDK or import
  * library is needed at build time - only the vendor headers in src/vk/
  * (Khronos, Apache-2.0 OR MIT) and a Vulkan driver at runtime.
  *
  * The scene arrives as pixel-space triangles drawn with the project's
- * sprite.vert + solid.frag / image.frag pipelines (see ca_shaders.h);
+ * sprite.vert + solid.frag / image.frag pipelines (see craft_shaders.h);
  * the HUD is drawn as a textured quad from a straight-alpha buffer.
  */
 #ifndef MINI_CRAFT_VK_RENDER_H

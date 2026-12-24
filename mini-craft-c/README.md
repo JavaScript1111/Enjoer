@@ -6,9 +6,9 @@
 классических воксельных игр: плоский мир из блоков, холмы, деревья
 и песок, один вид — вперёд, ломаем что видим, ставим куда хотим.
 
-Оконная сборка — **только Vulkan**, как в главном проекте: нативное окно
+Оконная сборка — **только Vulkan**: нативное окно
 отдаётся прямо в `vkCreateWin32SurfaceKHR`, дальше swapchain и пайплайны
-на встроенных SPIR-V шейдерах (`src/ca_shaders.h`). Никакого SDL и никаких
+на встроенных локальных SPIR-V шейдерах (`src/craft_shaders.h`). Никакого SDL и никаких
 программных fallback-ов: нет драйвера Vulkan — игра честно показывает
 ошибку и выходит.
 
@@ -16,8 +16,8 @@
 камни-валуны, песчаные низины), физика с коллизиями AABB против вокселей,
 рейкаст по сетке (алгоритм Amanatides & Woo), программный рендер для
 headless-прогона и список граней для Vulkan. Шрифт — ComicRelief
-(OFL 1.1, запечён в контуры `src/font_outlines.h`). Звуки — системные
-бипы Windows (сломал/поставил). Сторонних картинок, текстур и музыки нет —
+(OFL 1.1, запечён в контуры `src/font_outlines.h`). Звука нет:
+ни аудио файлов, ни бипов. Сторонних картинок, текстур и музыки нет —
 каждый блок красится кодом по своему цвету с лёгкой вариацией.
 
 ## Как играть
@@ -60,12 +60,13 @@ make shot                 # то же в docs/screenshot.ppm
 src/craft.h        интерфейс ядра (ввод битами, мир, GPU-доступ)
 src/craft.c        генерация мира, физика, рейкаст, рендеры, HUD
 src/font_outlines.h контуры ComicRelief (OFL) для растеризатора ядра
-src/ca_shaders.h   SPIR-V шейдеров из assets/shaders (sprite/solid/image)
+src/craft_shaders.h   SPIR-V локальных шейдеров из shaders/ (quad/solid/image)
+shaders/             локальные GLSL шейдеров (quad.vert, solid.frag, image.frag)
 src/vk_render.c/.h Vulkan-рендер: загрузка, swapchain, пайплайны, HUD-текстура
 src/vk/            заголовки Vulkan от Khronos (Apache-2.0 OR MIT)
 src/platform_win_vk.c  Win32-окно + чистый Vulkan (без fallback-ов)
 src/headless_main.c запуск без окна, снимок PPM + self-test
-tools/bake_font.py запекание шрифта в контуры
+tools/bake_font.py запекание шрифта в контуры (TTF подаётся локально)
 build_win_vk.sh / Makefile
 docs/screenshot.png снимок из headless-режима
 ```
@@ -73,6 +74,6 @@ docs/screenshot.png снимок из headless-режима
 ## Авторские права
 
 Copyright (C) 2026 Дима Густенёв (Dimasi4ek229). Все права защищены.
-Код, название, оформление, шрифт и звуки — оригинальные работы автора;
+Код, название, оформление и шрифт — оригинальные работы автора;
 сторонние ассеты не используются. Условия: [COPYRIGHT.md](COPYRIGHT.md)
 и общий [LICENSE](../LICENSE) проекта.

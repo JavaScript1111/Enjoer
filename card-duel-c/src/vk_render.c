@@ -1,15 +1,13 @@
 /*
  * Card Duel - Vulkan renderer (Win32 platform).
- * Adapted from the sibling demos' renderer (same backend core); the
- * 3D scene builders were removed, this project presents a fullscreen
- * framebuffer texture instead of scene triangles.
+ * This project presents a fullscreen framebuffer texture.
  * Copyright (C) 2026 Dmitry Gustenev (Dimasi4ek229). All rights reserved.
  * Original code written for this project; see vk_render.h.
  * Vulkan entry points are loaded dynamically; the only headers needed
  * are the vendored Khronos ones in src/vk/ (Apache-2.0 OR MIT).
  */
 #include "vk_render.h"
-#include "ca_shaders.h"
+#include "duel_shaders.h"
 
 #include <math.h>
 #include <stddef.h>
@@ -416,8 +414,8 @@ static int make_pipeline(CARender *r, const uint32_t *frag_code, size_t frag_wor
 
     memset(&smi, 0, sizeof(smi));
     smi.sType = VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO;
-    smi.codeSize = CA_SPIRV_SPRITE_VERT_WORDS * sizeof(uint32_t);
-    smi.pCode = ca_spirv_sprite_vert;
+    smi.codeSize = DUEL_SPIRV_SPRITE_VERT_WORDS * sizeof(uint32_t);
+    smi.pCode = duel_spirv_sprite_vert;
     if (!VK_OK_OR_FALSE(g_vk.create_shader_module(r->dev, &smi, NULL, &vert_mod))) goto done;
     smi.codeSize = frag_words * sizeof(uint32_t);
     smi.pCode = frag_code;
@@ -901,8 +899,8 @@ CARender *ca_vk_create(CAProcAddrFn proc_addr, void *proc_user,
     dsli.pBindings = &dslb;
     if (!VK_OK_OR_FALSE(g_vk.create_dsl(r->dev, &dsli, NULL, &r->dsl))) goto fail;
 
-    if (!make_pipeline(r, ca_spirv_solid_frag, CA_SPIRV_SOLID_FRAG_WORDS, 0, &r->pipe_solid)) goto fail;
-    if (!make_pipeline(r, ca_spirv_image_frag, CA_SPIRV_IMAGE_FRAG_WORDS, 1, &r->pipe_image)) goto fail;
+    if (!make_pipeline(r, duel_spirv_solid_frag, DUEL_SPIRV_SOLID_FRAG_WORDS, 0, &r->pipe_solid)) goto fail;
+    if (!make_pipeline(r, duel_spirv_image_frag, DUEL_SPIRV_IMAGE_FRAG_WORDS, 1, &r->pipe_image)) goto fail;
 
     if (!make_hud_resources(r)) goto fail;
 

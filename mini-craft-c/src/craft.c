@@ -623,7 +623,6 @@ static void do_actions(Craft *c, uint32_t keys, float dt) {
         c->ty > 0) {
         set_block(c, c->tx, c->ty, c->tz, CB_AIR);
         c->action_cd = 0.18f;
-        c->action = CBACT_BREAK;
         c->broken++;
         update_target(c);
     } else if ((keys & CK_PLACE) && c->action_cd <= 0.0f && c->has_target) {
@@ -637,7 +636,6 @@ static void do_actions(Craft *c, uint32_t keys, float dt) {
             if (!hit_player) {
                 set_block(c, x, y, z, g_palette[c->selected]);
                 c->action_cd = 0.18f;
-                c->action = CBACT_PLACE;
                 c->placed++;
                 update_target(c);
             }
@@ -828,11 +826,6 @@ void craft_frame(Craft *c, float dt, uint32_t keys, float mouse_dx, float mouse_
     c->prev_keys = keys;
 }
 
-int craft_take_action(Craft *c) {
-    int a = c->action;
-    c->action = CBACT_NONE;
-    return a;
-}
 
 /* ------------------------------------------------------------------ */
 /* Software renderer (headless)                                       */

@@ -5,8 +5,8 @@
  * A from-scratch port of the web card game in ../../card-game/ to a
  * native build: the same rules (24-card decks, mana crystals, shields,
  * fatigue, three AI difficulties), drawn by a software renderer into
- * a framebuffer and presented through the project's Vulkan backend
- * (Win32 window -> vkCreateWin32SurfaceKHR, embedded SPIR-V shaders).
+ * a framebuffer and presented through a small Vulkan presenter
+ * (Win32 window -> vkCreateWin32SurfaceKHR, project-local SPIR-V shaders).
  * No dice anywhere.
  *
  * Text uses the ComicRelief outline font (OFL 1.1, font_outlines.h).
@@ -42,23 +42,6 @@ enum {
     DUEL_EASY = 0,
     DUEL_NORMAL,
     DUEL_HARD
-};
-
-/* Sound events: take with duel_take_sfx(), platform maps to beeps. */
-enum {
-    DSFX_PLAY = 0,
-    DSFX_HIT,
-    DSFX_SHIELD_HIT,
-    DSFX_SHIELD,
-    DSFX_HEAL,
-    DSFX_MANA,
-    DSFX_DRAW,
-    DSFX_BUFF,
-    DSFX_DENY,
-    DSFX_TURN,
-    DSFX_WIN,
-    DSFX_LOSE,
-    DSFX_COUNT
 };
 
 #define DUEL_DEFS 14
@@ -133,7 +116,6 @@ typedef struct {
     int difficulty;
     int turn;
     int busy;          /* a card animation / enemy sequence is running */
-    int muted;
 
     DuelSide player, enemy;
     int stats_played, stats_dealt;
@@ -171,7 +153,6 @@ typedef struct {
 
     int hover_card;     /* -1 none */
     int mouse_x, mouse_y;
-    int sfx_mask;
 
     float time;
     float over_t;       /* delay before the end overlay appears */
@@ -187,8 +168,6 @@ void duel_mouse_down(Duel *d, int x, int y);   /* left button click */
 void duel_key_num(Duel *d, int idx);           /* keys 1..8 */
 void duel_key_end_turn(Duel *d);               /* E */
 void duel_key_confirm(Duel *d);                /* Enter */
-
-int duel_take_sfx(Duel *d); /* bitmask of (1<<DSFX_*), cleared on take */
 
 /* Layout getters (platform hit-testing stays in sync with the renderer;
  * the headless runner uses them to play). Rects are in framebuffer px. */

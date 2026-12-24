@@ -9,7 +9,7 @@
  * font_outlines.h); the picture is drawn by a software rasterizer
  * into a framebuffer provided by the platform layer (headless),
  * or collected as camera-space faces for the
- * Vulkan backend in vk_render.c (same shaders as the main project).
+ * Vulkan backend in vk_render.c (project-local shaders).
  *
  * The core keeps no libc dependency (own math helpers, no malloc),
  * so the same arena.c builds unchanged for the headless runner and Vulkan.
@@ -37,19 +37,6 @@
 #define AK_ESC      (1u << 13)
 #define AK_MOUSEATK (1u << 14)
 #define AK_ENTER    (1u << 15)
-
-/* Sound events: take with arena_sfx_take(), platform maps them to beeps. */
-enum {
-    ASFX_NONE = 0,
-    ASFX_SWING = 1,
-    ASFX_HIT = 2,
-    ASFX_HURT = 3,
-    ASFX_PICKUP = 4,
-    ASFX_WAVE_CLEAR = 5,
-    ASFX_WAVE_START = 6,
-    ASFX_DEATH = 7,
-    ASFX_KILL = 8
-};
 
 /* Game states. */
 enum {
@@ -131,7 +118,6 @@ typedef struct {
     int message;       /* 1 = +30 HP, 2 = speed up */
     float message_t;
 
-    int sfx;
 
     ABox boxes[ARENA_MAX_BOXES];
     int box_count;
@@ -151,8 +137,6 @@ void arena_reset_run(Arena *a);
 void arena_frame(Arena *a, float dt, uint32_t keys, float mouse_dx, float mouse_dy);
 void arena_render(Arena *a);
 
-/* Returns the pending sound event (ASFX_*) and clears it. */
-int arena_sfx_take(Arena *a);
 
 /* ------------------------------------------------------------------ */
 /* GPU path: the same scene collection the software renderer uses,    */
