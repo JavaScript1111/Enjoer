@@ -1,9 +1,0 @@
-# Build outputs (rebuild with build_win_vk.sh / make win_vk).
-# docs/screenshot.png is committed on purpose.
-MiniCraftVK.exe
-MiniCraftHeadless
-*.o
-*.ppm
-*.pdb
-*.lib
-*.exp
