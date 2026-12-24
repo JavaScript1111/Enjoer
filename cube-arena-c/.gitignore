@@ -1,8 +1,6 @@
-# Build outputs (rebuild with build_win.sh / build_wasm.sh / make).
-# web/cube_arena.wasm is committed on purpose so the web version
-# runs without a local build; docs/screenshot.png is committed too.
-CubeArena.exe
-CubeArena
+# Build outputs (rebuild with build_win_vk.sh / make win_vk).
+# docs/screenshot.png is committed on purpose.
+CubeArenaVK.exe
 CubeArenaHeadless
 *.o
 *.ppm

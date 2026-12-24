@@ -1,0 +1,9 @@
+# Build outputs (rebuild with build_win_vk.sh / make win_vk).
+# docs/screenshot.png is committed on purpose.
+CardDuelVK.exe
+CardDuelHeadless
+*.o
+*.ppm
+*.pdb
+*.lib
+*.exp

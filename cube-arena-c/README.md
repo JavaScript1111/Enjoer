@@ -1,17 +1,22 @@
-# 🧊 Cube Arena — демо на Си
+# 🧊 Cube Arena — демо на Си + Vulkan
 
 ![Cube Arena](docs/screenshot.png)
 
 Оригинальная 3D-игра на чистом **C99**: арена с кубами-ботами, волнами,
-ударами красной перчаткой, аптечками и миникартой. Картинка рисуется
-собственным программным 3D-рендером (плоские грани, сортировка художника,
-тень по нормалям, туман) прямо в кадровый буфер.
+ударами красной перчаткой, аптечками и миникартой.
+
+Оконная сборка — **только Vulkan**, как в главном проекте: нативное окно
+отдаётся прямо в `vkCreateWin32SurfaceKHR`, дальше swapchain и пайплайны
+на встроенных SPIR-V шейдерах (`src/ca_shaders.h`). Никакого SDL и никаких
+программных fallback-ов: если драйвер Vulkan не найден, игра честно
+показывает ошибку и выходит. Vulkan-пайплайны те же по интерфейсу, что у
+основного движка (вершины pos/uv/color + push-constant с размером экрана),
+но код рендера написан компактно и заново, под это демо.
 
 Игра написана **с нуля и без следов чужих игр**: свой код, своё название,
-своя раскладка арены, своя палитра цветов, шрифт 5×7 набран вручную в коде,
-звуки — системные бипы (Windows/SDL) и синтезированные тоны (веб). В репозитории
-нет сторонних картинок, музыки, моделей и чужого кода — только эти C-исходники
-и собранный из них `web/cube_arena.wasm`.
+своя раскладка арены, своя палитра. Шрифт — ComicRelief (OFL 1.1, запечён
+в контуры `src/font_outlines.h` инструментом `tools/bake_font.py`).
+Звуки — системные бипы Windows. Сторонних картинок, музыки и моделей нет.
 
 ## Как играть
 
@@ -23,31 +28,25 @@
 | Действие | Клавиша |
 |---|---|
 | Движение | `W A S D` |
-| Обзор | мышь (клик по окну/экрану) или стрелки |
+| Обзор | мышь (клик по окну) или стрелки |
 | Удар | `Space` или левая кнопка мыши |
 | Бег | `Shift` |
 | Пауза | `P` или `Esc` |
 | Помощь | `H` |
 | Заново | `R` |
 
-На телефоне в веб-версии: экранные кнопки + свайп по экрану для обзора.
-
 ## Сборка
 
-Ядро одно (`src/arena.c`, без libc: своя математика, без malloc), платформенный
-слой выбирается на сборке:
+Ядро одно (`src/arena.c`, без libc: своя математика, без malloc). Сборка
+Vulkan SDK не требует: заголовки Vulkan лежат в `src/vk/` (Khronos,
+Apache-2.0 OR MIT), а entry point-ы грузятся динамически из
+`vulkan-1.dll` в рантайме — нужен только установленный драйвер Vulkan.
 
 ```bash
-# Windows .exe (нужен zig: pip install ziglang)
-./build_win.sh            # -> CubeArena.exe
-
-# Веб (тот же zig) + локальный сервер
-./build_wasm.sh           # -> web/cube_arena.wasm (уже лежит в репозитории)
-python3 -m http.server 8080 --directory web
-# открой http://localhost:8080/
-
-# Linux/десктоп (SDL2): sudo apt install libsdl2-dev
-make sdl                  # -> ./CubeArena
+# Windows .exe с Vulkan (нужен zig: pip install ziglang)
+./build_win_vk.sh         # -> CubeArenaVK.exe
+# или то же самое через make:
+make win_vk
 
 # Headless без окна: снимок кадра в PPM + статистика в stdout
 make                      # -> ./CubeArenaHeadless
@@ -58,16 +57,17 @@ make shot                 # то же в docs/screenshot.ppm
 ## Структура
 
 ```
-src/arena.h        интерфейс ядра (ввод битами, звуки-события)
-src/arena.c        симуляция + программный рендер + HUD (весь движок)
-src/font5x7.h      шрифт 5x7, нарисованный вручную в коде
-src/platform_win.c окно Win32, GDI-блит, мышь, бипы
-src/platform_sdl.c окно SDL2, текстура, звук-синтез
-src/wasm_main.c    экспорты для WebAssembly (без импортов)
+src/arena.h        интерфейс ядра (ввод битами, звуки-события, GPU-доступ)
+src/arena.c        симуляция + программный рендер (headless) + HUD + шрифт
+src/font_outlines.h контуры ComicRelief (OFL) для растеризатора ядра
+src/font5x7.h      старый шрифт 5x7 (больше не используется ядром)
+src/ca_shaders.h   SPIR-V шейдеров из assets/shaders (sprite/solid/image)
+src/vk_render.c/.h Vulkan-рендер: загрузка, swapchain, пайплайны, HUD-текстура
+src/vk/            заголовки Vulkan от Khronos (Apache-2.0 OR MIT)
+src/platform_win_vk.c  Win32-окно + чистый Vulkan (без fallback-ов)
 src/headless_main.c запуск без окна, снимок PPM (для тестов/CI)
-web/index.html     страница: canvas + JS-клей, звук WebAudio, тач-управление
-web/cube_arena.wasm собранная игра (пересобирается build_wasm.sh)
-build_win.sh / build_wasm.sh / Makefile
+tools/bake_font.py запекание шрифта в контуры
+build_win_vk.sh / Makefile
 docs/screenshot.png снимок из headless-режима
 ```
 

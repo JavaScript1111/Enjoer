@@ -4,7 +4,7 @@
  * Written from scratch for this project; see arena.h.
  */
 #include "arena.h"
-#include "font5x7.h"
+#include "font_outlines.h"
 
 /* ------------------------------------------------------------------ */
 /* Small math helpers (core avoids libm so it also builds freestanding) */
@@ -131,10 +131,27 @@ static void put_px(Arena *a, int x, int y, uint32_t col) {
     if (x >= 0 && y >= 0 && x < a->fw && y < a->fh)
         a->fb[y * a->fw + x] = 0xFF000000u | col;
 }
+static int g_alpha_mode = 0; /* straight-alpha compositing (HUD overlay) */
+
 static void blend_px(Arena *a, int x, int y, uint32_t col, float alpha) {
     uint32_t cur, mixed;
     if (x < 0 || y < 0 || x >= a->fw || y >= a->fh) return;
     if (alpha <= 0.0f) return;
+    if (g_alpha_mode) {
+        float da, sa, oa, ia;
+        cur = a->fb[y * a->fw + x];
+        da = (float)((cur >> 24) & 0xFFu) * (1.0f / 255.0f);
+        sa = clampf(alpha, 0.0f, 1.0f);
+        oa = sa + da * (1.0f - sa);
+        ia = da * (1.0f - sa);
+        if (oa <= 0.001f) { a->fb[y * a->fw + x] = 0; return; }
+        mixed = pack_col(
+            (int)(((float)chan_r(col) * sa + (float)chan_r(cur) * ia) / oa),
+            (int)(((float)chan_g(col) * sa + (float)chan_g(cur) * ia) / oa),
+            (int)(((float)chan_b(col) * sa + (float)chan_b(cur) * ia) / oa));
+        a->fb[y * a->fw + x] = ((uint32_t)(int)(oa * 255.0f + 0.5f) << 24) | mixed;
+        return;
+    }
     if (alpha >= 1.0f) { put_px(a, x, y, col); return; }
     cur = a->fb[y * a->fw + x] & 0xFFFFFFu;
     mixed = mix_col(cur, col, alpha);
@@ -185,31 +202,199 @@ static void fill_circle_blend(Arena *a, int cx, int cy, int r, uint32_t col, flo
         }
 }
 
-static const AGlyph *glyph_for(char c) {
+/* --- Outline font: ComicRelief glyphs baked to font_outlines.h --- */
+
+static const CAFontGlyph *find_glyph(uint32_t cp) {
     int i;
-    if (c >= 'a' && c <= 'z') c = (char)(c - 'a' + 'A');
-    for (i = 0; i < A_FONT_COUNT; i++)
-        if (A_FONT[i].ch == c) return &A_FONT[i];
-    return &A_FONT[0];
+    for (i = 0; i < CA_FONT_GLYPH_COUNT; i++)
+        if (CA_FONT_GLYPHS[i].cp == cp) return &CA_FONT_GLYPHS[i];
+    return 0;
 }
+
+static int utf8_decode(const char *s, uint32_t *cp) {
+    unsigned char c = (unsigned char)s[0];
+    if (c < 0x80) { *cp = c; return 1; }
+    if ((c & 0xE0) == 0xC0 && s[1]) {
+        *cp = ((uint32_t)(c & 0x1F) << 6) | (uint32_t)((unsigned char)s[1] & 0x3F);
+        return 2;
+    }
+    if ((c & 0xF0) == 0xE0 && s[1] && s[2]) {
+        *cp = ((uint32_t)(c & 0x0F) << 12) | ((uint32_t)((unsigned char)s[1] & 0x3F) << 6) |
+              (uint32_t)((unsigned char)s[2] & 0x3F);
+        return 3;
+    }
+    if ((c & 0xF8) == 0xF0 && s[1] && s[2] && s[3]) {
+        *cp = ((uint32_t)(c & 0x07) << 18) | ((uint32_t)((unsigned char)s[1] & 0x3F) << 12) |
+              ((uint32_t)((unsigned char)s[2] & 0x3F) << 6) | (uint32_t)((unsigned char)s[3] & 0x3F);
+        return 4;
+    }
+    *cp = '?';
+    return 1;
+}
+
+/* scale=1 -> 10px em (caps ~7px, like the old 5x7 cell height). */
+static float font_factor(int scale) {
+    return (10.0f * (float)scale) / (float)CA_FONT_UPM;
+}
+
 static int text_width(const char *s, int scale) {
-    int n = 0;
-    while (s[n]) n++;
-    if (n == 0) return 0;
-    return n * 6 * scale - scale;
+    float f = font_factor(scale);
+    float w = 0.0f;
+    const char *p = s;
+    while (*p) {
+        uint32_t cp;
+        int n = utf8_decode(p, &cp);
+        const CAFontGlyph *g;
+        p += n;
+        g = find_glyph(cp);
+        if (!g) g = find_glyph('?');
+        w += g ? (float)g->advance * f : 5.0f * (float)scale;
+    }
+    return (int)(w + 0.5f);
 }
-static void draw_text(Arena *a, int x, int y, int scale, const char *s, uint32_t col) {
-    int i, row, col_i;
-    for (i = 0; s[i]; i++) {
-        const AGlyph *g = glyph_for(s[i]);
-        int gx = x + i * 6 * scale;
-        for (row = 0; row < 7; row++)
-            for (col_i = 0; col_i < 5; col_i++)
-                if (g->rows[row][col_i] == '#')
-                    fill_rect(a, gx + col_i * scale, y + row * scale,
-                              gx + (col_i + 1) * scale, y + (row + 1) * scale, col);
+
+typedef struct { float x; int dir; } ACross;
+static float g_glyph_px[1024][2];
+static float g_glyph_alpha[512];
+static ACross g_cross[512];
+
+static void raster_glyph(Arena *a, const CAFontGlyph *g, float origin_x,
+                         float baseline, float f, uint32_t col) {
+    float bw = (float)(g->maxx - g->minx);
+    float bh = (float)(g->maxy - g->miny);
+    int i, row, ss, width;
+    int x0, x1, y0, y1;
+    if (!g->pts || g->npts < 3 || g->npts > 1024) return;
+    if (bw <= 0.0f || bh <= 0.0f) return;
+
+    for (i = 0; i < g->npts; i++) {
+        float fx = (float)g->minx + (float)g->pts[2 * i] * (bw / 255.0f);
+        float fy = (float)g->miny + (float)g->pts[2 * i + 1] * (bh / 255.0f);
+        g_glyph_px[i][0] = origin_x + fx * f;
+        g_glyph_px[i][1] = baseline - fy * f;
+    }
+    x0 = (int)floorf_(g_glyph_px[0][0]);
+    x1 = x0;
+    y0 = (int)floorf_(g_glyph_px[0][1]);
+    y1 = y0;
+    for (i = 1; i < g->npts; i++) {
+        int px = (int)floorf_(g_glyph_px[i][0]);
+        int py = (int)floorf_(g_glyph_px[i][1]);
+        if (px < x0) x0 = px;
+        if (px > x1) x1 = px;
+        if (py < y0) y0 = py;
+        if (py > y1) y1 = py;
+    }
+    x1 += 1;
+    y1 += 1;
+    width = x1 - x0;
+    if (width <= 0 || width > 512) return;
+    if (x0 < 0) x0 = 0;
+    if (y0 < 0) y0 = 0;
+    if (x1 > a->fw) x1 = a->fw;
+    if (y1 > a->fh) y1 = a->fh;
+
+    for (row = y0; row < y1; row++) {
+        int px, k;
+        for (px = 0; px < width; px++) g_glyph_alpha[px] = 0.0f;
+        for (ss = 0; ss < 4; ss++) {
+            float sy = (float)row + ((float)ss + 0.5f) * 0.25f;
+            int nc = 0;
+            /* walk contours (starts[] ends with the total point count) */
+            {
+                int c, e;
+                int ncont = 0;
+                if (g->starts) {
+                    while (ncont < 512 && (int)g->starts[ncont] < (int)g->npts)
+                        ncont++;
+                }
+                for (c = 0; c < ncont; c++) {
+                    int s0 = (int)g->starts[c];
+                    int s1 = (int)g->starts[c + 1];
+                    for (e = s0; e < s1; e++) {
+                        int e2 = (e + 1 < s1) ? e + 1 : s0;
+                        float ey1 = g_glyph_px[e][1];
+                        float ey2 = g_glyph_px[e2][1];
+                        if ((ey1 <= sy && sy < ey2) || (ey2 <= sy && sy < ey1)) {
+                            float t = (sy - ey1) / (ey2 - ey1);
+                            if (nc < 512) {
+                                g_cross[nc].x = g_glyph_px[e][0] +
+                                    (g_glyph_px[e2][0] - g_glyph_px[e][0]) * t;
+                                g_cross[nc].dir = ey2 > ey1 ? 1 : -1;
+                                nc++;
+                            }
+                        }
+                    }
+                }
+            }
+            if (nc < 2) continue;
+            /* insertion sort by x */
+            for (k = 1; k < nc; k++) {
+                ACross tmp = g_cross[k];
+                int m = k - 1;
+                while (m >= 0 && g_cross[m].x > tmp.x) {
+                    g_cross[m + 1] = g_cross[m];
+                    m--;
+                }
+                g_cross[m + 1] = tmp;
+            }
+            {
+                int winding = 0;
+                float prev_x = g_cross[0].x;
+                for (k = 0; k < nc; k++) {
+                    float cx = g_cross[k].x;
+                    if (winding != 0 && cx > prev_x) {
+                        int px0 = (int)floorf_(prev_x);
+                        int px1 = (int)floorf_(cx);
+                        int q;
+                        if (px0 < x0) px0 = x0;
+                        if (px1 >= x1) px1 = x1 - 1;
+                        for (q = px0; q <= px1; q++) {
+                            float cov = minf(cx, (float)(q + 1)) - maxf(prev_x, (float)q);
+                            if (cov > 0.0f) {
+                                int idx = q - x0;
+                                if (idx >= 0 && idx < width)
+                                    g_glyph_alpha[idx] += cov * 0.25f;
+                            }
+                        }
+                    }
+                    winding += g_cross[k].dir;
+                    prev_x = cx;
+                }
+            }
+        }
+        for (px = 0; px < width; px++) {
+            float al = g_glyph_alpha[px];
+            if (al > 0.003f) {
+                int gx = x0 + px;
+                if (gx >= 0 && gx < a->fw)
+                    blend_px(a, gx, row, col, al > 1.0f ? 1.0f : al);
+            }
+        }
     }
 }
+
+static void draw_text(Arena *a, int x, int y, int scale, const char *s, uint32_t col) {
+    float f = font_factor(scale);
+    float baseline = (float)y + (float)CA_FONT_ASCENT * f;
+    float cx = (float)x;
+    const char *p = s;
+    while (*p) {
+        uint32_t cp;
+        int n = utf8_decode(p, &cp);
+        const CAFontGlyph *g;
+        p += n;
+        g = find_glyph(cp);
+        if (!g) g = find_glyph('?');
+        if (g) {
+            raster_glyph(a, g, cx, baseline, f, col);
+            cx += (float)g->advance * f;
+        } else {
+            cx += 5.0f * (float)scale;
+        }
+    }
+}
+
 static void draw_text_shadow(Arena *a, int x, int y, int scale, const char *s, uint32_t col) {
     draw_text(a, x + scale, y + scale, scale, s, 0x10131C);
     draw_text(a, x, y, scale, s, col);
@@ -737,14 +922,7 @@ typedef struct { float x, y, z; } AVec;
 
 #define ARENA_MAX_FACES 640
 #define FACE_MAXV 6
-typedef struct {
-    AVec v[FACE_MAXV];
-    int n;
-    uint32_t col;
-    float depth;
-} AFace;
-
-static AFace g_faces[ARENA_MAX_FACES];
+static ASceneFace g_faces[ARENA_MAX_FACES];
 static int g_face_count;
 static float g_focal, g_sinY, g_cosY, g_sinP, g_cosP;
 
@@ -838,7 +1016,11 @@ static void add_face(const Arena *a, const AVec pts[4], uint32_t base_col, int f
         g_faces[g_face_count].n = nout;
         g_faces[g_face_count].col = col;
         g_faces[g_face_count].depth = maxf(depth, 0.4f);
-        for (i = 0; i < nout; i++) g_faces[g_face_count].v[i] = clipped[i];
+        for (i = 0; i < nout; i++) {
+            g_faces[g_face_count].v[i].x = clipped[i].x;
+            g_faces[g_face_count].v[i].y = clipped[i].y;
+            g_faces[g_face_count].v[i].z = clipped[i].z;
+        }
         g_face_count++;
     }
 }
@@ -896,15 +1078,11 @@ static void add_billboard(const Arena *a, AVec center, AVec right, AVec up,
     add_face(a, pts, col, 1);
 }
 
-static void draw_faces(Arena *a) {
-    int i, j, k, y;
-    float sx[FACE_MAXV], sy[FACE_MAXV];
-    float cx = (float)a->fw * 0.5f;
-    float cy = (float)a->fh * 0.5f;
-
+static void sort_faces(void) {
+    int i, j;
     /* Sort far -> near (insertion sort, few hundred faces). */
     for (i = 1; i < g_face_count; i++) {
-        AFace tmp = g_faces[i];
+        ASceneFace tmp = g_faces[i];
         j = i - 1;
         while (j >= 0 && g_faces[j].depth < tmp.depth) {
             g_faces[j + 1] = g_faces[j];
@@ -912,9 +1090,16 @@ static void draw_faces(Arena *a) {
         }
         g_faces[j + 1] = tmp;
     }
+}
+
+static void draw_faces(Arena *a) {
+    int i, k, y;
+    float sx[FACE_MAXV], sy[FACE_MAXV];
+    float cx = (float)a->fw * 0.5f;
+    float cy = (float)a->fh * 0.5f;
 
     for (i = 0; i < g_face_count; i++) {
-        AFace *f = &g_faces[i];
+        ASceneFace *f = &g_faces[i];
         int ymin = a->fh, ymax = 0;
         for (k = 0; k < f->n; k++) {
             sx[k] = cx + g_focal * f->v[k].x / f->v[k].z;
@@ -962,8 +1147,8 @@ static void draw_hud(Arena *a) {
     uint32_t hp_col = mix_col(0xE03A2E, 0x3FD95F, frac);
 
     /* Top-left status panel. */
-    blend_rect(a, 12, 12, 298, 104, 0x0E1626, 0.88f);
-    rect_outline(a, 12, 12, 298, 104, 0x5E7CA6, 2);
+    blend_rect(a, 12, 12, 298, 140, 0x0E1626, 0.88f);
+    rect_outline(a, 12, 12, 298, 140, 0x5E7CA6, 2);
     draw_text_shadow(a, 22, 20, 2, "HP", 0xFFFFFF);
     fill_rect(a, 22, 44, 192, 60, 0x33161C);
     fill_rect(a, 24, 46, 24 + (int)(166.0f * frac), 58, hp_col);
@@ -972,25 +1157,25 @@ static void draw_hud(Arena *a) {
     copy_str(buf, num); append_str(buf, "/100");
     draw_text_shadow(a, 202, 44, 2, buf, 0xFFFFFF);
 
-    copy_str(buf, "WAVE ");
+    copy_str(buf, "ВОЛНА ");
     fmt_int(num, a->wave); append_str(buf, num);
-    append_str(buf, "  SCORE ");
+    append_str(buf, "  СЧЁТ ");
     fmt_int(num, a->score); append_str(buf, num);
-    draw_text_shadow(a, 22, 70, 1, buf, 0xCFE3FF);
+    draw_text_shadow(a, 22, 72, 2, buf, 0xCFE3FF);
 
-    copy_str(buf, "BOTS ");
+    copy_str(buf, "БОТОВ ");
     fmt_int(num, alive + a->spawn_queue); append_str(buf, num);
-    append_str(buf, "  KILLS ");
+    append_str(buf, "  УБИЙСТВ ");
     fmt_int(num, a->kills); append_str(buf, num);
-    if (a->boost_t > 0.0f) append_str(buf, "  SPEED UP!");
-    draw_text_shadow(a, 22, 86, 1, buf, a->boost_t > 0.0f ? 0xFFD166 : 0xCFE3FF);
+    if (a->boost_t > 0.0f) append_str(buf, "  СКОРОСТЬ!");
+    draw_text_shadow(a, 22, 102, 2, buf, a->boost_t > 0.0f ? 0xFFD166 : 0xCFE3FF);
 
     /* Top-right help panel. */
     blend_rect(a, a->fw - 262, 12, a->fw - 12, 64, 0x0E1626, 0.62f);
     rect_outline(a, a->fw - 262, 12, a->fw - 12, 64, 0x5E7CA6, 2);
-    draw_text(a, a->fw - 252, 20, 1, "WASD MOVE - MOUSE LOOK", 0xCFE3FF);
-    draw_text(a, a->fw - 252, 36, 1, "SPACE OR CLICK - HIT", 0xCFE3FF);
-    draw_text(a, a->fw - 252, 52, 1, "SHIFT RUN - P PAUSE - H HELP", 0x9FB4D8);
+    draw_text(a, a->fw - 252, 20, 1, "WASD — ДВИЖЕНИЕ, МЫШЬ — ОБЗОР", 0xCFE3FF);
+    draw_text(a, a->fw - 252, 36, 1, "ПРОБЕЛ ИЛИ КЛИК — УДАР", 0xCFE3FF);
+    draw_text(a, a->fw - 252, 52, 1, "SHIFT — БЕГ, P — ПАУЗА, H — ПОМОЩЬ", 0x9FB4D8);
 
     /* Minimap, bottom-left. */
     {
@@ -1073,16 +1258,16 @@ static void draw_hud(Arena *a) {
     /* Centre banner. */
     if (a->banner_t > 0.0f && a->banner != 0 && a->banner != 3) {
         if (a->banner == 1) {
-            copy_str(buf, "WAVE ");
+            copy_str(buf, "ВОЛНА ");
             fmt_int(num, a->wave); append_str(buf, num);
-            draw_text_center(a, a->fh / 4, 4, buf, 0xFFFFFF);
+            draw_text_center(a, a->fh / 4 - 26, 4, buf, 0xFFFFFF);
         } else if (a->banner == 2) {
-            draw_text_center(a, a->fh / 4, 4, "WAVE CLEAR!", 0xFFD166);
+            draw_text_center(a, a->fh / 4 - 26, 4, "ВОЛНА ПРОЙДЕНА!", 0xFFD166);
         }
     }
     if (a->message_t > 0.0f) {
         if (a->message == 1) draw_text_center(a, a->fh - 180, 2, "+30 HP", 0x3FD95F);
-        else if (a->message == 2) draw_text_center(a, a->fh - 180, 2, "SPEED UP!", 0xFFD166);
+        else if (a->message == 2) draw_text_center(a, a->fh - 180, 2, "СКОРОСТЬ!", 0xFFD166);
     }
 }
 
@@ -1126,31 +1311,31 @@ static void draw_state_overlays(Arena *a) {
     char buf[64], num[16];
     if (a->state == AST_PAUSE) {
         draw_overlay_panel(a, 430, 210);
-        draw_text_center(a, a->fh / 2 - 78, 4, "PAUSED", 0xFFFFFF);
-        draw_text_center(a, a->fh / 2 - 20, 2, "PRESS P TO CONTINUE", 0xCFE3FF);
-        draw_text_center(a, a->fh / 2 + 24, 1, "WASD MOVE - SPACE OR CLICK HIT - R RESTART", 0x9FB4D8);
+        draw_text_center(a, a->fh / 2 - 78, 4, "ПАУЗА", 0xFFFFFF);
+        draw_text_center(a, a->fh / 2 - 20, 2, "НАЖМИТЕ P — ПРОДОЛЖИТЬ", 0xCFE3FF);
+        draw_text_center(a, a->fh / 2 + 24, 1, "WASD — ДВИЖЕНИЕ, ПРОБЕЛ/КЛИК — УДАР, R — ЗАНОВО", 0x9FB4D8);
     } else if (a->state == AST_HELP) {
         int y = a->fh / 2 - 150;
         draw_overlay_panel(a, 560, 330);
-        draw_text_center(a, y, 3, "HOW TO PLAY", 0xFFFFFF); y += 42;
-        draw_text_center(a, y, 2, "SURVIVE THE WAVES OF CUBE BOTS", 0xCFE3FF); y += 34;
-        draw_text_center(a, y, 2, "WASD / ARROWS - MOVE, MOUSE - LOOK", 0xCFE3FF); y += 26;
-        draw_text_center(a, y, 2, "SPACE OR CLICK - PUNCH, SHIFT - RUN", 0xCFE3FF); y += 26;
-        draw_text_center(a, y, 2, "GREEN BOX +30 HP, GOLD BOX - SPEED", 0xCFE3FF); y += 26;
-        draw_text_center(a, y, 2, "P PAUSE - R RESTART - H CLOSE", 0xCFE3FF); y += 40;
-        draw_text_center(a, y, 1, "EVERY WAVE IS TOUGHER. GOOD LUCK!", 0xFFD166);
+        draw_text_center(a, y, 3, "КАК ИГРАТЬ", 0xFFFFFF); y += 42;
+        draw_text_center(a, y, 2, "ОТБИВАЙТЕСЬ ОТ ВОЛН КУБ-БОТОВ", 0xCFE3FF); y += 34;
+        draw_text_center(a, y, 2, "WASD / СТРЕЛКИ — ДВИЖЕНИЕ И ОБЗОР", 0xCFE3FF); y += 30;
+        draw_text_center(a, y, 2, "ПРОБЕЛ ИЛИ КЛИК — УДАР, SHIFT — БЕГ", 0xCFE3FF); y += 30;
+        draw_text_center(a, y, 2, "ЗЕЛЁНЫЙ ЯЩИК +30 HP, ЗОЛОТОЙ — СКОРОСТЬ", 0xCFE3FF); y += 30;
+        draw_text_center(a, y, 2, "P — ПАУЗА, R — ЗАНОВО, H — ЗАКРЫТЬ", 0xCFE3FF); y += 40;
+        draw_text_center(a, y, 1, "КАЖДАЯ ВОЛНА СИЛЬНЕЕ. УДАЧИ!", 0xFFD166);
     } else if (a->state == AST_DEAD) {
         draw_overlay_panel(a, 490, 250);
-        draw_text_center(a, a->fh / 2 - 92, 5, "YOU DIED", 0xFF5A4D);
-        copy_str(buf, "SCORE ");
+        draw_text_center(a, a->fh / 2 - 92, 5, "ВЫ ПОГИБЛИ", 0xFF5A4D);
+        copy_str(buf, "СЧЁТ ");
         fmt_int(num, a->score); append_str(buf, num);
-        append_str(buf, "  WAVE ");
+        append_str(buf, "  ВОЛНА ");
         fmt_int(num, a->wave); append_str(buf, num);
         draw_text_center(a, a->fh / 2 - 16, 2, buf, 0xFFFFFF);
-        copy_str(buf, "KILLS ");
+        copy_str(buf, "УБИЙСТВ ");
         fmt_int(num, a->kills); append_str(buf, num);
         draw_text_center(a, a->fh / 2 + 22, 2, buf, 0xCFE3FF);
-        draw_text_center(a, a->fh / 2 + 70, 2, "PRESS R TO TRY AGAIN", 0xFFD166);
+        draw_text_center(a, a->fh / 2 + 70, 2, "НАЖМИТЕ R — ЕЩЁ РАЗ", 0xFFD166);
     }
 }
 
@@ -1158,47 +1343,19 @@ static void draw_state_overlays(Arena *a) {
 /* Render                                                             */
 /* ------------------------------------------------------------------ */
 
-void arena_render(Arena *a) {
-    int i, x, y;
-    float horizon_y;
-    AVec right_w, fwd_full, up_w;
+static AVec g_rightW, g_upW;
 
-    if (!a->fb || a->fw <= 0 || a->fh <= 0) return;
-
+static void scene_begin(Arena *a) {
     a->eye_y = 1.62f + sinf_(a->bob_phase * 2.0f) * 0.045f * a->bob_amt;
     g_sinY = sinf_(a->yaw); g_cosY = cosf_(a->yaw);
     g_sinP = sinf_(a->pitch); g_cosP = cosf_(a->pitch);
     g_focal = (float)a->fh * 0.5f / 0.767327f;
     g_face_count = 0;
 
-    /* Sky gradient. */
-    horizon_y = (float)a->fh * 0.5f + g_focal * (g_sinP / maxf(g_cosP, 0.001f));
-    for (y = 0; y < a->fh; y++) {
-        uint32_t col;
-        if ((float)y < horizon_y) {
-            float t = horizon_y > 1.0f ? (float)y / horizon_y : 1.0f;
-            col = mix_col(0x4A82C8, 0xBCD3E8, clampf(t, 0.0f, 1.0f));
-        } else {
-            col = 0xBCD3E8;
-        }
-        for (x = 0; x < a->fw; x++) a->fb[y * a->fw + x] = 0xFF000000u | col;
-    }
+}
 
-    /* Sun (drawn before the world so walls can occlude it). */
-    {
-        AVec sun_pos = vec3(a->px - 0.35f * 60.0f, a->eye_y + 0.42f * 60.0f, a->pz - 0.84f * 60.0f);
-        AVec sc = world_to_cam(a, sun_pos);
-        if (sc.z > 1.0f) {
-            int sxp = a->fw / 2 + (int)(g_focal * sc.x / sc.z);
-            int syp = a->fh / 2 - (int)(g_focal * sc.y / sc.z);
-            int r = (int)clampf(g_focal * 0.045f, 8.0f, 42.0f);
-            if (sxp > -r * 2 && sxp < a->fw + r * 2 && syp > -r * 2 && syp < a->fh + r * 2) {
-                fill_circle_blend(a, sxp, syp, r * 2, 0xFFE9A8, 0.20f);
-                fill_circle_blend(a, sxp, syp, r, 0xFFDD77, 0.95f);
-            }
-        }
-    }
-
+static void collect_world(Arena *a) {
+    int i;
     /* Ground far outside the arena, then the checker floor. */
     {
         AVec pts[4];
@@ -1255,9 +1412,9 @@ void arena_render(Arena *a) {
     }
 
     /* Camera basis for billboards (health bars). */
-    right_w = vec3(g_cosY, 0.0f, -g_sinY);
-    fwd_full = vec3(-g_sinY * g_cosP, g_sinP, -g_cosY * g_cosP);
-    up_w = vcross(right_w, fwd_full);
+    g_rightW = vec3(g_cosY, 0.0f, -g_sinY);
+    { AVec fwd_full = vec3(-g_sinY * g_cosP, g_sinP, -g_cosY * g_cosP);
+      g_upW = vcross(g_rightW, fwd_full); }
 
     /* Bots: body, head, cap, arms, eyes, health bar. */
     for (i = 0; i < ARENA_MAX_BOTS; i++) {
@@ -1301,16 +1458,52 @@ void arena_render(Arena *a) {
             AVec center = vec3(rx, 2.3f, rz);
             float frac = clampf(b->hp / b->maxhp, 0.0f, 1.0f);
             float hwf = 0.55f * frac;
-            AVec fg_center = vec3(center.x + right_w.x * (hwf - 0.55f),
-                                  center.y + right_w.y * (hwf - 0.55f),
-                                  center.z + right_w.z * (hwf - 0.55f));
-            add_billboard(a, center, right_w, up_w, 0.55f, 0.09f, 0x30161A);
+            AVec fg_center = vec3(center.x + g_rightW.x * (hwf - 0.55f),
+                                  center.y + g_rightW.y * (hwf - 0.55f),
+                                  center.z + g_rightW.z * (hwf - 0.55f));
+            add_billboard(a, center, g_rightW, g_upW, 0.55f, 0.09f, 0x30161A);
             if (hwf > 0.01f)
-                add_billboard(a, fg_center, right_w, up_w, hwf, 0.09f,
+                add_billboard(a, fg_center, g_rightW, g_upW, hwf, 0.09f,
                               mix_col(0xE03A2E, 0x3FD95F, frac));
         }
     }
+}
 
+void arena_render(Arena *a) {
+    int i, x, y;
+    float horizon_y;
+    if (!a->fb || a->fw <= 0 || a->fh <= 0) return;
+    scene_begin(a);
+    /* Sky gradient. */
+    horizon_y = (float)a->fh * 0.5f + g_focal * (g_sinP / maxf(g_cosP, 0.001f));
+    for (y = 0; y < a->fh; y++) {
+        uint32_t col;
+        if ((float)y < horizon_y) {
+            float t = horizon_y > 1.0f ? (float)y / horizon_y : 1.0f;
+            col = mix_col(0x4A82C8, 0xBCD3E8, clampf(t, 0.0f, 1.0f));
+        } else {
+            col = 0xBCD3E8;
+        }
+        for (x = 0; x < a->fw; x++) a->fb[y * a->fw + x] = 0xFF000000u | col;
+    }
+
+    /* Sun (drawn before the world so walls can occlude it). */
+    {
+        AVec sun_pos = vec3(a->px - 0.35f * 60.0f, a->eye_y + 0.42f * 60.0f, a->pz - 0.84f * 60.0f);
+        AVec sc = world_to_cam(a, sun_pos);
+        if (sc.z > 1.0f) {
+            int sxp = a->fw / 2 + (int)(g_focal * sc.x / sc.z);
+            int syp = a->fh / 2 - (int)(g_focal * sc.y / sc.z);
+            int r = (int)clampf(g_focal * 0.045f, 8.0f, 42.0f);
+            if (sxp > -r * 2 && sxp < a->fw + r * 2 && syp > -r * 2 && syp < a->fh + r * 2) {
+                fill_circle_blend(a, sxp, syp, r * 2, 0xFFE9A8, 0.20f);
+                fill_circle_blend(a, sxp, syp, r, 0xFFDD77, 0.95f);
+            }
+        }
+    }
+
+    collect_world(a);
+    sort_faces();
     draw_faces(a);
 
     /* Particles (screen-space squares sized by depth). */
@@ -1335,4 +1528,77 @@ void arena_render(Arena *a) {
         draw_hud(a);
     }
     draw_state_overlays(a);
+}
+
+/* ------------------------------------------------------------------ */
+/* GPU path accessors (see arena.h). The face list is filled by       */
+/* arena_gpu_prepare() exactly like the software renderer fills it.   */
+/* ------------------------------------------------------------------ */
+
+void arena_gpu_prepare(Arena *a) {
+    if (!a->fb) return;
+    scene_begin(a);
+    collect_world(a);
+    sort_faces();
+}
+
+const ASceneFace *arena_gpu_faces(Arena *a, int *count_out) {
+    (void)a;
+    if (count_out) *count_out = g_face_count;
+    return g_faces;
+}
+
+float arena_gpu_focal(Arena *a) {
+    (void)a;
+    return g_focal;
+}
+
+void arena_gpu_project(Arena *a, float cx, float cy, float cz, float *sx, float *sy) {
+    if (cz < 0.001f) cz = 0.001f;
+    *sx = (float)a->fw * 0.5f + g_focal * cx / cz;
+    *sy = (float)a->fh * 0.5f - g_focal * cy / cz;
+}
+
+int arena_gpu_world_to_screen(Arena *a, float wx, float wy, float wz,
+                              float *sx, float *sy, float *depth) {
+    AVec c = world_to_cam(a, vec3(wx, wy, wz));
+    if (depth) *depth = c.z;
+    if (c.z < 0.3f) return 0;
+    arena_gpu_project(a, c.x, c.y, c.z, sx, sy);
+    return 1;
+}
+
+void arena_gpu_sky(Arena *a, float *horizon_y, uint32_t *top, uint32_t *horizon) {
+    if (horizon_y)
+        *horizon_y = (float)a->fh * 0.5f +
+                     g_focal * (g_sinP / maxf(g_cosP, 0.001f));
+    if (top) *top = 0x4A82C8;
+    if (horizon) *horizon = 0xBCD3E8;
+}
+
+int arena_gpu_sun(Arena *a, float *sx, float *sy, float *radius_px) {
+    AVec sun_pos = vec3(a->px - 0.35f * 60.0f, a->eye_y + 0.42f * 60.0f,
+                        a->pz - 0.84f * 60.0f);
+    AVec sc = world_to_cam(a, sun_pos);
+    if (sc.z <= 1.0f) return 0;
+    arena_gpu_project(a, sc.x, sc.y, sc.z, sx, sy);
+    if (radius_px)
+        *radius_px = clampf(g_focal * 0.045f, 8.0f, 42.0f);
+    return 1;
+}
+
+void arena_render_overlay(Arena *a, uint32_t *fb) {
+    uint32_t *save = a->fb;
+    int i, n = a->fw * a->fh;
+    if (!fb || a->fw <= 0 || a->fh <= 0) return;
+    for (i = 0; i < n; i++) fb[i] = 0;
+    g_alpha_mode = 1;
+    a->fb = fb;
+    if (a->state != AST_DEAD) {
+        draw_glove(a);
+        draw_hud(a);
+    }
+    draw_state_overlays(a);
+    g_alpha_mode = 0;
+    a->fb = save;
 }

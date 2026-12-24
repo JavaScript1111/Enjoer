@@ -24,17 +24,33 @@ Copyright (C) 2026 Дима Густенёв (Dimasi4ek229). Все права �
 ## C-демо «Cube Arena» (без следов оригинала)
 
 В папке [cube-arena-c/](cube-arena-c/) — отдельное демо на чистом **C99**:
-3D-арена с кубами-ботами и волнами, написанная с нуля. Картинка рисуется
-собственным программным рендером в кадровый буфер, без библиотек графики
-в ядре; платформенные слои — Win32 (`CubeArena.exe`), SDL2 и WebAssembly
-(игра работает прямо в браузере). Никакого стороннего кода, картинок и музыки:
-шрифт 5×7 набран вручную в коде, звуки — системные бипы и синтез.
+3D-арена с кубами-ботами и волнами, написанная с нуля. Оконная сборка —
+только Vulkan: нативное Win32-окно напрямую в `vkCreateWin32SurfaceKHR`,
+шейдеры встроены SPIR-V-массивами (без SDL, без программных fallback-ов).
+Никакого стороннего кода, картинок и музыки: шрифт ComicRelief запечён
+в контуры, звуки — системные бипы Windows.
 
-* **Запуск:** `CubeArena.exe` из `./build_win.sh` (нужен zig), веб-версия —
-  `python3 -m http.server 8080 --directory cube-arena-c/web`, Linux —
-  `make sdl` (нужен libsdl2-dev).
+* **Запуск:** `CubeArenaVK.exe` из `./build_win_vk.sh` (нужен zig
+  и установленный драйвер Vulkan).
 * **Правила, сборка и права:** [cube-arena-c/README.md](cube-arena-c/README.md)
   и [cube-arena-c/COPYRIGHT.md](cube-arena-c/COPYRIGHT.md).
+
+**C99 + Vulkan «Карточная Дуэль»** (нативный порт туда же, в папку [card-duel-c/](card-duel-c/)):
+та же карточная игра без кубиков, но на чистом C99 + Vulkan — Win32-окно →
+`vkCreateWin32SurfaceKHR`, шейдеры проекта в SPIR-V, шрифт ComicRelief.
+Запуск: `./build_win_vk.sh` → `CardDuelVK.exe` (нужен zig и драйвер Vulkan);
+headless-автопроигрывание партии — `CardDuelHeadless`.
+Подробности: [card-duel-c/README.md](card-duel-c/README.md) и
+[card-duel-c/COPYRIGHT.md](card-duel-c/COPYRIGHT.md).
+
+В папке [mini-craft-c/](mini-craft-c/) — ещё одно демо на чистом **C99 + Vulkan**:
+«Мини-Крафт», простой 3D-воксель от первого лица в духе первых версий
+классических воксельных игр — холмы и деревья, ломать/ставить блоки,
+хотбар из шести блоков. Оконная сборка — только Vulkan без fallback-ов
+(`MiniCraftVK.exe` из `./build_win_vk.sh`, нужен zig и драйвер Vulkan).
+
+* **Правила, сборка и права:** [mini-craft-c/README.md](mini-craft-c/README.md)
+  и [mini-craft-c/COPYRIGHT.md](mini-craft-c/COPYRIGHT.md).
 
 Copyright (C) 2026 Дима Густенёв (Dimasi4ek229). Все права защищены — на тех же
 условиях, что и остальной проект (см. [LICENSE](LICENSE)).

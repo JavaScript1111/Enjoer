@@ -14,7 +14,11 @@
 <html lang="ru">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#0b0f1a">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="color-scheme" content="dark">
   <meta name="author" content="Дима Густенёв (Dimasi4ek229)">
   <meta name="copyright" content="Copyright (C) 2026 Дима Густенёв. Все права защищены.">
@@ -26,10 +30,12 @@
       --text: #eef2ff; --muted: #9aa7c7;
       --accent: #ffd166; --good: #5eead4; --danger: #ff6b6b;
     }
-    * { box-sizing: border-box; }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html { height: 100%; overscroll-behavior: none; }
     [hidden] { display: none !important; }
     body {
-      margin: 0; min-height: 100vh; color: var(--text);
+      margin: 0; min-height: 100vh; min-height: 100dvh; color: var(--text);
+      overscroll-behavior: none; touch-action: manipulation;
       font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
       background:
         radial-gradient(60rem 30rem at 50% -10%, #1d2c4d 0, transparent 60%),
@@ -46,7 +52,8 @@
     header.top h1 { margin: 0; font-size: 20px; letter-spacing: .02em; }
     header.top .sub { color: var(--muted); font-size: 13px; }
     header.top .spacer { flex: 1; }
-    button { font: inherit; border-radius: 10px; padding: 9px 14px; color: var(--text);
+    button { font: inherit; border-radius: 10px; padding: 9px 14px; min-height: 42px; color: var(--text);
+      touch-action: manipulation;
       background: var(--panel); border: 1px solid var(--line); cursor: pointer; }
     button:hover:not(:disabled) { border-color: var(--accent); }
     button:disabled { opacity: .45; cursor: not-allowed; }
@@ -124,14 +131,18 @@
     #hand {
       display: flex; justify-content: center; align-items: flex-end; gap: 6px;
       min-height: calc(clamp(124px, 18vw, 172px) + 26px); padding: 26px 6px 6px;
-      overflow-x: auto;
+      overflow-x: auto; touch-action: pan-x pan-y; overscroll-behavior-x: contain;
+      -webkit-overflow-scrolling: touch; scroll-snap-type: x proximity;
+      scrollbar-width: none;
     }
+    #hand::-webkit-scrollbar { display: none; }
     .card {
       position: relative; width: clamp(86px, 13vw, 124px); height: clamp(124px, 18vw, 172px);
       border-radius: 14px; border: 2px solid var(--line); flex: 0 0 auto;
       background: linear-gradient(160deg, #1c2740, #121a2e); color: var(--text);
       display: flex; flex-direction: column; align-items: center; text-align: center;
       padding: 10px 8px 8px; cursor: pointer; font: inherit;
+      touch-action: manipulation; scroll-snap-align: center; user-select: none; -webkit-user-select: none;
       transform: rotate(var(--r, 0deg)) translateY(var(--y, 0));
       transition: transform .18s ease, box-shadow .18s ease, filter .18s ease;
     }
@@ -177,8 +188,10 @@
     #confetti span { position: absolute; top: -16px; width: 10px; height: 14px; border-radius: 2px; animation: fall linear forwards; }
     @keyframes fall { to { transform: translateY(110vh) rotate(720deg); opacity: .9; } }
 
-    .overlay { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: 16px; background: rgb(5 8 15 / .84); }
-    .panel { width: 100%; max-width: 560px; max-height: 88vh; overflow: auto;
+    .overlay { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center;
+      padding: calc(12px + env(safe-area-inset-top, 0px)) calc(12px + env(safe-area-inset-right, 0px)) calc(12px + env(safe-area-inset-bottom, 0px)) calc(12px + env(safe-area-inset-left, 0px));
+      background: rgb(5 8 15 / .84); overscroll-behavior: contain; }
+    .panel { width: 100%; max-width: 560px; max-height: 88vh; max-height: 88dvh; overflow: auto; overscroll-behavior: contain;
       background: linear-gradient(160deg, #18223a, #101828); border: 1px solid var(--line); border-radius: 18px; padding: 26px; }
     .panel h2 { margin: 0 0 8px; font-size: 26px; }
     .panel p { color: var(--muted); }
@@ -190,9 +203,46 @@
     .stats b { display: block; font-size: 20px; }
 
     footer { text-align: center; color: var(--muted); font-size: 13px; padding: 0 16px 26px; }
+    @media (hover: none) {
+      .card:active:not(:disabled) { transform: rotate(0deg) translateY(-14px) scale(1.06); z-index: 6; }
+      button { min-height: 48px; }
+      button:active:not(:disabled) { filter: brightness(1.3); }
+    }
     @media (max-width: 560px) {
-      .avatar { width: 84px; height: 84px; font-size: 46px; }
-      #hand { justify-content: flex-start; }
+      header.top { padding: 10px 12px; gap: 8px; }
+      header.top h1 { font-size: 18px; }
+      header.top .sub { display: none; }
+      main.board { padding: 10px 10px calc(14px + env(safe-area-inset-bottom, 0px)); gap: 10px; }
+      .zone { padding: 10px 12px; border-radius: 14px; }
+      .avatar { width: 64px; height: 64px; font-size: 36px; }
+      .side { gap: 10px; flex-wrap: nowrap; }
+      .sideinfo { min-width: 0; }
+      .name { font-size: 15px; }
+      .center { flex-direction: column; align-items: center; gap: 10px; }
+      .logbox { min-width: 0; width: 100%; max-width: none; }
+      #log { max-height: 132px; overflow-y: auto; overscroll-behavior: contain; }
+      #hand { justify-content: flex-start; padding: 18px 2px 4px; min-height: 178px; }
+      .card { width: 108px; height: 154px; }
+      .slot { width: 108px; height: 154px; }
+      .card .name { font-size: 13px; }
+      .card .text { font-size: 11.5px; }
+      .handhead #endTurn { flex: 1 1 100%; order: 5; min-height: 56px; font-size: 17px; font-weight: 800; }
+      .handhead #surrenderBtn { order: 4; }
+      .panel { padding: 20px 16px; border-radius: 16px; }
+      .panel h2 { font-size: 22px; }
+      .panel .row button { flex: 1 1 auto; min-height: 54px; font-size: 16px; }
+      .chip { font-size: 11px; }
+    }
+    @media (max-height: 500px) and (orientation: landscape) {
+      header.top { padding: 6px 14px; }
+      header.top h1 { font-size: 16px; }
+      main.board { padding: 8px 12px 10px; gap: 8px; }
+      .avatar { width: 56px; height: 56px; font-size: 32px; }
+      .card { width: 96px; height: 132px; }
+      .slot { width: 96px; height: 132px; }
+      #hand { min-height: 152px; padding-top: 14px; }
+      #log { max-height: 96px; overflow-y: auto; }
+      .handhead #endTurn { min-height: 48px; }
     }
     @media (prefers-reduced-motion: reduce) {
       * { animation-duration: .01ms !important; transition-duration: .01ms !important; }
@@ -261,7 +311,7 @@
     <section class="zone handzone">
       <div class="handhead">
         <span class="turn" id="turnLabel">Ход 1</span>
-        <span class="sub" style="color:var(--muted);font-size:13px">Клик или клавиши 1–8 — сыграть карту · E — конец хода</span>
+        <span class="sub" style="color:var(--muted);font-size:13px">Нажмите на карту, чтобы сыграть · клавиши 1–8 и E — на клавиатуре</span>
         <span class="spacer"></span>
         <button id="surrenderBtn" class="ghost" type="button">🏳 Сдаться</button>
         <button id="endTurn" class="primary" type="button">Конец хода →</button>

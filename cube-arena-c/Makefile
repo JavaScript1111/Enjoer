@@ -1,10 +1,10 @@
 # Cube Arena - build helper.
 # Copyright (C) 2026 Dmitry Gustenev (Dimasi4ek229). All rights reserved.
+# Pure C99 + Vulkan: the windowed build is Win32 + Vulkan only.
 #
 #   make            headless runner (no window, writes PPM snapshots)
-#   make sdl        windowed Linux/desktop build (needs: sudo apt install libsdl2-dev)
-#   make windows    CubeArena.exe via zig (needs: pip install ziglang)
-#   make wasm       web/cube_arena.wasm via zig
+#   make win_vk     CubeArenaVK.exe (Win32 + Vulkan via zig; no Vulkan SDK
+#                   needed - entry points are loaded dynamically)
 #   make shot       render docs/screenshot.ppm with the headless runner
 #   make clean
 
@@ -16,24 +16,17 @@ CORE = src/arena.c
 
 all: headless
 
-headless: $(CORE) src/headless_main.c src/arena.h src/font5x7.h
+headless: $(CORE) src/headless_main.c src/arena.h src/font_outlines.h
 	$(CC) $(CFLAGS) -o CubeArenaHeadless $(CORE) src/headless_main.c
 
-sdl: $(CORE) src/platform_sdl.c src/arena.h src/font5x7.h
-	$(CC) $(CFLAGS) -o CubeArena $(CORE) src/platform_sdl.c `pkg-config --cflags --libs sdl2` -lm
-
-windows: $(CORE) src/platform_win.c src/arena.h src/font5x7.h
-	$(ZIG) cc -target x86_64-windows-gnu -O2 -Wall -Wextra -o CubeArena.exe \
-	    $(CORE) src/platform_win.c -luser32 -lkernel32 -lgdi32
-
-wasm: $(CORE) src/wasm_main.c src/arena.h src/font5x7.h
-	$(ZIG) cc -target wasm32-freestanding -O2 -Wall -Wextra -nostdlib \
-	    -Wl,--no-entry -o web/cube_arena.wasm $(CORE) src/wasm_main.c
+win_vk: $(CORE) src/vk_render.c src/platform_win_vk.c src/arena.h src/ca_shaders.h
+	$(ZIG) cc -target x86_64-windows-gnu -O2 -Wall -Wextra -o CubeArenaVK.exe \
+	    $(CORE) src/vk_render.c src/platform_win_vk.c -luser32 -lkernel32 -lm
 
 shot: headless
 	./CubeArenaHeadless docs/screenshot.ppm 11
 
 clean:
-	rm -f CubeArenaHeadless CubeArena CubeArena.exe docs/screenshot.ppm
+	rm -f CubeArenaHeadless CubeArenaVK.exe docs/screenshot.ppm
 
-.PHONY: all sdl windows wasm shot clean
+.PHONY: all win_vk shot clean

@@ -3,14 +3,16 @@
  * Copyright (C) 2026 Dmitry Gustenev (Dimasi4ek229). All rights reserved.
  *
  * This is a clean-room work written from scratch for this project:
- * the code, the world layout, the colour palette, the bot behaviour,
- * the built-in 5x7 bitmap font and every rendering routine below are
- * original. No third-party code, pictures, music or assets are used;
- * the picture is drawn by a software rasterizer into a framebuffer
- * provided by the platform layer (Windows / SDL / WebAssembly / headless).
+ * the code, the world layout, the colour palette, the bot behaviour
+ * and every rendering routine below are original. The text is drawn
+ * with the ComicRelief outline font (OFL 1.1, baked to contours in
+ * font_outlines.h); the picture is drawn by a software rasterizer
+ * into a framebuffer provided by the platform layer (headless),
+ * or collected as camera-space faces for the
+ * Vulkan backend in vk_render.c (same shaders as the main project).
  *
  * The core keeps no libc dependency (own math helpers, no malloc),
- * so the same arena.c builds for every platform unchanged.
+ * so the same arena.c builds unchanged for the headless runner and Vulkan.
  */
 #ifndef CUBE_ARENA_H
 #define CUBE_ARENA_H
@@ -151,5 +153,39 @@ void arena_render(Arena *a);
 
 /* Returns the pending sound event (ASFX_*) and clears it. */
 int arena_sfx_take(Arena *a);
+
+/* ------------------------------------------------------------------ */
+/* GPU path: the same scene collection the software renderer uses,    */
+/* exposed as painter-sorted camera-space faces for hardware          */
+/* rasterizers (see platform_vulkan_*.c). Vertices are camera-space   */
+/* (x right, y up, z forward); project with arena_gpu_project().      */
+/* ------------------------------------------------------------------ */
+
+typedef struct { float x, y, z; } ASceneVec;
+
+#define ARENA_SCENE_MAXV 6
+
+typedef struct {
+    ASceneVec v[ARENA_SCENE_MAXV];
+    int n;
+    uint32_t col;   /* 0xRRGGBB, already shaded and fogged */
+    float depth;    /* average camera-space z */
+} ASceneFace;
+
+/* Fills the face list (sky/sun are provided separately, see below).
+ * Must be called after arena_frame(), before reading the faces. */
+void arena_gpu_prepare(Arena *a);
+const ASceneFace *arena_gpu_faces(Arena *a, int *count_out);
+float arena_gpu_focal(Arena *a);
+void arena_gpu_project(Arena *a, float cx, float cy, float cz, float *sx, float *sy);
+/* Returns non-zero when the point is in front of the near plane. */
+int arena_gpu_world_to_screen(Arena *a, float wx, float wy, float wz,
+                              float *sx, float *sy, float *depth);
+void arena_gpu_sky(Arena *a, float *horizon_y, uint32_t *top, uint32_t *horizon);
+int arena_gpu_sun(Arena *a, float *sx, float *sy, float *radius_px);
+
+/* Draws glove + HUD + overlays into a fully transparent framebuffer
+ * (straight alpha), for compositing over the GPU-rendered scene. */
+void arena_render_overlay(Arena *a, uint32_t *fb);
 
 #endif /* CUBE_ARENA_H */
