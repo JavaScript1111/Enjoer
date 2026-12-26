@@ -1,12 +1,18 @@
 package com.obsidiancore.studio;
 
+import android.Manifest;
+import android.content.BroadcastReceiver;
+import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
 import android.database.Cursor;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.provider.OpenableColumns;
 import android.text.InputType;
@@ -26,6 +32,7 @@ import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import com.google.android.material.button.MaterialButton;
@@ -57,6 +64,8 @@ public class MainActivity extends AppCompatActivity {
     private ChatAdapter chatAdapter;
     private EditText chatInput;
     private Button sendStopBtn;
+    private TextView voiceToggleBtn;
+    private boolean voiceEnabled = false;
     private volatile boolean aiBusy = false;
     private int statusPos = -1;
     private volatile boolean writingShown = false;
@@ -106,6 +115,38 @@ public class MainActivity extends AppCompatActivity {
     private final ActivityResultLauncher<String[]> modelPicker =
         registerForActivityResult(new ActivityResultContracts.OpenDocument(), this::onPickedModelUri);
 
+    private final ActivityResultLauncher<String[]> permissionLauncher =
+        registerForActivityResult(new ActivityResultContracts.RequestMultiplePermissions(), result -> {
+            Boolean micGranted = result.get(Manifest.permission.RECORD_AUDIO);
+            if (micGranted != null && micGranted) {
+                startVoiceService();
+            } else {
+                Toast.makeText(this, "Без разрешения микрофона голосовой режим не запустить", Toast.LENGTH_LONG).show();
+            }
+        });
+
+    private final BroadcastReceiver voiceEventReceiver = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            if (intent == null) return;
+            String type = intent.getStringExtra(AgentVoiceService.EXTRA_TYPE);
+            String text = intent.getStringExtra(AgentVoiceService.EXTRA_TEXT);
+            if (text == null || text.isEmpty()) return;
+            final String finalType = type == null ? "assistant" : type;
+            final String finalText = text;
+            runOnUiThread(() -> {
+                if (chatAdapter == null) return;
+                clearStatusItem();
+                if ("user".equals(finalType)) {
+                    chatAdapter.addItem(new ChatAdapter.Item(ChatAdapter.ItemType.USER, "", finalText));
+                } else {
+                    chatAdapter.addItem(new ChatAdapter.Item(ChatAdapter.ItemType.ASSISTANT, "", finalText));
+                }
+                scrollToBottomIfFollowing();
+            });
+        }
+    };
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -122,6 +163,7 @@ public class MainActivity extends AppCompatActivity {
         nThreads = prefs.getInt("n_threads", defaultThreads);
         temperature = prefs.getFloat("temperature", 0.15f);
         coolDelayMs = prefs.getInt("cool_delay_ms", 0);
+        voiceEnabled = prefs.getBoolean("voice_mode_enabled", false);
 
         if (!activeOwner.isEmpty() && !activeRepo.isEmpty()) {
             activeWorkspace = new RepoWorkspace(repoDirFor(activeOwner, activeRepo));
@@ -148,6 +190,89 @@ public class MainActivity extends AppCompatActivity {
         netExec.shutdownNow();
         aiExec.shutdownNow();
         super.onDestroy();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (prefs != null) {
+            voiceEnabled = prefs.getBoolean("voice_mode_enabled", false);
+        }
+        updateVoiceToggleButton();
+        try {
+            IntentFilter filter = new IntentFilter(AgentVoiceService.ACTION_VOICE_EVENT);
+            if (Build.VERSION.SDK_INT >= 33) {
+                registerReceiver(voiceEventReceiver, filter, Context.RECEIVER_NOT_EXPORTED);
+            } else {
+                registerReceiver(voiceEventReceiver, filter);
+            }
+        } catch (Exception ignored) {
+            // Voice events are best-effort; the voice loop works regardless.
+        }
+    }
+
+    @Override
+    protected void onPause() {
+        try {
+            unregisterReceiver(voiceEventReceiver);
+        } catch (Exception ignored) {
+            // Not registered — fine.
+        }
+        super.onPause();
+    }
+
+    // -------------------------------------------------------------------------
+    // Background voice mode (foreground service + on-device speech)
+    // -------------------------------------------------------------------------
+    private void toggleVoiceMode() {
+        if (voiceEnabled) {
+            stopVoiceService();
+            return;
+        }
+        java.util.List<String> missing = new java.util.ArrayList<>();
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO)
+            != PackageManager.PERMISSION_GRANTED) {
+            missing.add(Manifest.permission.RECORD_AUDIO);
+        }
+        if (Build.VERSION.SDK_INT >= 33
+            && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
+            != PackageManager.PERMISSION_GRANTED) {
+            missing.add(Manifest.permission.POST_NOTIFICATIONS);
+        }
+        if (!missing.isEmpty()) {
+            permissionLauncher.launch(missing.toArray(new String[0]));
+            return;
+        }
+        startVoiceService();
+    }
+
+    private void startVoiceService() {
+        Intent i = new Intent(this, AgentVoiceService.class);
+        i.setAction(AgentVoiceService.ACTION_START);
+        startForegroundService(i);
+        voiceEnabled = true;
+        prefs.edit().putBoolean("voice_mode_enabled", true).apply();
+        updateVoiceToggleButton();
+        Toast.makeText(this,
+            "Голосовой режим включён: говорите — агент ответит голосом. Работает и в фоне.",
+            Toast.LENGTH_LONG).show();
+    }
+
+    private void stopVoiceService() {
+        Intent i = new Intent(this, AgentVoiceService.class);
+        i.setAction(AgentVoiceService.ACTION_STOP);
+        startService(i);
+        voiceEnabled = false;
+        prefs.edit().putBoolean("voice_mode_enabled", false).apply();
+        updateVoiceToggleButton();
+        Toast.makeText(this, "Голосовой режим выключен", Toast.LENGTH_SHORT).show();
+    }
+
+    private void updateVoiceToggleButton() {
+        if (voiceToggleBtn == null) return;
+        voiceToggleBtn.setText(voiceEnabled ? "Voice: ON" : "Voice");
+        voiceToggleBtn.setTextColor(voiceEnabled ? 0xFFFFFFFF : 0xFFB8B8B8);
+        voiceToggleBtn.setBackgroundColor(voiceEnabled ? 0xFF2E2E2E : 0x00000000);
     }
 
     private float dp(float v) {
@@ -202,6 +327,16 @@ public class MainActivity extends AppCompatActivity {
             autoScrollEnabled = true;
         });
         topBar.addView(clearBtn);
+
+        voiceToggleBtn = new TextView(this);
+        voiceToggleBtn.setTextSize(12f);
+        voiceToggleBtn.setTextColor(0xFFB8B8B8);
+        voiceToggleBtn.setCompoundDrawablesWithIntrinsicBounds(R.drawable.ic_voice_mic, 0, 0, 0);
+        voiceToggleBtn.setCompoundDrawablePadding(dpInt(4));
+        voiceToggleBtn.setPadding(dpInt(8), dpInt(4), dpInt(8), dpInt(4));
+        voiceToggleBtn.setOnClickListener(v -> toggleVoiceMode());
+        updateVoiceToggleButton();
+        topBar.addView(voiceToggleBtn);
 
         root.addView(topBar, new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));

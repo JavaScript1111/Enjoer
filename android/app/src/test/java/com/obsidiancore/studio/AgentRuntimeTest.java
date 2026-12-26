@@ -52,6 +52,16 @@ public class AgentRuntimeTest {
     }
 
     @Test
+    public void voiceModePromptAddsSpokenDirective() {
+        String normal = AgentRuntime.buildSystemPrompt(null, "no");
+        assertFalse(normal.contains("VOICE MODE"));
+        String voice = AgentRuntime.buildSystemPrompt(null, "no", true);
+        assertTrue(voice.contains("VOICE MODE"));
+        assertTrue(voice.contains("1-3 short plain"));
+        assertTrue(voice.contains("No <think> tags"));
+    }
+
+    @Test
     public void executesToolsAndEnforcesSafetyGuard() throws Exception {
         File dir = tmp.newFolder("agent_repo");
         RepoWorkspace ws = new RepoWorkspace(dir);

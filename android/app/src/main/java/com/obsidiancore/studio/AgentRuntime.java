@@ -59,6 +59,10 @@ final class AgentRuntime {
     }
 
     static String buildSystemPrompt(RepoWorkspace ws, String tokenPresent) {
+        return buildSystemPrompt(ws, tokenPresent, false);
+    }
+
+    static String buildSystemPrompt(RepoWorkspace ws, String tokenPresent, boolean voiceMode) {
         String repoDesc = "(no repository synced yet)";
         if (ws != null) {
             try {
@@ -83,7 +87,13 @@ final class AgentRuntime {
             + "edit_file(path,old_text,new_text), write_new_file(path,content), run_bash(command), "
             + "git_status_diff(), github_push_commit(message,branch), github_list_workflows(), "
             + "github_run_action(workflow,ref,inputs), github_action_status(run_id), "
-            + "github_create_branch(from_branch,new_branch), github_create_pr(title,body,head,base).";
+            + "github_create_branch(from_branch,new_branch), github_create_pr(title,body,head,base)."
+            + (voiceMode
+                ? "\nVOICE MODE: You are heard aloud through the phone speaker. Answer in 1-3 short plain\n"
+                    + "spoken sentences in the user's language. Never use markdown, code blocks, lists, tables or\n"
+                    + "raw file paths unless explicitly asked. If you changed files or pushed code, say it in one\n"
+                    + "short sentence."
+                : "");
     }
 
     static ParsedTurn parseResponse(String raw) {
@@ -136,6 +146,14 @@ final class AgentRuntime {
     void runTurn(String userMessage, String githubToken, RepoWorkspace ws,
                  String activeOwner, String activeRepo, String activeBranch,
                  int maxSteps, float temperature, int coolDelayMs, boolean autoPush, Listener listener) {
+        runTurn(userMessage, githubToken, ws, activeOwner, activeRepo, activeBranch,
+            maxSteps, temperature, coolDelayMs, autoPush, false, listener);
+    }
+
+    void runTurn(String userMessage, String githubToken, RepoWorkspace ws,
+                 String activeOwner, String activeRepo, String activeBranch,
+                 int maxSteps, float temperature, int coolDelayMs, boolean autoPush,
+                 boolean voiceMode, Listener listener) {
         aborted.set(false);
         if (!LlamaEngine.nativeIsLoaded()) {
             listener.onError("Select and load a model in the Models tab first.");
@@ -168,7 +186,7 @@ final class AgentRuntime {
                 listener.onError("Stopped.");
                 return;
             }
-            String sysPrompt = buildSystemPrompt(ws, hasToken ? "yes" : "no");
+            String sysPrompt = buildSystemPrompt(ws, hasToken ? "yes" : "no", voiceMode);
             List<ChatMessage> msgs = new ArrayList<>(history.size() + 1);
             msgs.add(new ChatMessage("system", sysPrompt));
             msgs.addAll(history);
