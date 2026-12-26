@@ -1,0 +1,58 @@
+name: Obsidian AI Android Build
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  android:
+    name: Obsidian AI APK (NDK Clang + llama.cpp)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify Obsidian Core theme contrast
+        run: python3 android/tests/test_theme.py
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Ensure Android NDK and CMake
+        run: |
+          if [ ! -d "$ANDROID_HOME/ndk/27.2.12479018" ] || [ ! -d "$ANDROID_HOME/cmake/3.22.1" ]; then
+            if [ ! -x "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" ]; then
+              mkdir -p "$ANDROID_HOME/cmdline-tools" /tmp/android-cli
+              curl -fL https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -o /tmp/android-cli/tools.zip
+              unzip -q /tmp/android-cli/tools.zip -d /tmp/android-cli
+              rm -rf "$ANDROID_HOME/cmdline-tools/latest"
+              mv /tmp/android-cli/cmdline-tools "$ANDROID_HOME/cmdline-tools/latest"
+            fi
+            SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+            yes | "$SDKMANAGER" --licenses >/dev/null || true
+            "$SDKMANAGER" 'ndk;27.2.12479018' 'cmake;3.22.1' 'platforms;android-35' 'build-tools;35.0.0'
+          fi
+      - name: Run Unit Tests & Assemble APK
+        working-directory: android
+        shell: bash
+        run: |
+          if ! gradle --no-daemon --parallel testDebugUnitTest assembleDebug > android-build.log 2>&1; then
+            message=$(grep -E '(^|[ :])error:|CMake Error|undefined reference|undefined symbol|FAILURE:|^e:|FAILED' android-build.log | tail -c 3500 | tr '\r\n' '  ' || true)
+            echo "::error file=android/app/build.gradle::${message}"
+            tail -150 android-build.log
+            exit 1
+          fi
+          tail -30 android-build.log
+      - name: Package APK
+        run: mkdir -p dist && cp android/app/build/outputs/apk/debug/app-debug.apk dist/ObsidianAI-debug.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ObsidianAI-APK
+          path: dist/ObsidianAI-debug.apk
