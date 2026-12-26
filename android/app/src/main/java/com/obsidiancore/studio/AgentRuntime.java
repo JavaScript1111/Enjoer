@@ -244,7 +244,7 @@ final class AgentRuntime {
                 } catch (Exception e) {
                     args = new org.json.JSONObject();
                 }
-                return executeTool(name, args, githubToken, ws).output;
+                return AgentRuntime.executeTool(name, args, githubToken, ws).output;
             }
 
             @Override public String autoPush(String shortMsg) {
