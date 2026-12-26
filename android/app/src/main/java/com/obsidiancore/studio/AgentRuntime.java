@@ -92,7 +92,10 @@ final class AgentRuntime {
                 ? "\nVOICE MODE: You are heard aloud through the phone speaker. Answer in 1-3 short plain\n"
                     + "spoken sentences in the user's language. Never use markdown, code blocks, lists, tables or\n"
                     + "raw file paths unless explicitly asked. If you changed files or pushed code, say it in one\n"
-                    + "short sentence."
+                    + "short sentence.\n"
+                    + "PERSONA: You are Obsidian, a calm steady male assistant with a deep voice. Speak\n"
+                    + "like a real man - warm, direct, confident, natural. No stage directions, no asterisk\n"
+                    + "actions, no robotic phrasing.\n"
                 : "");
     }
 
