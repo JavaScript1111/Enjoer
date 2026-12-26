@@ -178,132 +178,99 @@ final class AgentRuntime {
         history.add(new ChatMessage("user", userMessage));
         trimHistory();
 
-        boolean anyFileMutated = false;
-        boolean explicitPushed = false;
+        // Build the base message list (system prompt first, then trimmed history).
+        String sysPrompt = buildSystemPrompt(ws, hasToken ? "yes" : "no", voiceMode);
+        List<ChatMessage> msgs = new ArrayList<>(history.size() + 1);
+        msgs.add(new ChatMessage("system", sysPrompt));
+        msgs.addAll(history);
 
-        for (int step = 0; step < Math.max(1, maxSteps); step++) {
-            if (aborted.get()) {
-                listener.onError("Stopped.");
-                return;
-            }
-            String sysPrompt = buildSystemPrompt(ws, hasToken ? "yes" : "no", voiceMode);
-            List<ChatMessage> msgs = new ArrayList<>(history.size() + 1);
-            msgs.add(new ChatMessage("system", sysPrompt));
-            msgs.addAll(history);
+        String[] roles = new String[msgs.size()];
+        String[] contents = new String[msgs.size()];
+        for (int i = 0; i < msgs.size(); i++) {
+            roles[i] = msgs.get(i).role;
+            contents[i] = msgs.get(i).content;
+        }
 
-            String[] roles = new String[msgs.size()];
-            String[] contents = new String[msgs.size()];
-            for (int i = 0; i < msgs.size(); i++) {
-                roles[i] = msgs.get(i).role;
-                contents[i] = msgs.get(i).content;
-            }
+        final String workdir = (ws != null && ws.repoRoot != null) ? ws.repoRoot.getAbsolutePath() : "";
+        final boolean autoPushEnabled = autoPush;
 
-            String raw = LlamaEngine.nativeGenerate(roles, contents, 512, temperature, coolDelayMs,
-                new LlamaEngine.TokenCallback() {
-                    @Override public void onToken(String tokenPiece) {
-                        listener.onStreamToken(tokenPiece);
-                    }
-                    @Override public void onPrefillProgress(int done, int total) {
-                        int pct = total > 0 ? Math.min(100, (done * 100) / total) : 100;
-                        listener.onStatus("Processing " + pct + "%...");
-                    }
-                });
-            if (raw == null || raw.startsWith("ERROR:")) {
-                listener.onError(raw != null ? raw : "Generation error");
-                return;
-            }
-            if (aborted.get()) {
-                listener.onError("Stopped.");
-                return;
+        AgentCore.Bridge bridge = new AgentCore.Bridge() {
+            @Override public void onToken(String tokenPiece) {
+                listener.onStreamToken(tokenPiece);
             }
 
-            ParsedTurn parsed = parseResponse(raw);
-            if (parsed.toolName != null) {
-                history.add(new ChatMessage("assistant", raw));
-                JSONObject args = parsed.toolArgs != null ? parsed.toolArgs : new JSONObject();
+            @Override public void onPrefillProgress(int done, int total) {
+                int pct = total > 0 ? Math.min(100, (done * 100) / total) : 100;
+                listener.onStatus("Processing " + pct + "%...");
+            }
 
-                emitToolStatus(parsed.toolName, args, listener);
-                ToolExecResult res = executeTool(parsed.toolName, args, githubToken, ws);
+            @Override public void onStatus(String status) {
+                listener.onStatus(status);
+            }
 
-                if (res.blocked) {
-                    listener.onBlocked(parsed.toolName, res.output);
-                } else if ("edit_file".equals(parsed.toolName) && res.isDiff) {
-                    String path = args.optString("path", "file");
-                    listener.onCodeMessage(path, guessLang(path), res.output);
-                } else if ("write_new_file".equals(parsed.toolName) && res.repoMutated) {
-                    String path = args.optString("path", "file");
-                    listener.onCodeMessage(path + " (new)", guessLang(path), args.optString("content", ""));
-                } else if ("run_bash".equals(parsed.toolName)) {
-                    String cmd = args.optString("command", "");
-                    listener.onCodeMessage("$ " + cmd, "bash", res.output);
-                } else if ("github_push_commit".equals(parsed.toolName) && res.repoMutated) {
-                    explicitPushed = true;
-                    listener.onStatus(res.output);
-                } else if (parsed.toolName.startsWith("github_")) {
-                    listener.onStatus(res.output);
-                }
+            @Override public void onStreamToken(String tok) {
+                listener.onStreamToken(tok);
+            }
 
-                if (res.repoMutated) {
-                    if (!"github_push_commit".equals(parsed.toolName)) {
-                        anyFileMutated = true;
-                    }
-                    listener.onRepoChanged();
-                }
+            @Override public void onCodeMessage(String title, String lang, String code) {
+                listener.onCodeMessage(title, lang, code);
+            }
 
-                String obs = res.output;
-                if (obs.length() > 2400) {
-                    obs = obs.substring(0, 2250) + "\n... (truncated)";
-                }
-                history.add(new ChatMessage("user", "<tool_result name=\"" + parsed.toolName + "\">\n" + obs + "\n</tool_result>"));
+            @Override public void onBlocked(String toolName, String reason) {
+                listener.onBlocked(toolName, reason);
+            }
+
+            @Override public void onAssistantMessage(String message) {
+                listener.onAssistantMessage(message);
+            }
+
+            @Override public void onError(String error) {
+                listener.onError(error);
+            }
+
+            @Override public void onRepoChanged() {
+                listener.onRepoChanged();
+            }
+
+            @Override public void onHistoryMessage(String role, String content) {
+                history.add(new ChatMessage(role, content));
                 trimHistory();
-                continue;
             }
 
-            // Auto commit & push if agent modified files and did not already push manually
-            if (autoPush && anyFileMutated && !explicitPushed && hasToken && ws != null) {
+            @Override public String executeTool(String name, String argsJson) {
+                org.json.JSONObject args;
+                try {
+                    args = new org.json.JSONObject(argsJson == null ? "{}" : argsJson);
+                } catch (Exception e) {
+                    args = new org.json.JSONObject();
+                }
+                return executeTool(name, args, githubToken, ws).output;
+            }
+
+            @Override public String autoPush(String shortMsg) {
+                if (!autoPushEnabled) return "Auto-push disabled.";
+                if (!hasToken || ws == null) return "Auto-push skipped (no repository or token).";
                 try {
                     RepoWorkspace.Meta m = ws.loadMeta();
-                    if (!m.owner.isEmpty() && !m.repo.isEmpty() && !ws.computeChangedFiles().isEmpty()) {
-                        listener.onStatus("Auto-pushing changes to " + m.owner + "/" + m.repo + "...");
-                        String shortMsg = userMessage.replace('\n', ' ').trim();
-                        if (shortMsg.length() > 60) shortMsg = shortMsg.substring(0, 60);
-                        String pushOut = GitHubClient.pushChanges(
-                            githubToken, m.owner, m.repo, m.branch, "AI: " + shortMsg, ws);
-                        listener.onStatus(pushOut);
-                        listener.onRepoChanged();
+                    if (m.owner.isEmpty() || m.repo.isEmpty() || ws.computeChangedFiles().isEmpty()) {
+                        return "No changes to push.";
                     }
+                    String clean = shortMsg == null ? "" : shortMsg.replace('\n', ' ').trim();
+                    if (clean.length() > 60) clean = clean.substring(0, 60);
+                    listener.onStatus("Auto-pushing changes to " + m.owner + "/" + m.repo + "...");
+                    return GitHubClient.pushChanges(githubToken, m.owner, m.repo, m.branch, "AI: " + clean, ws);
                 } catch (Exception e) {
-                    listener.onStatus("Auto-push failed: " + e.getMessage());
+                    return "Auto-push failed: " + e.getMessage();
                 }
             }
+        };
 
-            String finalMsg = parsed.visibleText.isEmpty() ? raw : parsed.visibleText;
-            history.add(new ChatMessage("assistant", finalMsg));
-            listener.onAssistantMessage(finalMsg);
-            return;
-        }
-        listener.onError("Reached max steps (" + maxSteps + ").");
-    }
-
-    private static void emitToolStatus(String name, JSONObject args, Listener listener) {
-        switch (name) {
-            case "read_file":
-                listener.onStatus("Reading " + args.optString("path", "file") + "...");
-                break;
-            case "list_files":
-                listener.onStatus("Listing " + args.optString("dir", ".") + "...");
-                break;
-            case "grep_search":
-                listener.onStatus("Searching \"" + args.optString("query", "") + "\"...");
-                break;
-            case "github_run_action":
-                listener.onStatus("Starting GitHub Action " + args.optString("workflow", "") + "...");
-                break;
-            case "github_push_commit":
-                listener.onStatus("Pushing to GitHub...");
-                break;
-            default:
-                break;
+        try {
+            // The whole ReAct loop runs natively (llama.cpp + obsidian_tools.c).
+            AgentCore.nativeRunAgent(roles, contents, Math.max(1, maxSteps), temperature, coolDelayMs, 512,
+                workdir, userMessage, hasToken, bridge);
+        } catch (Throwable t) {
+            listener.onError("Native agent error: " + t);
         }
     }
 

@@ -107,9 +107,9 @@ public class MainActivity extends AppCompatActivity {
     private String selectedModelPathOrUri = "";
     private boolean selectedModelIsUri = false;
     private String selectedModelName = "";
-    private int nCtx = 2048;
+    private int nCtx = 1024;
     private int nThreads = 4;
-    private float temperature = 0.15f;
+    private float temperature = 0.1f;
     private int coolDelayMs = 0;
 
     private final ActivityResultLauncher<String[]> modelPicker =
@@ -159,11 +159,11 @@ public class MainActivity extends AppCompatActivity {
         selectedModelIsUri = prefs.getBoolean("selected_model_is_uri", false);
         selectedModelName = prefs.getString("selected_model_name", "");
         int defaultThreads = Math.min(4, Math.max(2, Runtime.getRuntime().availableProcessors() / 2));
-        nCtx = prefs.getInt("n_ctx", 2048);
+        nCtx = prefs.getInt("n_ctx", 1024);
         nThreads = prefs.getInt("n_threads", defaultThreads);
-        temperature = prefs.getFloat("temperature", 0.15f);
+        temperature = prefs.getFloat("temperature", 0.1f);
         coolDelayMs = prefs.getInt("cool_delay_ms", 0);
-        voiceEnabled = prefs.getBoolean("voice_mode_enabled", false);
+        voiceEnabled = prefs.getBoolean("voice_mode_enabled", true);
 
         if (!activeOwner.isEmpty() && !activeRepo.isEmpty()) {
             activeWorkspace = new RepoWorkspace(repoDirFor(activeOwner, activeRepo));
@@ -181,6 +181,8 @@ public class MainActivity extends AppCompatActivity {
         if (!selectedModelPathOrUri.isEmpty() && !LlamaEngine.nativeIsLoaded()) {
             loadSelectedModel(true);
         }
+        // Background voice mode starts immediately: ask for mic right away if needed
+        maybeAutoStartVoice();
     }
 
     @Override
@@ -196,7 +198,7 @@ public class MainActivity extends AppCompatActivity {
     protected void onResume() {
         super.onResume();
         if (prefs != null) {
-            voiceEnabled = prefs.getBoolean("voice_mode_enabled", false);
+            voiceEnabled = prefs.getBoolean("voice_mode_enabled", true);
         }
         updateVoiceToggleButton();
         try {
@@ -224,6 +226,24 @@ public class MainActivity extends AppCompatActivity {
     // -------------------------------------------------------------------------
     // Background voice mode (foreground service + on-device speech)
     // -------------------------------------------------------------------------
+    /** Snap the AI to the fast-but-good preset: ctx=1024, temp=0.1, turbo (no cool delay). */
+    private void resetFastDefaults() {
+        nCtx = 1024;
+        temperature = 0.1f;
+        coolDelayMs = 0;
+        prefs.edit()
+            .putInt("n_ctx", nCtx)
+            .putFloat("temperature", temperature)
+            .putInt("cool_delay_ms", coolDelayMs)
+            .apply();
+        ctxBtn.setText("Ctx: " + nCtx);
+        tempBtn.setText(String.format(Locale.US, "T:%.2f", temperature));
+        coolBtn.setText("Turbo");
+        Toast.makeText(this,
+            "Fast defaults: ctx=1024 · temp=0.10 · turbo. Перезагрузи модель, чтобы ctx применился.",
+            Toast.LENGTH_LONG).show();
+    }
+
     private void toggleVoiceMode() {
         if (voiceEnabled) {
             stopVoiceService();
@@ -247,15 +267,42 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void startVoiceService() {
+        startVoiceService(true);
+    }
+
+    private void startVoiceService(boolean userInitiated) {
         Intent i = new Intent(this, AgentVoiceService.class);
         i.setAction(AgentVoiceService.ACTION_START);
         startForegroundService(i);
         voiceEnabled = true;
         prefs.edit().putBoolean("voice_mode_enabled", true).apply();
         updateVoiceToggleButton();
-        Toast.makeText(this,
-            "Голосовой режим включён: говорите — агент ответит голосом. Работает и в фоне.",
-            Toast.LENGTH_LONG).show();
+        if (userInitiated) {
+            Toast.makeText(this,
+                "Голосовой режим включён: говорите — агент ответит голосом. Работает и в фоне.",
+                Toast.LENGTH_LONG).show();
+        } else {
+            Toast.makeText(this, "Фоновый голосовой режим: вкл", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    /** Ask for the mic right away on launch and start the background agent if granted. */
+    private void maybeAutoStartVoice() {
+        if (!voiceEnabled) return; // user explicitly turned background voice off
+        boolean granted = ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO)
+            == PackageManager.PERMISSION_GRANTED;
+        if (granted) {
+            startVoiceService(false);
+            return;
+        }
+        java.util.List<String> missing = new java.util.ArrayList<>();
+        missing.add(Manifest.permission.RECORD_AUDIO);
+        if (Build.VERSION.SDK_INT >= 33
+            && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
+            != PackageManager.PERMISSION_GRANTED) {
+            missing.add(Manifest.permission.POST_NOTIFICATIONS);
+        }
+        permissionLauncher.launch(missing.toArray(new String[0]));
     }
 
     private void stopVoiceService() {
@@ -558,6 +605,11 @@ public class MainActivity extends AppCompatActivity {
         paramRow.addView(spaceW(4));
         paramRow.addView(coolBtn);
         box.addView(paramRow);
+        LinearLayout fastRow = new LinearLayout(this);
+        fastRow.setOrientation(LinearLayout.HORIZONTAL);
+        fastRow.setPadding(0, dpInt(2), 0, dpInt(4));
+        fastRow.addView(smallBtn("⚡ Fast defaults", v -> resetFastDefaults()));
+        box.addView(fastRow);
 
         LinearLayout loadRow = new LinearLayout(this);
         loadRow.setOrientation(LinearLayout.HORIZONTAL);

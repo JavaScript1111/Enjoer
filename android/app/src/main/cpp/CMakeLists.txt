@@ -24,7 +24,10 @@ FetchContent_MakeAvailable(llama_cpp)
 
 add_library(obsidian_ai SHARED
     llama_android.cpp
+    obsidian_tools.c
+    obsidian_agent.cpp
 )
+
 target_include_directories(obsidian_ai PRIVATE
     "${llama_cpp_SOURCE_DIR}/include"
     "${llama_cpp_SOURCE_DIR}/ggml/include"

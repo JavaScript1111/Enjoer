@@ -226,34 +226,51 @@ Java_com_obsidiancore_studio_LlamaEngine_nativeIsLoaded(JNIEnv *, jclass) {
     return (g_model != nullptr && g_ctx != nullptr) ? JNI_TRUE : JNI_FALSE;
 }
 
+namespace obsidian {
+std::string Generate(JNIEnv *env, const std::vector<std::string> &roles,
+                     const std::vector<std::string> &contents,
+                     int maxTokens, float temp, int coolDelayMs, jobject jCallback);
+void ResetAbort();
+bool AbortRequested();
+} // namespace obsidian
+
 extern "C" JNIEXPORT jstring JNICALL
 Java_com_obsidiancore_studio_LlamaEngine_nativeGenerate(
     JNIEnv *env, jclass, jobjectArray jRoles, jobjectArray jContents,
     jint maxTokens, jfloat temp, jint coolDelayMs, jobject jCallback) {
 
-    std::lock_guard<std::mutex> lk(g_mutex);
-    if (!g_model || !g_ctx || !g_batch) return env->NewStringUTF("ERROR: No model loaded");
-    g_abort.store(false);
-
+    std::vector<std::string> roles, contents;
     jsize msgCount = env->GetArrayLength(jRoles);
-    std::vector<std::string> roles(msgCount), contents(msgCount);
+    roles.reserve((size_t)msgCount);
+    contents.reserve((size_t)msgCount);
     for (jsize i = 0; i < msgCount; ++i) {
         auto r = (jstring)env->GetObjectArrayElement(jRoles, i);
         auto c = (jstring)env->GetObjectArrayElement(jContents, i);
-        roles[i] = fromJString(env, r);
-        contents[i] = fromJString(env, c);
+        roles.push_back(fromJString(env, r));
+        contents.push_back(fromJString(env, c));
         if (r) env->DeleteLocalRef(r);
         if (c) env->DeleteLocalRef(c);
     }
+    obsidian::ResetAbort();
+    return env->NewStringUTF(
+        obsidian::Generate(env, roles, contents, (int)maxTokens, (float)temp, (int)coolDelayMs, jCallback).c_str());
+}
 
+namespace obsidian {
+
+std::string Generate(JNIEnv *env, const std::vector<std::string> &roles,
+                     const std::vector<std::string> &contents,
+                     int maxTokens, float temp, int coolDelayMs, jobject jCallback) {
+    std::lock_guard<std::mutex> lk(g_mutex);
+    if (!g_model || !g_ctx || !g_batch) return "ERROR: No model loaded";
     std::string prompt = formatChatPrompt(g_model, roles, contents);
     const llama_vocab *vocab = llama_model_get_vocab(g_model);
 
     int nPrompt = -llama_tokenize(vocab, prompt.c_str(), (int32_t)prompt.size(), nullptr, 0, true, true);
-    if (nPrompt <= 0) return env->NewStringUTF("ERROR: Tokenization failed");
+    if (nPrompt <= 0) return "ERROR: Tokenization failed";
     std::vector<llama_token> tokens((size_t)nPrompt);
     if (llama_tokenize(vocab, prompt.c_str(), (int32_t)prompt.size(), tokens.data(), (int32_t)tokens.size(), true, true) < 0) {
-        return env->NewStringUTF("ERROR: Tokenization failed");
+        return "ERROR: Tokenization failed";
     }
 
     int reserveGen = std::max(96, std::min((int)maxTokens, g_nCtx / 2));
@@ -394,6 +411,11 @@ Java_com_obsidiancore_studio_LlamaEngine_nativeGenerate(
     if (cbCls) env->DeleteLocalRef(cbCls);
     llama_sampler_free(smpl);
 
-    if (failed) return env->NewStringUTF("ERROR: Decode failed during generation");
-    return env->NewStringUTF(generated.c_str());
+    if (failed) return "ERROR: Decode failed during generation";
+    return generated;
 }
+
+void ResetAbort() { g_abort.store(false); }
+bool AbortRequested() { return g_abort.load(); }
+
+} // namespace obsidian

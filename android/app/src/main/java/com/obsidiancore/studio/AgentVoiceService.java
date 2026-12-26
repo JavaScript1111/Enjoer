@@ -118,7 +118,9 @@ public class AgentVoiceService extends Service {
         prefs.edit().putBoolean(PREF_VOICE_ENABLED, true).apply();
         updateNotification("Запускаю голосовой режим…");
         maybeStartListening();
-        return START_STICKY;
+        // NOT_STICKY: never resurrect the mic service silently after process death;
+        // it re-enables on the next app launch (user is asked for mic there).
+        return START_NOT_STICKY;
     }
 
     @Override
