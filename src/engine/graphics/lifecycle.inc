@@ -89,6 +89,67 @@ int png_load_memory(const char *req, const void *data, int size) {
     return 1;
 }
 
+/* Replace (or create) a texture from raw ARGB pixels. Used by the Voxel
+ * edition (Cubic Battle 4: Voxel) to present its software-rendered framebuffer
+ * through the normal texture pipeline - Vulkan on Android, the software
+ * backend on PC. The upload happens inline so the frame that presents the
+ * texture sees it as ready (draw calls skip textures that are not uploaded). */
+int ds_tex_from_rgba(const char *req, const uint32_t *px, int w, int h) {
+    const char *n = norm_name(req);
+    if (!n || !px || w <= 0 || h <= 0 || (size_t)w * (size_t)h > (size_t)2048 * 2048)
+        return 0;
+    Texture *t = find_tx(n);
+    if (!t) {
+        t = (Texture *)calloc(1, sizeof(*t));
+        if (!t)
+            return 0;
+        t->name = strdup_safe(n);
+        if (!t->name) {
+            free(t);
+            return 0;
+        }
+        t->next = textures;
+        textures = t;
+    }
+    size_t pc = (size_t)w * (size_t)h;
+    uint32_t *np = (uint32_t *)malloc(pc * sizeof(*np));
+    if (!np)
+        return 0;
+    ds_vk_texture_gpu_release(t);
+    free(t->pixels);
+    memcpy(np, px, pc * sizeof(*np));
+    t->pixels = np;
+    t->w = w;
+    t->h = h;
+    t->opaque = 1;
+    t->upload_tries = 0;
+#ifdef CB_PC
+    /* The software backend samples CPU pixels directly. */
+    t->gpu.uploaded = 1;
+    t->gpu.desc = (long long)(uintptr_t)t;
+    t->gpu.image = 1;
+    t->gpu.memory = 1;
+    t->gpu.view = 1;
+#else
+    {
+        VkImage img;
+        VkDeviceMemory mem;
+        VkImageView view;
+        VkDescriptorSet desc;
+        if (!ds_vk_upload_image((uint32_t)w, (uint32_t)h, px, &img, &mem, &view, &desc)) {
+            ds_log_err("voxel: framebuffer upload failed; will retry next frame");
+            return 0;
+        }
+        t->gpu.image = (long long)(intptr_t)img;
+        t->gpu.memory = (long long)(intptr_t)mem;
+        t->gpu.view = (long long)(intptr_t)view;
+        t->gpu.desc = (long long)(intptr_t)desc;
+        t->gpu.uploaded = 1;
+    }
+#endif
+    return 1;
+}
+
 /* Read a whole packaged asset into a caller buffer (mod example zip, etc.). */
 /* Texture pack export needs the size before it allocates the buffer. */
 static DSFont *load_font_slot(int slot) {

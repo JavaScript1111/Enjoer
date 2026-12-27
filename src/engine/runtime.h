@@ -201,6 +201,8 @@ void ds_recording_controls(const float *values, int count, const char *labels);
 int ds_graphics_init(AAssetManager *assets, ANativeWindow *window);
 int ds_graphics_begin_frame(Buffer *buffer);
 void ds_graphics_end_frame(void);
+/* Replace (or create) a texture from raw ARGB pixels (Voxel edition). */
+int ds_tex_from_rgba(const char *name, const uint32_t *px, int w, int h);
 void ds_graphics_cancel_frame(void);
 
 void ds_graphics_window_lost(void);

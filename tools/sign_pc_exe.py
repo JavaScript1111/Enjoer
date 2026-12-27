@@ -220,7 +220,11 @@ def extract_pe_resources(data: bytes, layout: dict[str, int]) -> dict[int, dict[
     return tree
 
 
-def verify_pe_publisher(exe_path: Path, require_signature: bool = False) -> dict[str, object]:
+def verify_pe_publisher(exe_path: Path, require_signature: bool = False,
+                        product_name: str = PRODUCT_NAME,
+                        original_filename: str = ORIGINAL_FILENAME,
+                        file_version: str = FILE_VERSION,
+                        manifest_identity: str = "CubicTeam.CubicBattle4") -> dict[str, object]:
     data = exe_path.read_bytes()
     layout = parse_pe_layout(data)
     stored_csum = struct.unpack_from("<I", data, layout["checksum_off"])[0]
@@ -244,9 +248,9 @@ def verify_pe_publisher(exe_path: Path, require_signature: bool = False) -> dict
     ver_blob = resources[RT_VERSION][1]
     for field, value in (
         ("CompanyName", PUBLISHER_NAME),
-        ("ProductName", PRODUCT_NAME),
-        ("OriginalFilename", ORIGINAL_FILENAME),
-        ("FileVersion", FILE_VERSION),
+        ("ProductName", product_name),
+        ("OriginalFilename", original_filename),
+        ("FileVersion", file_version),
     ):
         if field.encode("utf-16le") not in ver_blob or value.encode("utf-16le") not in ver_blob:
             raise ValueError(f"{exe_path}: VERSIONINFO missing {field}={value!r}")
@@ -254,7 +258,7 @@ def verify_pe_publisher(exe_path: Path, require_signature: bool = False) -> dict
     if RT_MANIFEST not in resources or 1 not in resources[RT_MANIFEST]:
         raise ValueError(f"{exe_path}: missing Win32 manifest resource (RT_MANIFEST=24, ID=1)")
     manifest_text = resources[RT_MANIFEST][1].decode("utf-8", errors="replace")
-    if 'level="asInvoker"' not in manifest_text or "CubicTeam.CubicBattle4" not in manifest_text:
+    if 'level="asInvoker"' not in manifest_text or manifest_identity not in manifest_text:
         raise ValueError(f"{exe_path}: Win32 manifest lacks asInvoker or CubicTeam identity")
 
     signed = False
@@ -282,8 +286,8 @@ def verify_pe_publisher(exe_path: Path, require_signature: bool = False) -> dict
 
     return {
         "publisher": PUBLISHER_NAME,
-        "product": PRODUCT_NAME,
-        "version": FILE_VERSION,
+        "product": product_name,
+        "version": file_version,
         "checksum": stored_csum,
         "signed": signed,
     }
@@ -313,7 +317,8 @@ def write_trust_helper(cert_dir: Path, leaf_cer: bytes, root_cer: bytes | None) 
     cmd_path.write_bytes(cmd_text.encode("utf-8"))
 
 
-def build_authenticode_pkcs7(pe_digest: bytes, leaf_key: object, leaf_der: bytes, extra_ders: list[bytes]) -> bytes:
+def build_authenticode_pkcs7(pe_digest: bytes, leaf_key: object, leaf_der: bytes, extra_ders: list[bytes],
+                             program_name: str = PRODUCT_NAME) -> bytes:
     """Construct an RFC-2315 / Microsoft Authenticode PKCS#7 SignedData blob."""
     from asn1crypto import algos, cms, core, x509 as asn1_x509
     from cryptography.hazmat.primitives import hashes
@@ -430,7 +435,7 @@ def build_authenticode_pkcs7(pe_digest: bytes, leaf_key: object, leaf_der: bytes
         cms.CMSAttribute(
             {
                 "type": "spc_sp_opus_info",
-                "values": [SpcSpOpusInfo({"program_name": SpcString("unicode", PRODUCT_NAME)})],
+                "values": [SpcSpOpusInfo({"program_name": SpcString("unicode", program_name)})],
             }
         ),
         cms.CMSAttribute({"type": "message_digest", "values": [spc_value_digest]}),
@@ -570,7 +575,8 @@ def generate_cubic_team_chain() -> tuple[object, bytes, bytes]:
     return leaf_key, leaf_der, root_der
 
 
-def sign_executable(exe_path: Path, cert_out_dir: Path | None = None, require_signature: bool = False) -> str:
+def sign_executable(exe_path: Path, cert_out_dir: Path | None = None, require_signature: bool = False,
+                    product_name: str = PRODUCT_NAME) -> str:
     harden_pe_characteristics(exe_path)
     try:
         import asn1crypto  # noqa: F401
@@ -620,7 +626,7 @@ def sign_executable(exe_path: Path, cert_out_dir: Path | None = None, require_si
         mode = f"Authenticode X.509 ({PUBLISHER_NAME})"
 
     pe_digest = compute_authentihash_sha256(bytes(raw), layout)
-    pkcs7_der = build_authenticode_pkcs7(pe_digest, leaf_key, leaf_der, extra_ders)
+    pkcs7_der = build_authenticode_pkcs7(pe_digest, leaf_key, leaf_der, extra_ders, program_name=product_name)
 
     cert_off = len(raw)
     win_cert_len = 8 + len(pkcs7_der)
@@ -644,6 +650,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--check", action="store_true", help="verify publisher metadata and PE checksum without modifying")
     parser.add_argument("--require-signature", action="store_true", help="require an Authenticode WIN_CERTIFICATE table")
     parser.add_argument("--cert-out-dir", type=Path, help="directory to write CubicTeam.cer and trust helper script")
+    parser.add_argument("--product-name", default=PRODUCT_NAME, help="VERSIONINFO ProductName / Authenticode program name")
+    parser.add_argument("--original-filename", default=ORIGINAL_FILENAME, help="VERSIONINFO OriginalFilename")
+    parser.add_argument("--file-version", default=FILE_VERSION, help="VERSIONINFO FileVersion")
+    parser.add_argument("--manifest-identity", default="CubicTeam.CubicBattle4", help="string the Win32 manifest must contain")
     args = parser.parse_args(argv)
 
     if not args.exe.is_file():
@@ -655,10 +665,15 @@ def main(argv: list[str] | None = None) -> int:
             args.exe,
             cert_out_dir=args.cert_out_dir,
             require_signature=args.require_signature,
+            product_name=args.product_name,
         )
         print(f"[sign] {args.exe.name}: {status}")
 
-    info = verify_pe_publisher(args.exe, require_signature=args.require_signature)
+    info = verify_pe_publisher(args.exe, require_signature=args.require_signature,
+                               product_name=args.product_name,
+                               original_filename=args.original_filename,
+                               file_version=args.file_version,
+                               manifest_identity=args.manifest_identity)
     print(
         f"[sign] verified {args.exe.name}: publisher='{info['publisher']}', "
         f"product='{info['product']}' {info['version']}, "

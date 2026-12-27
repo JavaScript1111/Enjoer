@@ -293,3 +293,243 @@ jobs:
             --notes "$(printf 'Automated Android APK and standalone Windows EXE build (%s).\n\nAPK: %s (%s bytes)\nsha256: %s\nThe APK checksum and the self-contained EXE checksum are published beside their files.' "${{ github.sha }}" "$APK_NAME" "$APK_SIZE" "$APK_SHA")" >/dev/null 2>&1 || true
           echo "### Android Build Ready" >> "$GITHUB_STEP_SUMMARY"
           echo "- [APK: $APK_NAME](https://github.com/${{ github.repository }}/releases/download/$TAG/$APK_NAME) ($APK_SIZE bytes, sha256 $APK_SHA)" >> "$GITHUB_STEP_SUMMARY"
+
+  build-pc-voxel:
+    name: "Build Windows .exe (Cubic Battle 4: Voxel)"
+    runs-on: ubuntu-24.04
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
+
+      - name: Install Zig and Authenticode tools
+        run: pip install ziglang cryptography asn1crypto lief
+
+      - name: Build CubicBattle4Voxel.exe (assets embedded, Authenticode signed)
+        env:
+          WINDOWS_SIGN_PFX_BASE64: ${{ secrets.WINDOWS_SIGN_PFX_BASE64 }}
+          WINDOWS_SIGN_PASSWORD: ${{ secrets.WINDOWS_SIGN_PASSWORD }}
+          WINDOWS_SIGN_TIMESTAMP_URL: ${{ secrets.WINDOWS_SIGN_TIMESTAMP_URL }}
+        run: |
+          set -euo pipefail
+          python3 voxel/tools/build_voxel_pc.py build/voxel/CubicBattle4Voxel.exe
+
+      - name: Verify CubicBattle4Voxel.exe publisher metadata and signature
+        run: |
+          set -euo pipefail
+          python3 tools/sign_pc_exe.py --check --require-signature \
+            --product-name "Cubic Battle 4: Voxel" \
+            --original-filename CubicBattle4Voxel.exe \
+            --file-version 1.0.0.1 \
+            --manifest-identity CubicTeam.CubicBattle4Voxel \
+            build/voxel/CubicBattle4Voxel.exe
+
+      - name: Publish Voxel Windows .exe to Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          TAG="latest-build"
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" \
+              --target "${{ github.sha }}" \
+              --title "Latest Build (APK + EXE)" \
+              --notes "Automated Android APK and standalone Windows EXE build (${{ github.sha }})." \
+              --prerelease || true
+          fi
+          gh release edit "$TAG" --target "${{ github.sha }}" --title "Latest Build (APK + EXE)" >/dev/null
+          EXE="build/voxel/CubicBattle4Voxel.exe"
+          CHECKSUM="CubicBattle4Voxel.exe.sha256"
+          EXE_SIZE="$(stat -c%s "$EXE")"
+          EXE_SHA="$(sha256sum "$EXE" | cut -d' ' -f1)"
+          printf '%s  CubicBattle4Voxel.exe\n' "$EXE_SHA" > "$CHECKSUM"
+          cat "$CHECKSUM"
+          gh release upload "$TAG" "$EXE" "$CHECKSUM" --clobber
+          sleep 2
+          REPO="${{ github.repository }}"
+          REMOTE_META="$(gh api "repos/$REPO/releases/tags/$TAG" \
+            --jq '.assets[] | select(.name == "CubicBattle4Voxel.exe") | [.size, .digest] | @tsv')"
+          REMOTE_SIZE="${REMOTE_META%%$'\t'*}"
+          REMOTE_DIGEST="${REMOTE_META#*$'\t'}"
+          if [ "$REMOTE_SIZE" != "$EXE_SIZE" ] || [ "$REMOTE_DIGEST" != "sha256:$EXE_SHA" ]; then
+            echo "::error::release asset metadata mismatch for CubicBattle4Voxel.exe"
+            exit 1
+          fi
+          echo "published Voxel EXE: $REMOTE_SIZE bytes, $REMOTE_DIGEST"
+          echo "### Voxel Windows Build Ready" >> "$GITHUB_STEP_SUMMARY"
+          echo "- [CubicBattle4Voxel.exe (assets embedded, Voxel edition)](https://github.com/${{ github.repository }}/releases/download/$TAG/CubicBattle4Voxel.exe) ($EXE_SIZE bytes, sha256 $EXE_SHA)" >> "$GITHUB_STEP_SUMMARY"
+
+  build-android-voxel:
+    name: "Build Android APK (Cubic Battle 4: Voxel)"
+    runs-on: ubuntu-24.04
+    env:
+      CC: clang
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup Java for Android build tools
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Prepare Android SDK and NDK
+        id: android-tools
+        run: |
+          set -euo pipefail
+          SDKM="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -f "$ANDROID_HOME/platforms/android-35/android.jar" ] || [ ! -x "$ANDROID_HOME/build-tools/34.0.0/aapt" ]; then
+            if [ ! -x "$SDKM" ]; then
+              TMP="$(mktemp -d)"
+              curl -fsSL -o "$TMP/tools.zip" \
+                https://dl.google.com/android/repository/commandlinetools-linux-12266719_latest.zip
+              unzip -q "$TMP/tools.zip" -d "$TMP"
+              mkdir -p "$ANDROID_HOME/cmdline-tools"
+              rm -rf "$ANDROID_HOME/cmdline-tools/latest"
+              mv "$TMP/cmdline-tools" "$ANDROID_HOME/cmdline-tools/latest"
+              rm -rf "$TMP"
+            fi
+            yes | "$SDKM" --licenses > /dev/null || true
+            "$SDKM" "platforms;android-35" "build-tools;34.0.0"
+          fi
+          NDK_PATH=""
+          if [ -d "$ANDROID_HOME/ndk" ]; then
+            for cand in $(ls -1d "$ANDROID_HOME"/ndk/* 2>/dev/null | sort -V -r); do
+              if [ -x "$cand/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android26-clang" ] && \
+                 [ -f "$cand/sources/android/native_app_glue/android_native_app_glue.c" ]; then
+                NDK_PATH="$cand"
+                break
+              fi
+            done
+          fi
+          if [ -z "$NDK_PATH" ]; then
+            yes | "$SDKM" --licenses > /dev/null || true
+            "$SDKM" "ndk;25.2.9519653"
+            NDK_PATH="$ANDROID_HOME/ndk/25.2.9519653"
+          fi
+          echo "Using NDK: $NDK_PATH"
+          echo "ndk-path=$NDK_PATH" >> "$GITHUB_OUTPUT"
+
+      - name: Stage Voxel assets
+        run: |
+          set -euo pipefail
+          rm -rf staging_voxel
+          mkdir -p staging_voxel/assets
+          cp -r voxel/assets/. staging_voxel/assets/
+          test -s staging_voxel/assets/textures/portrait_azum.png
+          test -s staging_voxel/assets/audio/tracks/lobby.wav
+
+      - name: Build Voxel native libraries
+        env:
+          NDK_ROOT: ${{ steps.android-tools.outputs.ndk-path }}
+        run: |
+          set -euo pipefail
+          TOOLCHAIN="$NDK_ROOT/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          GLUE="$NDK_ROOT/sources/android/native_app_glue"
+          C_SOURCES=(voxel/android_main.c src/engine/runtime.c \
+                     voxel/sw3d.c voxel/sw3d_assets.c voxel/voxel.c voxel/voxel_audio.c \
+                     "$GLUE/android_native_app_glue.c")
+          C_OPTS=(-std=c99 -O3 -s -fPIC -shared -Isrc -I. -Ivoxel -I"$GLUE" \
+                  -landroid -llog -ldl -lm -lvulkan -lOpenSLES \
+                  -Wl,-z,max-page-size=16384 -Wl,-z,common-page-size=16384)
+          mkdir -p staging_voxel/lib/arm64-v8a staging_voxel/lib/armeabi-v7a staging_voxel/lib/x86_64
+          pids=()
+          for ABI in arm64-v8a armeabi-v7a x86_64; do
+            case "$ABI" in
+              arm64-v8a) TRIPLE=aarch64-linux-android26;;
+              armeabi-v7a) TRIPLE=armv7a-linux-androideabi26;;
+              x86_64) TRIPLE=x86_64-linux-android26;;
+            esac
+            (
+              "$TOOLCHAIN/$TRIPLE-clang" "${C_OPTS[@]}" "${C_SOURCES[@]}" \
+                -o "staging_voxel/lib/$ABI/libvoxel.so"
+            ) &
+            pids+=("$!")
+          done
+          for pid in "${pids[@]}"; do
+            wait "$pid"
+          done
+
+      - name: Package and sign Voxel APK
+        run: |
+          set -euo pipefail
+          BT="$ANDROID_HOME/build-tools/34.0.0"
+          test -s staging_voxel/lib/arm64-v8a/libvoxel.so
+          test -s staging_voxel/lib/armeabi-v7a/libvoxel.so
+          test -s staging_voxel/lib/x86_64/libvoxel.so
+          "$BT/aapt" package -f \
+            -M voxel/android/AndroidManifest.xml \
+            -S voxel/android/res \
+            -I "$ANDROID_HOME/platforms/android-35/android.jar" \
+            -A staging_voxel/assets \
+            -F unsigned_voxel.apk
+          (
+            cd staging_voxel
+            zip -q -r ../unsigned_voxel.apk lib
+          )
+          unzip -t unsigned_voxel.apk >/dev/null
+          APK_FILES="$(unzip -Z1 unsigned_voxel.apk)"
+          for required in \
+            textures/portrait_azum.png \
+            textures/portrait_zombie.png \
+            audio/sfx/punch.wav \
+            audio/tracks/lobby.wav \
+            audio/tracks/battle.wav \
+            lib/arm64-v8a/libvoxel.so \
+            lib/armeabi-v7a/libvoxel.so \
+            lib/x86_64/libvoxel.so; do
+            grep -Fxq "$required" <<< "$APK_FILES"
+          done
+          "$BT/aapt" dump badging unsigned_voxel.apk > unsigned_voxel.badging
+          grep -Fq "package: name='com.cb4.voxel'" unsigned_voxel.badging
+          grep -Fq "application-label:'Cubic Battle 4: Voxel'" unsigned_voxel.badging
+          "$BT/zipalign" -v 4 unsigned_voxel.apk aligned_voxel.apk
+          "$BT/apksigner" sign \
+            --ks platform/android/debug.keystore --ks-type PKCS12 \
+            --ks-pass pass:android --ks-key-alias androiddebugkey --key-pass pass:android \
+            --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true \
+            --out CubicBattle4Voxel.apk aligned_voxel.apk
+          "$BT/zipalign" -c -v 4 CubicBattle4Voxel.apk
+          "$BT/apksigner" verify --verbose --print-certs --min-sdk-version 26 CubicBattle4Voxel.apk
+          unzip -t CubicBattle4Voxel.apk >/dev/null
+          sha256sum CubicBattle4Voxel.apk > CubicBattle4Voxel.apk.sha256
+
+      - name: Publish Voxel Android APK to Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          TAG="latest-build"
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" \
+              --target "${{ github.sha }}" \
+              --title "Latest Build (APK + EXE)" \
+              --notes "Automated Android APK and standalone Windows EXE build (${{ github.sha }})." \
+              --prerelease || true
+          fi
+          gh release edit "$TAG" --target "${{ github.sha }}" --title "Latest Build (APK + EXE)" >/dev/null
+          APK_NAME="CubicBattle4Voxel-${GITHUB_SHA}.apk"
+          APK_CHECKSUM="${APK_NAME}.sha256"
+          cp CubicBattle4Voxel.apk "$APK_NAME"
+          APK_SIZE="$(stat -c%s "$APK_NAME")"
+          APK_SHA="$(sha256sum "$APK_NAME" | cut -d' ' -f1)"
+          printf '%s  %s\n' "$APK_SHA" "$APK_NAME" > "$APK_CHECKSUM"
+          echo "local APK: $APK_NAME, $APK_SIZE bytes, sha256 $APK_SHA"
+          gh release upload "$TAG" "$APK_NAME" "$APK_CHECKSUM" --clobber
+          sleep 3
+          REPO="${{ github.repository }}"
+          REMOTE_META="$(gh api "repos/$REPO/releases/tags/$TAG" \
+            --jq ".assets[] | select(.name == \"$APK_NAME\") | [.size, .digest] | @tsv")"
+          REMOTE_SIZE="${REMOTE_META%%$'\t'*}"
+          REMOTE_DIGEST="${REMOTE_META#*$'\t'}"
+          if [ "$REMOTE_SIZE" != "$APK_SIZE" ] || [ "$REMOTE_DIGEST" != "sha256:$APK_SHA" ]; then
+            echo "::error::release asset metadata mismatch for $APK_NAME"
+            exit 1
+          fi
+          echo "published $APK_NAME: $REMOTE_SIZE bytes, $REMOTE_DIGEST"
+          echo "### Voxel Android Build Ready" >> "$GITHUB_STEP_SUMMARY"
+          echo "- [APK: $APK_NAME](https://github.com/${{ github.repository }}/releases/download/$TAG/$APK_NAME) ($APK_SIZE bytes, sha256 $APK_SHA)" >> "$GITHUB_STEP_SUMMARY"
