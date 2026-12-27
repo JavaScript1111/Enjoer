@@ -5,7 +5,7 @@
 #define STBI_NO_LINEAR
 #define STB_IMAGE_STATIC
 #define STB_IMAGE_IMPLEMENTATION
-#include "third_party/stb_image.h"
+#include "../../../third_party/stb_image.h"
 #ifdef STB_IMAGE_STATIC
 #undef STB_IMAGE_STATIC
 #endif
