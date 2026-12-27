@@ -1,0 +1,16 @@
+double death_phase;
+double death_t;
+double death_actor;
+double death_role;
+double death_killer;
+double death_victim_index;
+double death_killer_index;
+double death_result;
+double death_kx;
+double death_ky;
+double death_kangle;
+double death_vx;
+double death_vy;
+double death_vangle;
+double death_struck;
+double death_zombie_finisher;

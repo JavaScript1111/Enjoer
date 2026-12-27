@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>CB4 · Очистка данных</title>
+  <style>
+    :root { --bg:#0a0e14; --surface:#121923; --surface-2:#182231; --line:#2b3a4e;
+      --text:#eef4fb; --muted:#9baabd; --accent:#5cc8ff; --good:#60d394; --warn:#ffc857; --danger:#ff6b6b; }
+    * { box-sizing:border-box; }
+    body { margin:0; min-width:320px; background:radial-gradient(circle at top,#17283b 0,var(--bg) 42rem);
+      color:var(--text); font:15px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif; }
+    header { position:sticky; top:0; z-index:2; display:flex; align-items:center; gap:12px; padding:14px clamp(16px,4vw,48px);
+      background:rgb(10 14 20 / .92); backdrop-filter:blur(14px); border-bottom:1px solid var(--line); }
+    h1 { margin:0; font-size:18px; letter-spacing:.01em; } h2 { margin:0 0 8px; font-size:16px; }
+    main { max-width:980px; margin:0 auto; padding:28px 18px 54px; } section { margin:0 0 16px; padding:20px;
+      background:linear-gradient(145deg,rgb(24 34 49 / .94),rgb(18 25 35 / .96)); border:1px solid var(--line); border-radius:16px;
+      box-shadow:0 16px 40px rgb(0 0 0 / .16); } p { margin:8px 0; } .muted { color:var(--muted); }
+    .row { display:flex; flex-wrap:wrap; align-items:center; gap:10px; } .grow { flex:1; } .hide { display:none !important; }
+    input, button { font:inherit; border-radius:10px; } input { min-width:0; padding:10px 12px; color:var(--text); background:#0d131c;
+      border:1px solid var(--line); } input:focus { outline:2px solid rgb(92 200 255 / .65); outline-offset:1px; }
+    button { padding:10px 14px; color:var(--text); background:var(--surface-2); border:1px solid var(--line); cursor:pointer; }
+    button:hover:not(:disabled) { border-color:var(--accent); background:#203044; } button:disabled { opacity:.5; cursor:wait; }
+    button.primary { color:#06131b; background:var(--accent); border-color:var(--accent); font-weight:700; }
+    button.danger { color:#fff; background:#8e3038; border-color:#bd4a55; } button.ghost { background:transparent; }
+    .identity { margin-left:auto; color:var(--muted); font-size:13px; } .tag { display:inline-flex; align-items:center; gap:6px;
+      padding:4px 9px; border:1px solid var(--line); border-radius:999px; color:var(--muted); font-size:12px; }
+    .tag.good { border-color:#347850; color:var(--good); } .notice { min-height:24px; margin-top:12px; color:var(--muted); }
+    .notice.error { color:var(--danger); } .notice.good { color:var(--good); } details { margin-top:14px; color:var(--muted); }
+    summary { cursor:pointer; } .settings { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin-top:12px; }
+    .settings label, .filters label { display:grid; gap:5px; color:var(--muted); font-size:13px; } .settings input { width:100%; }
+    .filters { display:flex; flex-wrap:wrap; gap:8px 16px; margin:16px 0; } .filters label { display:flex; align-items:center; gap:7px; color:var(--text); }
+    .filters input { accent-color:var(--accent); } .summary { color:var(--muted); } .findings { display:grid; gap:8px; margin-top:14px; }
+    .finding { display:grid; grid-template-columns:auto 1fr; gap:10px; padding:12px; background:#0d131c; border:1px solid var(--line); border-radius:11px; }
+    .finding input { margin-top:4px; accent-color:var(--accent); } code { color:var(--warn); overflow-wrap:anywhere; }
+    .reason { color:var(--muted); font-size:13px; } .empty { padding:18px; border:1px dashed var(--line); border-radius:11px; color:var(--good); }
+    .footnote { font-size:13px; color:var(--muted); } @media (max-width:650px) { .settings { grid-template-columns:1fr; } header { padding-inline:16px; } .identity { display:none; } }
+  </style>
+</head>
+<body>
+<header>
+  <h1>CB4 · Очистка данных</h1>
+  <span id="identity" class="identity">Не авторизован</span>
+  <button id="logout" class="ghost hide">Выйти</button>
+</header>
+
+<main>
+  <section id="auth">
+    <span class="tag">Только уборка мусора</span>
+    <h2 style="margin-top:12px">Вход владельца базы</h2>
+    <p class="muted">Страница не управляет событиями, банами, флагами, комнатами или профилями. После входа она только находит и удаляет выбранные лишние данные.</p>
+    <div class="row" style="margin-top:14px">
+      <input id="nick" aria-label="Ник" value="Dimasi4ek229" placeholder="Ник" autocomplete="username">
+      <input id="password" aria-label="Пароль" type="password" placeholder="Пароль" autocomplete="current-password">
+      <button id="login" class="primary">Войти</button>
+    </div>
+    <details>
+      <summary>Подключение Firebase</summary>
+      <div class="settings">
+        <label>URL Realtime Database<input id="dbUrl" spellcheck="false"></label>
+        <label>API key<input id="apiKey" spellcheck="false"></label>
+        <label>Суффикс игрового пароля<input id="suffix" value="|cb4v1" spellcheck="false"></label>
+      </div>
+      <p class="footnote">Суффикс не хранится в репозитории. Возьми актуальное значение командой <code>python3 tools/rotate_db_secret.py --show</code>. В тестовом режиме используется <code>|cb4v1</code>.</p>
+      <div class="row" style="margin-top:10px"><button id="testMode">Тестовый режим</button><button id="prodMode">Боевая база</button></div>
+    </details>
+    <div id="authNotice" class="notice" role="status"></div>
+  </section>
+
+  <section id="cleaner" class="hide">
+    <div class="row"><div class="grow"><span class="tag good">Режим очистки</span><h2 style="margin-top:10px">Проверка базы</h2><p class="muted">Снимок не изменяет данные. Перед удалением можно снять отметку с любой находки.</p></div><button id="scan" class="primary">Сканировать</button></div>
+    <div class="filters" aria-label="Типы мусора">
+      <label><input data-kind="unknown_root" type="checkbox" checked> Лишние корневые узлы</label>
+      <label><input data-kind="bad_user" type="checkbox" checked> Битые профили</label>
+      <label><input data-kind="unknown_field" type="checkbox" checked> Неизвестные поля</label>
+      <label><input data-kind="legacy" type="checkbox" checked> Устаревшие поля</label>
+      <label><input data-kind="chat" type="checkbox" checked> Спам и битый чат</label>
+      <label><input data-kind="slot" type="checkbox" checked> Пустые или битые слоты</label>
+      <label><input data-kind="meta" type="checkbox" checked> Битые комнаты</label>
+      <label><input data-kind="bans" type="checkbox" checked> Пустые записи банов</label>
+      <label><input data-kind="old_banner" type="checkbox"> Старый баннер</label>
+    </div>
+    <div class="row"><button id="selectRecommended">Выбрать отмеченные типы</button><button id="selectNone">Снять выбор</button><span id="selection" class="summary"></span></div>
+    <div id="findings" class="findings"><div class="empty">Сначала выполните сканирование.</div></div>
+    <div class="row" style="margin-top:16px"><button id="clean" class="danger" disabled>Удалить выбранное</button><span class="footnote">Удаление нельзя отменить.</span></div>
+    <div id="cleanNotice" class="notice" role="status"></div>
+  </section>
+</main>
+
+<script>
+"use strict";
+const OWNER_EMAIL = "dimasi4ek229@cb4.game";
+const DEFAULTS = { dbUrl:"https://cubicbattleserver-19ae2-default-rtdb.firebaseio.com", apiKey:"AIzaSyDJEqopxP5EqEoxP_ehO3jFXbNztu3DgVs", suffix:"|cb4v1" };
+const ROOT_KEYS = new Set(["users","rooms","bans","reports","event","banner","AzumBuff","FlashSale","Christmas","Tier"]);
+const USER_KEYS = new Set(["nick","w","cups","candies","cls","azum","santa","ebuc","astra","codecracker","level","levels","ordinary_level","ordinary_levels","azum_level","azum_levels","santa_level","santa_levels","ebuc_level","ebuc_levels","astra_level","astra_levels","codecracker_level","codecracker_levels","bp","bpx","azum_skin","ach_flags","ach_revives","lang","hitboxes","musicvol","winter","showfps","classic","playtime","promo","promo_used","pd_consent_ts","pd_consent_ver","wheel_spins","wheel_wins","gifts"]);
+const GIFT_KEYS = new Set(["poop","cake","bear","rocket","emerald"]);
+const ROOM_KEYS = new Set(["meta","players","chat"]);
+const SPAM = /(взлом|hack|free\s*cups|кубк.{0,8}(tg|тг)|telegram)/i;
+let token = "", refresh = "", expiresAt = 0, snapshot = null, findings = [];
+const $ = selector => document.querySelector(selector);
+const $$ = selector => [...document.querySelectorAll(selector)];
+const pathText = parts => parts.join("/");
+const safeObject = value => value && typeof value === "object" && !Array.isArray(value);
+
+function loadSettings() {
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem("cb4-cleaner-settings") || "{}"); } catch (_) {}
+  for (const key of Object.keys(DEFAULTS)) $("#" + key).value = saved[key] || DEFAULTS[key];
+}
+function saveSettings() {
+  const values = Object.fromEntries(Object.keys(DEFAULTS).map(key => [key, $("#" + key).value.trim()]));
+  localStorage.setItem("cb4-cleaner-settings", JSON.stringify(values));
+}
+function dbUrl() { return $("#dbUrl").value.trim().replace(/\/+$/, ""); }
+function isTestMode() { return dbUrl() === location.origin.replace(/\/+$/, ""); }
+function authHost() { return isTestMode() ? location.origin : "https://identitytoolkit.googleapis.com"; }
+function tokenHost() { return isTestMode() ? location.origin : "https://securetoken.googleapis.com"; }
+function setNotice(id, text, kind = "") { const node = $(id); node.textContent = text; node.className = "notice " + kind; }
+function jwt(value) { try { const part = value.split(".")[1].replace(/-/g,"+").replace(/_/g,"/"); return JSON.parse(atob(part)); } catch (_) { return {}; } }
+function authError(message) { return /EMAIL_NOT_FOUND|INVALID_PASSWORD|INVALID_LOGIN_CREDENTIALS/.test(message) ? "Неверный ник, пароль или суффикс." : message; }
+
+async function authRequest(method, body) {
+  const response = await fetch(`${authHost()}/v1/accounts:${method}?key=${encodeURIComponent($("#apiKey").value.trim())}`, {
+    method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({...body, returnSecureToken:true})
+  });
+  const json = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error((json.error && json.error.message) || `HTTP ${response.status}`);
+  return json;
+}
+async function refreshToken() {
+  if (!refresh || Date.now() < expiresAt) return;
+  const response = await fetch(`${tokenHost()}/v1/token?key=${encodeURIComponent($("#apiKey").value.trim())}`, {
+    method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({grant_type:"refresh_token",refresh_token:refresh})
+  });
+  const json = await response.json().catch(() => ({}));
+  if (!response.ok || !json.id_token) throw new Error("Сеанс истёк: войдите снова.");
+  token = json.id_token; refresh = json.refresh_token || refresh; expiresAt = Date.now() + (+json.expires_in || 3600) * 1000 - 60000;
+}
+async function rtdb(path = "", method = "GET", body) {
+  await refreshToken();
+  if (!token) throw new Error("Сначала войдите.");
+  const url = `${dbUrl()}/${path ? path + ".json" : ".json"}?auth=${encodeURIComponent(token)}`;
+  const options = {method};
+  if (body !== undefined) { options.headers = {"Content-Type":"application/json"}; options.body = JSON.stringify(body); }
+  const response = await fetch(url, options);
+  const text = await response.text();
+  if (!response.ok) throw new Error(`${method} /${path || "(корень)"}: ${response.status} ${text.slice(0,120)}`);
+  return text ? JSON.parse(text) : null;
+}
+
+async function login() {
+  const nick = $("#nick").value.trim();
+  const password = $("#password").value;
+  if (!nick || !password) { setNotice("#authNotice","Введите ник и пароль.","error"); return; }
+  saveSettings(); $("#login").disabled = true; setNotice("#authNotice","Выполняется вход…");
+  try {
+    const email = nick.toLowerCase() + "@cb4.game";
+    const result = await authRequest("signInWithPassword", {email,password:password + $("#suffix").value});
+    const signedEmail = String((jwt(result.idToken).email || result.email || email)).toLowerCase();
+    if (signedEmail !== OWNER_EMAIL) throw new Error("Доступ к очистке есть только у владельца базы.");
+    token = result.idToken; refresh = result.refreshToken; expiresAt = Date.now() + (+result.expiresIn || 3600) * 1000 - 60000;
+    $("#identity").textContent = signedEmail + " · очистка"; $("#auth").classList.add("hide"); $("#cleaner").classList.remove("hide"); $("#logout").classList.remove("hide");
+    setNotice("#cleanNotice","Вход выполнен. Можно сканировать базу.","good"); await scan();
+  } catch (error) { token = refresh = ""; setNotice("#authNotice",authError(error.message),"error"); }
+  finally { $("#login").disabled = false; }
+}
+
+function addFinding(kind, parts, reason) { findings.push({kind,path:pathText(parts),reason,selected:false}); }
+function inspectUsers(users) {
+  if (!safeObject(users)) { addFinding("unknown_field",["users"],"Узел users имеет неверный формат."); return; }
+  for (const [nick, profile] of Object.entries(users)) {
+    if (!/^[A-Za-z0-9_]{1,16}$/.test(nick) || !safeObject(profile) || !profile.nick || !profile.w) { addFinding("bad_user",["users",nick],"Профиль не соответствует формату игры."); continue; }
+    for (const key of Object.keys(profile)) {
+      if (key === "pass") addFinding("legacy",["users",nick,key],"Старое поле пароля запрещено правилами.");
+      else if (!USER_KEYS.has(key)) addFinding("unknown_field",["users",nick,key],"Поле не используется игрой.");
+    }
+    if (safeObject(profile.gifts)) for (const key of Object.keys(profile.gifts)) {
+      if (key === "emerald_hue" || key === "rose") addFinding("legacy",["users",nick,"gifts",key],"Устаревшее поле подарка.");
+      else if (!GIFT_KEYS.has(key)) addFinding("unknown_field",["users",nick,"gifts",key],"Неизвестное поле подарка.");
+    }
+  }
+}
+function inspectRooms(rooms) {
+  if (!safeObject(rooms)) { addFinding("unknown_field",["rooms"],"Узел rooms имеет неверный формат."); return; }
+  for (const [room, data] of Object.entries(rooms)) {
+    if (!safeObject(data)) { addFinding("meta",["rooms",room],"Комната имеет неверный формат."); continue; }
+    for (const key of Object.keys(data)) if (!ROOM_KEYS.has(key)) addFinding("unknown_field",["rooms",room,key],"Неизвестное поле комнаты.");
+    const meta = data.meta;
+    if (!safeObject(meta) || !meta.owner || !meta.w) addFinding("meta",["rooms",room,"meta"],"Нет корректных метаданных комнаты.");
+    const players = data.players;
+    if (safeObject(players)) for (const [slot, player] of Object.entries(players)) {
+      if (!/^[0-3]$/.test(slot) || !safeObject(player) || !player.nick || !player.w || player.alive === 0 && player.seq === 0)
+        addFinding("slot",["rooms",room,"players",slot],"Пустой или повреждённый игровой слот.");
+    }
+    const chat = data.chat;
+    if (safeObject(chat)) for (const [id, message] of Object.entries(chat)) {
+      if (!safeObject(message) || !message.uid || !message.nick || !message.text || !message.w || SPAM.test(String(message.text)))
+        addFinding("chat",["rooms",room,"chat",id],"Спам или повреждённое сообщение.");
+    }
+  }
+}
+function analyze() {
+  findings = [];
+  if (!safeObject(snapshot)) { addFinding("unknown_root",[],"Корень базы имеет неверный формат."); return; }
+  for (const key of Object.keys(snapshot)) if (!ROOT_KEYS.has(key)) addFinding("unknown_root",[key],"Узел не используется игрой.");
+  inspectUsers(snapshot.users); inspectRooms(snapshot.rooms);
+  if (safeObject(snapshot.bans)) for (const [nick, value] of Object.entries(snapshot.bans)) if (value !== true) addFinding("bans",["bans",nick],"Неактивная или неверная запись бана.");
+  if (safeObject(snapshot.banner) && Date.now() - Number(snapshot.banner.ts || 0) > 24 * 3600 * 1000) addFinding("old_banner",["banner"],"Баннер старше 24 часов.");
+}
+function enabledKinds() { return new Set($$("[data-kind]:checked").map(node => node.dataset.kind)); }
+function render() {
+  const enabled = enabledKinds(); const visible = findings.filter(item => enabled.has(item.kind));
+  const box = $("#findings"); box.replaceChildren();
+  if (!visible.length) { box.innerHTML = '<div class="empty">Лишних данных по выбранным типам не найдено.</div>'; }
+  else for (const item of visible) {
+    const label = document.createElement("label"); label.className = "finding";
+    const input = document.createElement("input"); input.type = "checkbox"; input.checked = item.selected; input.addEventListener("change", () => { item.selected = input.checked; updateSelection(); });
+    const text = document.createElement("div"); const code = document.createElement("code"); const reason = document.createElement("div");
+    code.textContent = item.path || "(корень)"; reason.className = "reason"; reason.textContent = item.reason; text.append(code,reason);
+    label.append(input,text); box.append(label);
+  }
+  updateSelection();
+}
+function updateSelection() { const count = findings.filter(item => item.selected).length; $("#selection").textContent = count ? `Выбрано: ${count}` : "Ничего не выбрано"; $("#clean").disabled = count === 0; }
+function chosenPaths() {
+  const selected = findings.filter(item => item.selected).map(item => item.path).sort((a,b) => a.length - b.length);
+  return selected.filter((path,index) => !selected.slice(0,index).some(parent => parent && path.startsWith(parent + "/")));
+}
+async function scan() {
+  $("#scan").disabled = true; setNotice("#cleanNotice","Читаю снимок базы…");
+  try { snapshot = (await rtdb()) || {}; analyze(); render(); setNotice("#cleanNotice",`Сканирование завершено: найдено ${findings.length}.`,findings.length ? "" : "good"); }
+  catch (error) { setNotice("#cleanNotice",error.message,"error"); }
+  finally { $("#scan").disabled = false; }
+}
+async function clean() {
+  const paths = chosenPaths(); if (!paths.length) return;
+  if (!confirm(`Удалить ${paths.length} выбранных элементов? Это действие нельзя отменить.`)) return;
+  $("#clean").disabled = true; let removed = 0;
+  try { for (const path of paths) { await rtdb(path,"DELETE"); removed++; } setNotice("#cleanNotice",`Удалено: ${removed}. Обновляю снимок…`,"good"); await scan(); }
+  catch (error) { setNotice("#cleanNotice",`Удалено ${removed}; затем ошибка: ${error.message}`,"error"); }
+}
+function logout() { token = refresh = ""; snapshot = null; findings = []; $("#auth").classList.remove("hide"); $("#cleaner").classList.add("hide"); $("#logout").classList.add("hide"); $("#identity").textContent = "Не авторизован"; setNotice("#authNotice",""); }
+function setTestMode() { $("#dbUrl").value = location.origin; $("#apiKey").value = "cb4-test-key"; $("#suffix").value = "|cb4v1"; saveSettings(); setNotice("#authNotice","Тестовый режим включён: запустите test/fake_firebase.py и войдите Dimasi4ek229 / admin."); }
+function setProductionMode() { for (const [key,value] of Object.entries(DEFAULTS)) $("#" + key).value = value; saveSettings(); setNotice("#authNotice","Восстановлено подключение к боевой базе."); }
+function boot() {
+  loadSettings();
+  $("#login").addEventListener("click",login); $("#password").addEventListener("keydown",event => { if (event.key === "Enter") login(); });
+  $("#logout").addEventListener("click",logout); $("#testMode").addEventListener("click",setTestMode); $("#prodMode").addEventListener("click",setProductionMode);
+  $("#scan").addEventListener("click",scan); $("#clean").addEventListener("click",clean);
+  $("#selectRecommended").addEventListener("click",() => { const enabled = enabledKinds(); findings.forEach(item => { item.selected = enabled.has(item.kind); }); render(); });
+  $("#selectNone").addEventListener("click",() => { findings.forEach(item => { item.selected = false; }); render(); });
+  $$("[data-kind]").forEach(node => node.addEventListener("change",render)); $$("#dbUrl,#apiKey,#suffix").forEach(node => node.addEventListener("change",saveSettings));
+}
+boot();
+</script>
+</body>
+</html>
